@@ -24,7 +24,11 @@ import OpenAI from "openai";
 import type { Channel, MessageResponse } from "stream-chat";
 import {
   coveredIngredients,
+  formatRupiah,
   missingIngredients,
+  openPatungans,
+  patunganCovered,
+  patunganShares,
   pooledIngredients,
   readSession,
   type CatalogIngredient,
@@ -62,6 +66,7 @@ export type ChimeReason =
   | "listening" // inside that window; no ping needed
   | "pantry" // named ingredients while the room is collecting fridges
   | "shopping" // named ingredients while the room is shopping
+  | "patungan" // talked about splitting the bill while the room is shopping
   | "asked"; // a question while there's a dish on the table
 
 export type Gate = { speak: false } | { speak: true; reason: ChimeReason; ingredients: string[] };
@@ -161,9 +166,14 @@ function unpromptedReason(
     case "waiting_inputs":
       return ingredients.length > 0 ? "pantry" : null;
 
-    // Mid-shop. Ingredient talk is probably "got the eggs" — worth a nudge
-    // toward the checklist, which is what actually moves the room.
+    // Mid-shop, where both of the room's controls live. Money talk is checked
+    // first because it is the more specific read of the same sentence: "patungan
+    // buat ayam dong" names an ingredient *and* asks to split it, and the useful
+    // answer is the one about the thing they can't work out — the button.
+    // Otherwise ingredient talk is probably "got the eggs", worth a nudge toward
+    // the checklist, which is what actually moves the room.
     case "waiting_ingredients":
+      if (SPLITTING.test(text)) return "patungan";
       return ingredients.length > 0 ? "shopping" : null;
 
     // They're at the stove. Only questions — anything else is chatter he'd be
@@ -172,6 +182,13 @@ function unpromptedReason(
       return isQuestion(text) ? "asked" : null;
   }
 }
+
+// Splitting the bill, in the words people actually reach for. Deliberately
+// narrow — "bayar", "duit" and "harga" are money words too and are most of what
+// a group says while shopping, so they'd turn him into the pest the gate exists
+// to prevent. These are the ones that mean *this*: nobody types "urunan" while
+// discussing anything else.
+const SPLITTING = /\b(patungan|patung|urunan|iuran|nombok|bagi\s*rata|split\s*bill|splitbill)\b/i;
 
 // A question mark, or one of the Indonesian question words that usually opens
 // one without it ("gimana caranya", "berapa lama").
@@ -246,8 +263,9 @@ How you talk:
 - If you have nothing genuinely useful to add, say something short and warm rather than inventing advice.
 
 What you know:
-- You can see the room's cooking state and its ingredients. Use them; don't ask for what you already know.
-- You cannot run the room. You can't add ingredients, tick the shopping list, or pick the dish — the app's buttons do that. Point people at them instead of pretending you did it.
+- You can see the room's cooking state, its ingredients, and any patungan on the table. Use them; don't ask for what you already know.
+- You cannot run the room. You can't add ingredients, tick the shopping list, pick the dish, or open a patungan or put anyone in one — the app's buttons do that. Point people at them instead of pretending you did it.
+- No money moves through you. A patungan is a tally of who said they'd put in what, nothing more — never say you've taken, sent, held or settled anything, and never promise you will.
 
 The game — the one rule you must not break:
 - The dish is a secret until the reveal at the end. You are not told what it is, and that is deliberate, not an oversight.
@@ -280,8 +298,19 @@ function openai(): OpenAI | null {
  *     then there is no answer in this string to leak, which is the point. A
  *     model that can see the answer eventually gives it away, so he is built
  *     not to know it.
+ *
+ * The patungans go in every state that can hold one rather than into the
+ * `waiting_ingredients` arm, because that is where they can be: a bill outlives
+ * the shopping and is usually settled after dinner (see `chipIn`). He is told
+ * them at all because the room can see them — he's the one holding the bubble
+ * out — and a companion who can't see what he just posted answers "berapa
+ * bagianku?" by making something up.
  */
-function describeRoom(session: CookSession, names: Map<string, string>): string {
+function describeRoom(
+  session: CookSession,
+  names: Map<string, string>,
+  memberName: (uid: string) => string,
+): string {
   const name = (id: string) => names.get(id) ?? id;
   const lines: string[] = [];
 
@@ -326,7 +355,47 @@ function describeRoom(session: CookSession, names: Map<string, string>): string 
       );
       break;
   }
+  lines.push(...describePatungans(session, name, memberName));
   return lines.filter(Boolean).join("\n");
+}
+
+/**
+ * The bills on the table, with the same numbers the room is looking at.
+ *
+ * Every figure comes from `patunganShares` rather than being re-derived here —
+ * it is the only thing that knows what a `split` means (src/lib/cook.ts), and a
+ * second opinion on the arithmetic is precisely how he'd end up telling Ana she
+ * owes twenty thousand while her screen says fifteen.
+ */
+function describePatungans(
+  session: CookSession,
+  name: (id: string) => string,
+  memberName: (uid: string) => string,
+): string[] {
+  const bills = openPatungans(session);
+  if (bills.length === 0) return [];
+
+  return [
+    "Patungan on the table — someone buys, the rest chip in. Nothing is actually paid through me; I only keep the tally, and the buttons in my own patungan message are what people press. You can't add anyone or change a number yourself.",
+    ...bills.map((bill) => {
+      const shares = patunganShares(bill);
+      const who = Object.entries(shares)
+        .map(([uid, amount]) => `${memberName(uid)} ${formatRupiah(amount)}`)
+        .join(", ");
+      const short = bill.total - patunganCovered(bill);
+      return [
+        `- ${memberName(bill.by)} is buying ${bill.items.map(name).join(", ")} for ${formatRupiah(bill.total)},`,
+        bill.split === "equal"
+          ? "split evenly between whoever's in."
+          : "everyone putting in what they like.",
+        `In so far: ${who || "nobody yet"}.`,
+        // Only `free` can fail to add up; an equal split always balances.
+        bill.split === "free" && short > 0 ? `Still ${formatRupiah(short)} uncovered.` : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+    }),
+  ];
 }
 
 const listOrNone = (items: string[]): string => (items.length > 0 ? items.join(", ") : "(nothing)");
@@ -349,6 +418,8 @@ const REASON_NUDGE: Record<ChimeReason, string> = {
     "They named ingredients in the chat instead of the picker. Those don't count until they're submitted through the picker in my fridge message — nudge them, warmly and briefly.",
   shopping:
     "They mentioned an ingredient while the group is shopping. If it's on the still-to-buy list, remind them to tick it off in my checklist so the room can move on.",
+  patungan:
+    "They're talking about splitting the cost. Point them at the Patungan button on my shopping list — whoever's buying puts it up, picks split evenly or as-you-want, and types what it cost; everyone else taps in. Say it in one line. Don't offer to set it up or to work out anyone's share yourself, and don't ask what it cost — you can't open one and you can't take the money.",
   asked:
     "They asked something while cooking. Answer it in one or two sentences — unless it's what the dish is, which you don't know and wouldn't say.",
 };
@@ -439,10 +510,16 @@ export async function nimbrung(
 
   const names = new Map(catalog.map((item) => [item.id, item.name]));
   const heard = gate.ingredients.map((id) => names.get(id) ?? id);
+  // Off the channel state the webhook already loaded (`state: true`), so naming
+  // the people in a patungan costs no extra round trip. A member who has since
+  // left keeps their share on an open bill until `syncCookOnMemberLeft` lands,
+  // hence the fallback.
+  const memberName = (uid: string) =>
+    channel.state.members[uid]?.user?.name ?? "someone who's left";
 
   const prompt = [
     "Where the room is:",
-    describeRoom(session, names),
+    describeRoom(session, names, memberName),
     "",
     `${message.user?.name ?? "Someone"} just said: ${JSON.stringify(message.text)}`,
     heard.length > 0 ? `Ingredients they named: ${heard.join(", ")}` : "",

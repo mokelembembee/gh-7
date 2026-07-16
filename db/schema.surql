@@ -59,6 +59,21 @@ DEFINE FIELD OVERWRITE created_at ON user TYPE datetime DEFAULT time::now() READ
 -- treat a missing prefs as the defaults below rather than assume it is set —
 -- see DEFAULT_PREFS in src/lib/search.ts.
 DEFINE FIELD OVERWRITE prefs ON user TYPE object DEFAULT {};
+-- When this user was walked through onboarding, or NONE if they never have been.
+--
+-- This field exists because NOTHING BELOW CAN ANSWER "have we asked?". Every
+-- default here is the permissive end (see the note on skill_level), so a cook
+-- who went through onboarding and genuinely eats anything, has no allergies and
+-- calls themselves an expert writes back a `prefs` byte-identical to one that
+-- was never touched. "We asked and they said no constraints" and "we never
+-- asked" are different facts, and only one of them should stop us asking again.
+--
+-- Set on skip as well as on finish: skipping is an answer to being asked, and
+-- an onboarding that reappears every load until it is filled in is a wall, not
+-- an invitation. The cook-time reconfirm (src/server/cook.ts) is what catches
+-- the skipper — in context, at the one moment the answer actually decides
+-- something.
+DEFINE FIELD OVERWRITE prefs.onboarded_at ON user TYPE option<datetime>;
 -- The highest technique difficulty this cook is up for (1 Pemula .. 5 Ahli).
 -- Defaults to 5 rather than 1 deliberately: a new user has told us nothing,
 -- and silently hiding most of the catalog from them is worse than offering a
@@ -68,7 +83,15 @@ DEFINE FIELD OVERWRITE prefs.skill_level ON user TYPE int DEFAULT 5
 DEFINE FIELD OVERWRITE prefs.diet ON user TYPE string DEFAULT 'bebas'
     ASSERT $value IN ['bebas', 'vegetarian', 'vegan', 'pescatarian'];
 -- Which region's surplus to weigh. NONE = no regional signal, rank on pantry.
-DEFINE FIELD OVERWRITE prefs.region ON user TYPE option<string>;
+--
+-- Shape-asserted like vendor.region, and for the same reason: it is a grouping
+-- key against the `surplus` view, so 'Jakarta' and 'JAKARTA' must not be able
+-- to name two different markets — one of which has no surplus in it at all and
+-- would silently drop this cook back to ranking on their pantry alone. Shape
+-- only, not an enum of the regions that exist: those are operational, and
+-- listing them here would need a migration to open a third market.
+DEFINE FIELD OVERWRITE prefs.region ON user TYPE option<string>
+    ASSERT $value == NONE OR string::matches($value, '^[A-Z][A-Z_]{1,31}$');
 -- Allergies and hard dislikes: excluded like diet, not merely down-ranked.
 DEFINE FIELD OVERWRITE prefs.avoid ON user TYPE array<record<ingredient>> DEFAULT [];
 -- Gating equipment the cook actually owns. A recipe needing a tool not in here
@@ -287,6 +310,47 @@ DEFINE FIELD OVERWRITE published ON recipe TYPE option<datetime>;
 DEFINE FIELD OVERWRITE steps ON recipe TYPE array<string> DEFAULT [];
 
 DEFINE FIELD OVERWRITE ingredients ON recipe TYPE array<record<ingredient>> DEFAULT [];
+
+-- How many people it feeds AS WRITTEN, read out of the author's `servings`
+-- text by parseServings (src/lib/quantity.ts). The divisor for scaling
+-- `amounts` to the number of people actually eating.
+--
+-- NONE when the text says nothing usable, and that is most of the point: only
+-- portion words count. "6 porsi" and "4 orang" are people; "35 pcs" is a count
+-- of otak-otak and "1 piring" is a plate. Reading a batch count as a headcount
+-- would scale a tray of 35 fritters by five. NONE means DO NOT SCALE — show
+-- the amounts as the author wrote them.
+DEFINE FIELD OVERWRITE base_servings ON recipe TYPE option<int>
+    ASSERT $value == NONE OR $value > 0;
+
+-- How much of each ingredient, so a dish can be scaled to the room.
+--
+-- Numbers, not prose. The index holds no method text (docs/data.md) and this
+-- does not change that: "2 butir telur" is kept as {qty: 2, unit: 'butir'} and
+-- the line's wording, its qualifiers ("cincang halus") and its order are
+-- dropped. Amounts without steps are still not a recipe — `url` remains the
+-- only place the real thing lives.
+--
+-- Parallel to `ingredients` rather than folded into it, because that field is
+-- an array<record> carrying the `recipe_ingredients` index that every "what
+-- can I cook?" query runs through (CONTAINSANY). Turning it into objects would
+-- cost the index and break matchRecipes in src/server/recipes.ts.
+DEFINE FIELD OVERWRITE amounts ON recipe TYPE array<object> DEFAULT [];
+DEFINE FIELD OVERWRITE amounts[*].ingredient ON recipe TYPE record<ingredient>;
+-- Lower bound, or the only value. NONE for "secukupnya" and for lines that
+-- state no amount at all ("Garam" on its own line).
+DEFINE FIELD OVERWRITE amounts[*].qty ON recipe TYPE option<number>;
+-- Upper bound of a range ("1-2 sdm minyak"), else NONE.
+DEFINE FIELD OVERWRITE amounts[*].qty_max ON recipe TYPE option<number>;
+-- Normalised: btr -> butir, lbr -> lembar, bh/pcs -> buah. NONE for a bare
+-- count ("2 telur"). Not a fixed list — Indonesian recipes count in siung,
+-- papan, bonggol and genggam, and a schema ASSERT would reject the next one.
+DEFINE FIELD OVERWRITE amounts[*].unit ON recipe TYPE option<string>;
+-- "secukupnya" — to taste. Distinct from an unreadable amount and never
+-- scaled: salt to taste is correct at any headcount, and "5x secukupnya" is
+-- nonsense printed with confidence.
+DEFINE FIELD OVERWRITE amounts[*].to_taste ON recipe TYPE bool DEFAULT false;
+
 DEFINE FIELD OVERWRITE skills ON recipe TYPE array<record<skill>> DEFAULT [];
 -- Gating equipment only, so this is empty for most recipes — which is the
 -- useful signal: a non-empty list means "you cannot make this without X".
@@ -374,25 +438,35 @@ DEFINE INDEX OVERWRITE unlocked_user_recipe ON unlocked FIELDS in, out UNIQUE;
 -- A tenant's shop: who they are, where they are, and how they can get produce
 -- to a buyer. One per tenant user (vendor_owner UNIQUE).
 --
--- THIS IS THE FIRST TABLE WHOSE PERMISSIONS REFERENCE $auth.role. Until now
--- `user.role` was decorative (docs/auth.md said so); a tenant is now a user who
--- can own a shop, and a client is one who cannot. Two things make that gate
--- real rather than cosmetic, and both are load-bearing:
+-- WHO MAY OPEN A SHOP is configurable, and {{VENDOR_ROLE_GATE}} is substituted
+-- by scripts/migrate.ts from VENDOR_REQUIRE_TENANT_ROLE. It becomes one of:
 --
---   • `$auth.role = 'tenant'` — a client cannot create a vendor at all.
---   • `owner = $auth.id` on CREATE — a tenant cannot create a shop owned by
---     someone else. Without it the role check alone would let any tenant
---     manufacture a vendor in a stranger's name and then, via the listing
---     permissions below, sell in it.
+--   $auth.id != NONE        (default) — anyone signed in may sell.
+--   $auth.role = 'tenant'            — only accounts that signed up as one.
 --
--- `user.role` is `PERMISSIONS FOR update NONE`, so a client cannot promote
--- themselves into this table through the update-own-record table permission.
+-- The gate lives HERE rather than in src/server/vendor.ts because the user's own
+-- record-access token is the credential this app authenticates with (docs/auth.md
+-- — the runtime holds nothing else). SurrealDB is therefore the only place a
+-- rule is actually enforced; the matching check in the API is a courtesy that
+-- produces a readable error, not the boundary. That is also why toggling the env
+-- means re-running `bun run db:migrate`: nothing changes until the schema does.
+--
+-- OPEN IS THE DEFAULT, and it is what makes vendors reachable at all: a Google
+-- account is hardcoded to 'client' by the AUTHENTICATE clause below and `role` is
+-- `FOR update NONE` forever after, so under the strict gate no Google user could
+-- ever sell, and password signup is the only door. Requiring the role is the
+-- thing to turn on once there is real onboarding to gate it behind.
+--
+-- `owner = $auth.id` on CREATE is NOT part of that toggle and never relaxes. It
+-- is what stops anyone manufacturing a shop in a stranger's name and then, via
+-- the listing permissions below, selling in it. The role gate is about who may
+-- sell; this is about whose shop it is, and only the first is a policy question.
 DEFINE TABLE OVERWRITE vendor SCHEMAFULL
     PERMISSIONS
         -- Any signed-in user reads the shop directory: a cook has to be able to
         -- see who is selling the glut we just told them to cook.
         FOR select WHERE $auth.id != NONE
-        FOR create WHERE $auth.role = 'tenant' AND owner = $auth.id
+        FOR create WHERE ({{VENDOR_ROLE_GATE}}) AND owner = $auth.id
         FOR update, delete WHERE owner = $auth.id;
 
 -- READONLY: ownership is set once, at create, where the permission above checks

@@ -13,9 +13,7 @@
 // is enough and the server holds no standing credentials.
 import { RecordId } from "surrealdb";
 import {
-  DEFAULT_PREFS,
   searchRecipes,
-  type Diet,
   type Prefs,
   type Ranked,
   type SearchIngredient,
@@ -23,14 +21,7 @@ import {
   type SurplusRow,
 } from "@/lib/search";
 import { withDb } from "./db";
-
-type PrefsRow = {
-  skill_level?: number;
-  diet?: Diet;
-  region?: string;
-  avoid?: RecordId[];
-  tools?: RecordId[];
-};
+import { userPrefs } from "./prefs";
 
 type IngredientRow = { id: RecordId; diet: SearchIngredient["diet"] };
 
@@ -49,33 +40,6 @@ type SurplusDbRow = {
 };
 
 const rid = (record: RecordId): string => String(record.id);
-
-/**
- * The requesting user's preferences, falling back field by field.
- *
- * Partial fallback rather than "no prefs -> DEFAULT_PREFS wholesale": the
- * `prefs` DEFAULT in the schema only applies at create time, so accounts made
- * before that field existed have no prefs at all, and one added later could
- * have some fields and not others. Treating a half-filled prefs as fully
- * default would quietly discard a diet the user did set — which on a vegan
- * account is not a cosmetic bug.
- */
-export async function userPrefs(token: string): Promise<Prefs> {
-  const row = await withDb(async (db) => {
-    const [rows] = await db.query<[{ prefs?: PrefsRow }[]]>("SELECT prefs FROM $auth");
-    return rows?.[0]?.prefs;
-  }, token);
-
-  return {
-    skillLevel: row?.skill_level ?? DEFAULT_PREFS.skillLevel,
-    diet: row?.diet ?? DEFAULT_PREFS.diet,
-    region: row?.region,
-    avoid: (row?.avoid ?? []).map(rid),
-    // NONE stays null ("hasn't told us"), rather than collapsing to [] ("owns
-    // nothing") — the two mean different things to the filter.
-    tools: row?.tools ? row.tools.map(rid) : DEFAULT_PREFS.tools,
-  };
-}
 
 /**
  * A region's surplus. Empty (not an error) for an unknown region.

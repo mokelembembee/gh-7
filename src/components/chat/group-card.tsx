@@ -2,9 +2,11 @@
 
 import type { ChannelMemberResponse } from "stream-chat";
 import { useChatContext, type ChannelListItemUIProps } from "stream-chat-react";
+import { COOK_BADGE_LABEL } from "@/lib/cook";
 import { isSiMas } from "@/lib/si-mas";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "./avatar";
+import { useCookSession } from "./use-cook";
 
 // Show at most this many faces; the rest become a +N chip. Groups cap at 8
 // (MAX_MEMBERS_PER_GROUP), so a full one reads as four faces and "+4".
@@ -23,8 +25,16 @@ export function GroupCard(props: ChannelListItemUIProps) {
   const { channel, active, displayTitle, latestMessagePreview, unread, lastMessage, onSelect } =
     props;
   const { setActiveChannel } = useChatContext();
+  // Live: the server writes transitions to `channel.data.cook`, and the list
+  // already watches every group it draws, so a room moving on arrives here as a
+  // `channel.updated` on a socket that's open regardless. The card re-renders
+  // even while you're reading a different group.
+  const session = useCookSession(channel);
 
   const title = displayTitle ?? channel.data?.name ?? "Unnamed group";
+  // `idle` has no badge — see COOK_BADGE_LABEL. Narrowed once here so the label
+  // and the pill can't disagree about whether there's a step to show.
+  const step = session.state === "idle" ? null : session.state;
   // Settled memberships only: an unaccepted invitee isn't in the group yet. Si
   // Mas is out for a different reason — he's a member of every group so he can
   // be `@`-ed, but this stack is who you're cooking *with*.
@@ -44,8 +54,12 @@ export function GroupCard(props: ChannelListItemUIProps) {
     setActiveChannel?.(channel, props.watchers);
   };
 
+  // The pill is `aria-hidden` like the rest of the card's insides — an
+  // aria-label replaces the button's content wholesale, so a step that isn't
+  // restated here is a step a screen reader never hears.
   const label = [
     title,
+    step && COOK_BADGE_LABEL[step],
     hasUnread && `${unread} unread ${unread === 1 ? "message" : "messages"}`,
     `${memberCount} ${memberCount === 1 ? "member" : "members"}`,
     lastMessage?.text && `Last message: ${lastMessage.text}`,
@@ -67,27 +81,32 @@ export function GroupCard(props: ChannelListItemUIProps) {
     >
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div className = "h-32 bg-gradient-to-b from-red-500 overflow-hidden to-transparent rounded-t-lg relative">
-            <div className = "absolute bg-red-500 mask-b-to-30% inset-0"/>
-            <div aria-hidden className="flex items-center gap-2 p-3 absolute bottom-0 left-0 w-full">
-              <p className="min-w-0 flex-1 truncate text-sm font-medium">{title}</p>
+          {step ? (
+            <span
+              aria-hidden
+              className="rounded-full bg-card/90 px-2 py-0.5 text-[11px] font-medium text-card-foreground"
+            >
+              {COOK_BADGE_LABEL[step]}
+            </span>
+          ) : null}
+          <div aria-hidden className="flex items-center gap-2 p-3 w-full">
+            <p className="min-w-0 flex-1 truncate text-sm font-medium">{title}</p>
 
-              <span className="flex items-center -space-x-1.5">
-                {faces.map((member) => (
-                  <MemberFace key={member.user_id ?? member.user?.id} member={member} />
-                ))}
-                {overflow > 0 ? (
-                  <span className="grid size-6 place-items-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground ring-2 ring-card">
-                    +{overflow}
-                  </span>
-                ) : null}
-              </span>
-              {hasUnread ? (
-                <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-primary-foreground">
-                  {unread! > 99 ? "99+" : unread}
+            <span className="flex items-center -space-x-1.5">
+              {faces.map((member) => (
+                <MemberFace key={member.user_id ?? member.user?.id} member={member} />
+              ))}
+              {overflow > 0 ? (
+                <span className="grid size-6 place-items-center rounded-full bg-muted text-[10px] font-semibold text-muted-foreground ring-2 ring-card">
+                  +{overflow}
                 </span>
               ) : null}
-            </div>
+            </span>
+            {hasUnread ? (
+              <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-primary px-1.5 py-0.5 text-[11px] font-semibold text-primary-foreground">
+                {unread! > 99 ? "99+" : unread}
+              </span>
+            ) : null}
           </div>
 
           {latestMessagePreview && (

@@ -25,10 +25,9 @@ export type Courier = {
   /**
    * Worst-case days in transit, door to door. 0 = same day.
    *
-   * Worst case rather than typical, because this number is used to decide
-   * whether food arrives edible, and being optimistic about that is how a
-   * buyer opens a box of slime. Where a courier advertises a range ("2-3 hari")
-   * this is the top of it.
+   * ESTIMATED, NOT OBSERVED — see the note on COURIERS. Worst case rather than
+   * typical, because this number decides whether food arrives edible and being
+   * optimistic about that is how a buyer opens a box of slime.
    */
   transitDays: number;
   /** Why it takes that long — shown next to the option in the vendor UI. */
@@ -38,10 +37,24 @@ export type Courier = {
 /**
  * The couriers a vendor can offer, slowest last.
  *
- * Editorial, like W_SURPLUS in src/lib/search.ts: it is a hand-kept list of the
- * services Indonesian sellers actually use, not an integration. Nothing here
- * books a shipment — declaring a courier is a promise the vendor makes, and the
- * transit figures are what we hold them to.
+ * THE NAMES ARE REAL. THE TRANSIT FIGURES ARE NOT — they are hand-written
+ * estimates, in the same spirit as the prices in db/data/surplus.json: nobody
+ * measured them, no rate card was read, nothing here calls a courier API. The
+ * shape is the deliverable, not the numbers. Do not let a vendor be told their
+ * pakcoy cannot ship until these come from the couriers themselves.
+ *
+ * The estimates are also wrong in a way a better number would not fix: **real
+ * transit is per-lane, not per-courier.** JNE Reguler inside Jakarta is about a
+ * day; Jakarta to Makassar is three to five. A single scalar per courier cannot
+ * express that, so this model is pessimistic on short lanes (blocking a delivery
+ * that would have arrived fine) and optimistic on long ones (the dangerous
+ * direction). `vendor.region` and `vendor.location` are already carried, so the
+ * honest version is a lane table keyed by origin and destination — see
+ * docs/vendor.md.
+ *
+ * What IS real is the other half of the guard: shelf life is FoodKeeper data via
+ * `ingredient.shelf_life_days`. So `canCarry` multiplies a measured number by an
+ * invented one, and only the invented one is load-bearing for the verdict.
  *
  * Kept in step with the ASSERT on `vendor.couriers` in db/schema.surql by hand,
  * the same way DIET_ALLOWS mirrors the `diet` list there.

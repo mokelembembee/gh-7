@@ -75,7 +75,15 @@ type RecipeJson = {
   image: string | null;
   published: string | null;
   servings: string | null;
+  base_servings: number | null;
   ingredient_ids: string[];
+  amounts: {
+    ingredient: string;
+    qty: number | null;
+    qtyMax: number | null;
+    unit: string | null;
+    toTaste: boolean;
+  }[];
   ingredient_count: number;
   matched_count: number;
 };
@@ -373,10 +381,20 @@ try {
       author: recipe.author ?? undefined,
       image: recipe.image ?? undefined,
       servings: recipe.servings ?? undefined,
+      base_servings: recipe.base_servings ?? undefined,
       published: recipe.published ? new Date(`${recipe.published}T00:00:00Z`) : undefined,
       // Intentionally empty — see db/schema.surql and docs/data.md.
       steps: [],
       ingredients: recipe.ingredient_ids.map((id) => new RecordId("ingredient", id)),
+      // camelCase in the JSON (it is the src/lib/quantity.ts shape), snake_case
+      // in the database, like every other column here.
+      amounts: (recipe.amounts ?? []).map((amount) => ({
+        ingredient: new RecordId("ingredient", amount.ingredient),
+        qty: amount.qty ?? undefined,
+        qty_max: amount.qtyMax ?? undefined,
+        unit: amount.unit ?? undefined,
+        to_taste: amount.toTaste,
+      })),
       skills: skills.map((id) => new RecordId("skill", id)),
       tools: tools.map((id) => new RecordId("tool", id)),
       difficulty: difficulty ?? undefined,

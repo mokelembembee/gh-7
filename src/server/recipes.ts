@@ -8,6 +8,7 @@
 // standing credentials.
 import { RecordId, type Surreal } from "surrealdb";
 import type { CatalogIngredient, CookRecipe, UnlockedRecipe } from "@/lib/cook";
+import { reject, type Prefs, type Rejection, type SearchIngredient } from "@/lib/search";
 import { withDb } from "./db";
 
 type IngredientRow = {
@@ -16,6 +17,31 @@ type IngredientRow = {
   aliases: string[];
   category: string;
   category_label: string;
+  diet: CatalogIngredient["diet"];
+};
+
+type ToolRow = {
+  id: RecordId;
+  name: string;
+  description: string;
+  why_required: string;
+};
+
+/** The tool table's user-facing shape — the vocabulary of `prefs.tools`. */
+export type CatalogTool = {
+  id: string;
+  name: string;
+  description: string;
+  /** Why owning this is a real constraint (db/schema.surql). */
+  whyRequired: string;
+};
+
+type AmountRow = {
+  ingredient: RecordId;
+  qty?: number;
+  qty_max?: number;
+  unit?: string;
+  to_taste?: boolean;
 };
 
 type RecipeRow = {
@@ -24,7 +50,14 @@ type RecipeRow = {
   url?: string;
   image?: string;
   servings?: string;
+  base_servings?: number;
+  amounts?: AmountRow[];
   ingredients: RecordId[];
+  // Only `reject` reads these two, and they stay out of CookRecipe on purpose:
+  // a CookRecipe ends up in `session.reveal` on the channel, and the room has
+  // no use for the dish's difficulty rating.
+  difficulty?: number;
+  tools: RecordId[];
 };
 
 const rid = (record: RecordId): string => String(record.id);
@@ -59,7 +92,7 @@ export function ingredientCatalog(token: string): Promise<CatalogIngredient[]> {
 async function loadCatalog(token: string): Promise<CatalogIngredient[]> {
   return withDb(async (db) => {
     const [rows] = await db.query<[IngredientRow[]]>(
-      "SELECT id, name, aliases, category, category_label FROM ingredient ORDER BY name",
+      "SELECT id, name, aliases, category, category_label, diet FROM ingredient ORDER BY name",
     );
     return (rows ?? []).map((row) => ({
       id: rid(row.id),
@@ -67,6 +100,7 @@ async function loadCatalog(token: string): Promise<CatalogIngredient[]> {
       aliases: row.aliases ?? [],
       category: row.category,
       categoryLabel: row.category_label,
+      diet: row.diet,
     }));
   }, token);
 }
@@ -82,6 +116,56 @@ export async function ingredientNames(token: string): Promise<Map<string, string
   return new Map((await ingredientCatalog(token)).map((item) => [item.id, item.name]));
 }
 
+/**
+ * id -> what it's derived from, in the shape `reject` (src/lib/search.ts) wants.
+ *
+ * Built off the cached catalog rather than queried, so the diet filter costs a
+ * group's cook nothing. Every ingredient is classified — `diet` is mandatory
+ * with no default in db/schema.surql — which matters because `reject` fails
+ * CLOSED on an ingredient it cannot find here: an unclassifiable ingredient is
+ * rejected from a vegan's dish rather than waved through.
+ */
+export async function ingredientDiets(token: string): Promise<Map<string, SearchIngredient>> {
+  const catalog = await ingredientCatalog(token);
+  return new Map(catalog.map((item) => [item.id, { id: item.id, diet: item.diet }]));
+}
+
+// ---------------------------------------------------------------------------
+// the tool catalog
+// ---------------------------------------------------------------------------
+// Five rows, cached for the same two reasons the ingredient catalog is (see
+// above): read-only at runtime, and identical for every user.
+
+let tools: Promise<CatalogTool[]> | null = null;
+
+export function toolCatalog(token: string): Promise<CatalogTool[]> {
+  tools ??= loadTools(token).catch((err) => {
+    tools = null;
+    throw err;
+  });
+  return tools;
+}
+
+async function loadTools(token: string): Promise<CatalogTool[]> {
+  return withDb(async (db) => {
+    const [rows] = await db.query<[ToolRow[]]>(
+      "SELECT id, name, description, why_required FROM tool ORDER BY name",
+    );
+    return (rows ?? []).map((row) => ({
+      id: rid(row.id),
+      name: row.name,
+      description: row.description,
+      whyRequired: row.why_required,
+    }));
+  }, token);
+}
+
+/** Drops anything that isn't a real tool id, and dedupes. */
+export async function validToolIds(token: string, ids: string[]): Promise<string[]> {
+  const known = new Set((await toolCatalog(token)).map((item) => item.id));
+  return [...new Set(ids)].filter((id) => known.has(id));
+}
+
 // ---------------------------------------------------------------------------
 // matching
 // ---------------------------------------------------------------------------
@@ -94,47 +178,108 @@ export type RecipeMatch = {
   missing: string[];
 };
 
-const RECIPE_FIELDS = "id, title, url, image, servings, ingredients";
+const RECIPE_FIELDS =
+  "id, title, url, image, servings, base_servings, amounts, ingredients, difficulty, tools";
+
+export type MatchResult = {
+  matches: RecipeMatch[];
+  /**
+   * Why the rest were dropped — and the difference between "your fridge is too
+   * empty" and "nothing here works for everyone", which are opposite advice.
+   * Same shape and same reason as SearchResult.rejected (src/lib/search.ts).
+   */
+  rejected: Record<Rejection, number>;
+};
 
 /**
- * The dishes a pantry can most nearly make, best first.
+ * The dishes a pantry can most nearly make and the room is actually allowed to
+ * eat, best first.
  *
  * `WHERE ingredients CONTAINSANY $have` is the query db/schema.surql builds the
- * `recipe_ingredients` index for, and it does the filtering. The *ranking*
+ * `recipe_ingredients` index for, and it narrows the candidates. The *ranking*
  * happens here in JS rather than in SurrealQL: it is set arithmetic against the
  * pantry, so it would need array::intersect + an ORDER BY over a computed
  * alias, and the result set is already bounded to "recipes sharing at least one
  * ingredient with this fridge" — a few hundred small rows at this catalog's
  * size. Worth moving into the query if the recipe table ever grows by an order
  * of magnitude.
+ *
+ * `prefs` is the room, pooled (`pooledPrefs`, src/lib/cook.ts), and it FILTERS
+ * rather than ranks — via `reject`, the same function the browse search uses.
+ * This is the convergence the note at the top of ./search.ts asks for, and
+ * until it existed this function had no idea who it was cooking for: a group
+ * with a vegan in it could be handed rendang, and one with a peanut allergy
+ * could be handed gado-gado. Defaulting to DEFAULT_PREFS keeps it honest for
+ * callers with nothing to say — permissive, filtering nothing.
+ *
+ * The filter runs BEFORE the ranking, which is the whole point: a dish someone
+ * cannot eat is not a low-scoring match, it is not a match.
  */
 export async function matchRecipes(
   token: string,
   have: string[],
   limit = 3,
-): Promise<RecipeMatch[]> {
-  if (have.length === 0) return [];
-  const rows = await withDb(async (db) => {
-    const [found] = await db.query<[RecipeRow[]]>(
-      `SELECT ${RECIPE_FIELDS} FROM recipe WHERE ingredients CONTAINSANY $have`,
-      { have: have.map((id) => new RecordId("ingredient", id)) },
-    );
-    return found ?? [];
-  }, token);
+  prefs?: Prefs,
+): Promise<MatchResult> {
+  const rejected: Record<Rejection, number> = {
+    too_hard: 0,
+    diet: 0,
+    avoided: 0,
+    missing_tool: 0,
+    no_overlap: 0,
+  };
+  if (have.length === 0) return { matches: [], rejected };
+
+  const [rows, ingredients] = await Promise.all([
+    withDb(async (db) => {
+      const [found] = await db.query<[RecipeRow[]]>(
+        `SELECT ${RECIPE_FIELDS} FROM recipe WHERE ingredients CONTAINSANY $have`,
+        { have: have.map((id) => new RecordId("ingredient", id)) },
+      );
+      return found ?? [];
+    }, token),
+    ingredientDiets(token),
+  ]);
 
   const pantry = new Set(have);
-  return rows
-    .map((row) => score(toCookRecipe(row), pantry))
-    // Coverage first — "how little would we have to go buy" is the question the
-    // room is actually asking — then absolute overlap, so a 4-of-4 beats a
-    // 2-of-2. Title only to keep the order stable across identical scores.
-    .sort(
-      (a, b) =>
-        coverage(b) - coverage(a) ||
-        b.covered.length - a.covered.length ||
-        a.recipe.title.localeCompare(b.recipe.title),
-    )
-    .slice(0, limit);
+  const matches: RecipeMatch[] = [];
+  for (const row of rows) {
+    if (prefs) {
+      const why = reject(
+        {
+          id: rid(row.id),
+          title: row.title,
+          // NONE -> null: unknown difficulty, which `reject` treats as "cannot
+          // judge", never as "easy".
+          difficulty: row.difficulty ?? null,
+          ingredients: (row.ingredients ?? []).map(rid),
+          tools: (row.tools ?? []).map(rid),
+        },
+        ingredients,
+        prefs,
+      );
+      if (why) {
+        rejected[why]++;
+        continue;
+      }
+    }
+    matches.push(score(toCookRecipe(row), pantry));
+  }
+
+  return {
+    matches: matches
+      // Coverage first — "how little would we have to go buy" is the question
+      // the room is actually asking — then absolute overlap, so a 4-of-4 beats
+      // a 2-of-2. Title only to keep the order stable across identical scores.
+      .sort(
+        (a, b) =>
+          coverage(b) - coverage(a) ||
+          b.covered.length - a.covered.length ||
+          a.recipe.title.localeCompare(b.recipe.title),
+      )
+      .slice(0, limit),
+    rejected,
+  };
 }
 
 /** One dish by id — the host swapping to something else in the list. */
@@ -155,6 +300,17 @@ function toCookRecipe(row: RecipeRow): CookRecipe {
     url: row.url,
     image: row.image,
     servings: row.servings,
+    baseServings: row.base_servings,
+    // snake_case in the database, camelCase across the wire — and NONE comes
+    // back undefined, while the scaler wants an explicit null for "no amount
+    // stated", which it must not confuse with a zero.
+    amounts: (row.amounts ?? []).map((amount) => ({
+      ingredient: rid(amount.ingredient),
+      qty: amount.qty ?? null,
+      qtyMax: amount.qty_max ?? null,
+      unit: amount.unit ?? null,
+      toTaste: amount.to_taste ?? false,
+    })),
     ingredients: (row.ingredients ?? []).map(rid),
   };
 }

@@ -14,6 +14,7 @@
 import { join } from "node:path";
 import { CATALOG } from "./catalog";
 import { toIngredientId } from "./slug";
+import { parseAmount, parseServings, type Amount } from "../../src/lib/quantity";
 import { DATA_DIR, ensureDir, fetchWithRetry, sleep, writeJson } from "./lib";
 
 // Identify honestly rather than impersonate a browser: the paths below are
@@ -87,6 +88,9 @@ export function matchLine(line: string, index: AliasEntry[]): Set<string> {
   return new Set(kept.map((entry) => entry.id));
 }
 
+/** A catalog ingredient and how much of it, normalised off one line. */
+type RecipeAmount = Amount & { ingredient: string };
+
 type Recipe = {
   id: string;
   url: string;
@@ -94,9 +98,25 @@ type Recipe = {
   author: { name: string; url: string | null } | null;
   image: string | null;
   published: string | null;
+  /** The author's own words, e.g. "4 porsi", "35 pcs". Display only. */
   servings: string | null;
+  /**
+   * How many people it feeds as written, read out of `servings`. Null when it
+   * says nothing usable ("35 pcs" is a batch count) — scaling needs a base and
+   * must not invent one.
+   */
+  base_servings: number | null;
   /** Catalog ingredients this recipe uses. Derived; no source text retained. */
   ingredient_ids: string[];
+  /**
+   * How much of each, for scaling to the number of people eating.
+   *
+   * Numbers, not prose: "2 butir telur" is kept as {qty: 2, unit: butir} and
+   * the line's own wording, qualifiers ("cincang halus") and order are dropped
+   * — the same rule as the rest of this index. Still useless without the
+   * method, which we do not hold and link out for instead.
+   */
+  amounts: RecipeAmount[];
   ingredient_count: number;
   matched_count: number;
   matched_queries: string[];
@@ -209,12 +229,26 @@ for (const [recipeId, queries] of candidates) {
     continue;
   }
 
-  // Read the ingredient lines only to resolve catalog IDs, then discard them.
+  // Read the ingredient lines to resolve catalog IDs and amounts, then discard
+  // the lines themselves.
   const lines: string[] = Array.isArray(ld.recipeIngredient) ? ld.recipeIngredient : [];
   const matched = new Set<string>();
+  const amounts = new Map<string, RecipeAmount>();
   for (const line of lines) {
     if (typeof line !== "string") continue;
-    for (const id of matchLine(line, aliasIndex)) matched.add(id);
+    const amount = parseAmount(line);
+    for (const id of matchLine(line, aliasIndex)) {
+      matched.add(id);
+      // One entry per ingredient. An ingredient can appear on several lines
+      // ("1 sdt garam" in the bumbu, "secukupnya garam" at the end), so prefer
+      // whichever line actually carries a number — summing across lines would
+      // mean adding sdt to gram, and showing the last mention would lose the
+      // measured one.
+      const existing = amounts.get(id);
+      if (!existing || (existing.qty === null && amount.qty !== null)) {
+        amounts.set(id, { ingredient: id, ...amount });
+      }
+    }
   }
 
   const authorNode = isRecord(ld.author) ? ld.author : null;
@@ -229,7 +263,9 @@ for (const [recipeId, queries] of candidates) {
     image: firstString(ld.image),
     published: typeof ld.datePublished === "string" ? ld.datePublished : null,
     servings: typeof ld.recipeYield === "string" ? ld.recipeYield : null,
+    base_servings: parseServings(typeof ld.recipeYield === "string" ? ld.recipeYield : null),
     ingredient_ids: [...matched].sort(),
+    amounts: [...amounts.values()].sort((a, b) => a.ingredient.localeCompare(b.ingredient)),
     ingredient_count: lines.length,
     matched_count: matched.size,
     matched_queries: [...queries].sort(),
@@ -259,9 +295,18 @@ await writeJson(out, {
 });
 
 const withMatch = recipes.filter((r) => r.matched_count > 0).length;
+const scalable = recipes.filter((r) => r.base_servings !== null).length;
+const allAmounts = recipes.flatMap((r) => r.amounts);
+const numeric = allAmounts.filter((a) => a.qty !== null).length;
+const toTaste = allAmounts.filter((a) => a.toTaste).length;
 console.log(
   `\nWrote ${recipes.length} recipes -> ${out}` +
     `\n  matched >=1 catalog ingredient: ${withMatch}/${recipes.length}` +
+    // Says how much of the index can actually be scaled to a headcount, rather
+    // than leaving that to be discovered in the UI.
+    `\n  readable servings (scalable):   ${scalable}/${recipes.length}` +
+    `\n  amounts: ${numeric} numeric, ${toTaste} secukupnya, ` +
+    `${allAmounts.length - numeric - toTaste} with no amount stated` +
     (skipped ? `\n  skipped (no parseable recipe): ${skipped}` : ""),
 );
 }

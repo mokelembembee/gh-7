@@ -6,16 +6,33 @@ import { describe, expect, test } from "bun:test";
 import type { CatalogIngredient, CookSession } from "@/lib/cook";
 import { bareAddress, LISTENING_MS, matchIngredients, shouldChimeIn, type GateInput } from "./si-mas";
 
+// `diet` is required on a CatalogIngredient but irrelevant to the gate, which
+// matches names against what people type and never asks what a food is made of.
 const catalog: CatalogIngredient[] = [
-  { id: "TELUR", name: "Telur", aliases: ["endog"], category: "PROTEIN_HEWANI", categoryLabel: "" },
-  { id: "SAWI", name: "Sawi", aliases: [], category: "SAYURAN", categoryLabel: "" },
-  { id: "ALPUKAT", name: "Alpukat", aliases: ["avokad", "apukat"], category: "BUAH", categoryLabel: "" },
+  {
+    id: "TELUR",
+    name: "Telur",
+    aliases: ["endog"],
+    category: "PROTEIN_HEWANI",
+    categoryLabel: "",
+    diet: "telur",
+  },
+  { id: "SAWI", name: "Sawi", aliases: [], category: "SAYURAN", categoryLabel: "", diet: "nabati" },
+  {
+    id: "ALPUKAT",
+    name: "Alpukat",
+    aliases: ["avokad", "apukat"],
+    category: "BUAH",
+    categoryLabel: "",
+    diet: "nabati",
+  },
   {
     id: "CABAI_KERITING",
     name: "Cabai keriting",
     aliases: ["lombok"],
     category: "BUMBU_REMPAH",
     categoryLabel: "",
+    diet: "nabati",
   },
 ];
 
@@ -94,6 +111,38 @@ describe("the room decides what is worth answering", () => {
       reason: "asked",
     });
     expect(gate({ text: "wangi banget", session: cooking }).speak).toBe(false);
+  });
+
+  test("catches a room trying to split the bill by hand", () => {
+    for (const text of ["patungan yuk", "urunan aja gimana", "kita bagi rata ya", "split bill dong"]) {
+      expect(gate({ text, session: session({ state: "waiting_ingredients" }) })).toMatchObject({
+        speak: true,
+        reason: "patungan",
+      });
+    }
+  });
+
+  test("splitting outranks the ingredient in the same sentence", () => {
+    // "patungan buat telur dong" is both, and the useful answer is the one about
+    // the thing they can't work out — the button, not the checklist.
+    expect(
+      gate({ text: "patungan buat telur dong", session: session({ state: "waiting_ingredients" }) }),
+    ).toMatchObject({ speak: true, reason: "patungan" });
+  });
+
+  test("money talk that isn't about splitting stays quiet", () => {
+    // The gate is narrow on purpose: a group shopping talks about prices
+    // constantly, and a bot that answers all of it is the pest restraint exists
+    // to prevent.
+    for (const text of ["ayamnya mahal banget", "gw bayar pake qris", "duitnya abis wkwk"]) {
+      expect(gate({ text, session: session({ state: "waiting_ingredients" }) }).speak).toBe(false);
+    }
+  });
+
+  test("splitting talk is still ignored when there's nothing to buy", () => {
+    // The button he'd point at only exists on the shopping list.
+    expect(gate({ text: "patungan yuk", session: session({ state: "idle" }) }).speak).toBe(false);
+    expect(gate({ text: "patungan yuk", session: session({ state: "cooking" }) }).speak).toBe(false);
   });
 });
 

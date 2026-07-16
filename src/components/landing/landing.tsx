@@ -2,8 +2,8 @@
 
 import { useCallback, useRef, useState, type ComponentType } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { cn } from "@/lib/utils";
-import { prefersReducedMotion } from "./reduced-motion";
 import { ChatScene } from "./scene-chat";
 import { FeaturesScene } from "./scene-features";
 import { StartScene } from "./scene-start";

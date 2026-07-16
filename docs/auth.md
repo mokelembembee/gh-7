@@ -71,11 +71,13 @@ identities therefore stay separate records until verified linking exists.
 cannot change their own role: the field is `PERMISSIONS FOR update NONE`, which
 SurrealDB enforces even through the "update own record" table permission.
 
-Roles stopped being decorative when `vendor` arrived — its permissions are the
-first to reference `$auth.role`, so a tenant is now a user who can own a shop
-and a client is one who cannot. See [vendor.md](vendor.md); the short version is
-that the role check and `owner = $auth.id` are both needed, since the role alone
-would let any tenant open a shop in a stranger's name.
+**Roles gate nothing by default.** `vendor` is the only table that has ever
+referenced `$auth.role`, and it does so only when `VENDOR_REQUIRE_TENANT_ROLE` is
+set — otherwise anyone signed in may open a shop, and the role merely decides
+where sign-in lands you. See [vendor.md](vendor.md).
+
+That default exists because of the limitation below: Google accounts are frozen
+as `client`, so a role-gated vendor side would be unreachable for them.
 
 One thing to know before writing service code against a permission:
 **a denial is a silent no-op.** SurrealDB answers the write with an empty result
@@ -146,6 +148,10 @@ the UI.
   only — a later avatar change on the Google account won't propagate.
 - **A Google account is always a `client`.** The `AUTHENTICATE` clause hardcodes
   the role at first login, and the role is then immutable — so there is no way to
-  become a tenant except by signing up with a password and asking for it. Fine
-  while sign-up is open; it is the thing to fix first if vendor onboarding ever
-  needs to be real.
+  become a tenant except by signing up with a password and asking for it. This is
+  why the vendor side does not require the role by default; fix this before
+  turning `VENDOR_REQUIRE_TENANT_ROLE` on, or Google users lose the seller side
+  entirely.
+- **Nothing in the sign-up UI offers the tenant role.** The API accepts it and
+  the schema allows it, but the form does not ask — so the only tenant accounts
+  are the ones `db:seed` creates.

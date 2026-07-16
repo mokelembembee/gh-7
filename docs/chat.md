@@ -130,6 +130,10 @@ a dish — that would mean seeing the names — but they can refuse one: `reroll
 draws again, excluding the current dish, which is what's left of picking once
 nobody is allowed to know what they're picking from.
 
+Coverage decides between the candidates. What is *allowed* to be a candidate is
+the next section, and it runs first — a dish someone can't eat is not a
+low-scoring match, it's not a match.
+
 Two honest limits:
 
 - A dish can call for things **outside our catalog** — `ingredient_count`
@@ -142,6 +146,63 @@ Two honest limits:
   fridges match nothing. Concretely, for a fridge of kubis + bawang putih +
   cabai rawit: 10 recipes makes the best match a 3-of-19 (buy sixteen things),
   408 makes it a 3-of-5 (buy two).
+
+### What the room can eat
+
+Every member states two things when they open the picker, not one: **what's in
+their fridge, and what they can eat tonight.** The second half is this app's
+dietary safety gate, and it is here rather than in a profile screen for reasons
+that are worth keeping.
+
+**It's a reconfirm, not a lookup.** `user.prefs` pre-fills it and is never
+written by it. A profile is not tonight: diets lapse and resume, and the friend
+at your table may have an allergy that isn't on anybody's account. Saving
+through would also mean helping a friend cook quietly rewrote your own account.
+So tonight's answer lives on the session (`constraints`, keyed by uid exactly
+like `pantry`) and your profile keeps whatever onboarding put there.
+
+**Each member states their own, under their own token.** The alternative — the
+driver's request reading four other people's profiles out of SurrealDB — is
+permitted by the schema and is still the wrong answer twice over: it would be a
+fan-out, and it would be last month's diet.
+
+**The room is pooled, and each field pools differently** (`pooledPrefs`,
+`src/lib/cook.ts`; pinned in `src/lib/cook.test.ts`):
+
+| | | |
+|---|---|---|
+| `avoid` | union | somebody's allergy is the room's allergy |
+| `diet` | strictest | one vegan means a vegan dish, because there is one dish |
+| `skillLevel` | **max** | the room's *best* cook, not its worst — they're doing this together |
+| `tools` | union, but only once **everyone** has declared | one silence and the filter goes off entirely |
+
+The two surprising ones earn their keep. **Skill is max** because MIN would tell
+four friends with a chef among them to make telur dadar; it's also the
+permissive direction, which is what `DEFAULT_PREFS` argues for everywhere else.
+**Tools poison to null on one silence** because `null` is "we haven't said" and
+`[]` is "we own none" — treating a room containing one new account as owning
+nothing would delete every steamed dish from it.
+
+A vegan who'd rather not make three friends cook vegan says so *for the cook*:
+that's the escape hatch the per-cook answer buys, and why it doesn't touch their
+profile.
+
+**Constraints are visible to the room, deliberately.** A session rides on
+`channel.data`, which every member's browser reads in full — so anything here is
+published whether the UI draws it or not (same rule as `CookDish`). That's the
+right call for people about to cook and eat one dish together, and the shopping
+list half-says it anyway; but it has to be *said*, so the picker says it. It
+also means this is the wrong place for anything more medical than an ingredient
+someone avoids.
+
+**A member leaving takes their allergy with them**, the same way they take their
+carrots — `syncCookOnMemberLeft` drops both. A room going on cooking around the
+diet of someone who went home would be a filter nobody left in it could explain.
+
+**A dead end says which kind it is.** "Add a few more ingredients" is right for
+an empty fridge and exactly wrong for a room whose every candidate was refused
+on diet: more vegetables will not make the rendang vegan. `matchRecipes` returns
+the rejection tally for that reason.
 
 ### The secret
 
@@ -171,6 +232,55 @@ What still leaks, because it has to: `dish.id` is on the wire until the reveal
 — that's how the server looks the dish back up — and `cookpad_9558600` is a
 decodable thing to find in devtools. Fine for a game between friends. If this
 ever gets a scoreboard, encrypt the id with the key in `src/server/tokens.ts`.
+
+### Patungan
+
+Somebody has to actually pay for the shopping list, so **any member can put up a
+patungan**: *I'll buy these, chip in.* It's `session.patungan` (`src/lib/cook.ts`),
+keyed by the buyer's uid exactly like `pantry` and `constraints`.
+
+**No money moves.** People type numbers; that's the whole feature. It is a
+napkin, not a bank — the back of a receipt going round a table.
+
+|  |  |
+|---|---|
+| **Split evenly** | whoever's in pays `total ÷ them`. You tap *I'm in*; you don't name a number |
+| **As you want** | everyone names their own. *Seikhlasnya* |
+
+Four things fall out of the design and each is load-bearing:
+
+- **It is not part of the state machine.** Nothing here is a gate: a room with an
+  unpaid bill cooks and eats exactly like one without. `got` says who has the
+  food, a patungan says who owes for it, and the two never consult each other —
+  so opening one for the chicken doesn't tick the chicken off, and ticking it off
+  doesn't close the bill. You can pay before anyone fetches it, and you usually
+  fetch it before anyone pays.
+- **Opening needs `waiting_ingredients`; chipping in never does.** The shopping
+  stops, the cooking starts, dinner happens — and the money is owed across all of
+  it. A state check on `chipIn` would lock people out at exactly the moment they
+  settle up. So the patungan **bubble** is the one that isn't pinned to a moment
+  (`isBubbleLive`): it's live while the *bill* is open, and carries `items`,
+  `split` and `total` itself so a closed one still reads in the timeline. That
+  snapshot can't drift, because those three are never updated in place — changing
+  any of them opens a new bill with a new `at`, and a new bubble.
+- **One item, one buyer** (`claimedItems`), and **one open bill per member** —
+  which is what keying by uid buys, and no real cost: you make one trip. Two
+  people can't each be owed for the same chicken.
+- **The remainder goes on the buyer.** Rupiah has no sen, so `50.000 ÷ 3` has two
+  left over. `patunganShares` gives everyone else `floor` and the buyer the rest,
+  which makes the column sum to the total *by construction* rather than by an
+  argument about rounding — and puts the odd rupiah on the person holding the
+  receipt instead of picking a friend to overpay for a reason nobody could
+  explain. It's the one place a `split` means anything; everything else asks it.
+
+**A member leaving takes their bill and their stake in everyone else's**, the
+same way they take their carrots. That makes an equal split dearer for whoever's
+left, which is the honest answer: the person who went home isn't paying.
+
+The lifetime is the thing to look at first if this ever grows up. A patungan dies
+with the session — a reroll clears it (it was for a different dinner) and so does
+the host clearing the table. Right for "who owes Budi for the chicken", wrong for
+a debt.
 
 ### A quirk worth knowing
 
@@ -362,7 +472,10 @@ is the one-off backfill; it is idempotent.
 | `GET /api/cook/ingredients` | The ingredient catalog behind the fridge picker (reference data, not per-group) |
 | `POST /api/groups/:id/cook/advance` | Host: move the room to its next step — start, override a gate, finish |
 | `POST /api/groups/:id/cook/reset` | Host: back to `idle` from anywhere |
-| `POST /api/groups/:id/cook/pantry` | Member: what's in my fridge `{ ingredients: string[] }` (≤15) |
+| `POST /api/groups/:id/cook/pantry` | Member: what's in my fridge **and what I can eat tonight** `{ ingredients: string[] (≤15), diet, avoid: string[] }` |
+| `GET /api/me/prefs` | My standing preferences + whether we've ever asked → `{ prefs, onboarded, tools }` |
+| `PUT /api/me/prefs` | Replace them — every field, every time (a patch can't clear an `option<>`) |
+| `POST /api/me/prefs/skip` | "Ask me later" — records that we asked, and nothing about food |
 | `POST /api/groups/:id/cook/checklist` | Member: tick an ingredient off the shopping list `{ ingredient, got }` |
 | `POST /api/groups/:id/cook/reroll` | Host: draw a different challenge while still shopping (no body — naming one would mean seeing the names) |
 

@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Script from "next/script";
 import { Geist, Geist_Mono } from 'next/font/google'
 import { PhoneFrame } from '@/components/phone-frame'
+import { RouteSwap } from '@/components/route-swap'
 import './globals.css'
 
 const geistSans = Geist({
@@ -31,6 +32,12 @@ export const metadata: Metadata = {
 // `dvh`. `main` flexes rather than `h-full` because the frame puts a status bar
 // above it — `h-full` would overflow by exactly that bar's height.
 //
+// RouteSwap inherits that contract rather than bending it: it takes `main`'s
+// height as its own and lays each page out absolutely inside, which is what lets
+// two of them share the box mid-slide. A page still measures itself against a
+// fixed-height parent and still can't tell which one, so `h-full` means what it
+// has always meant here.
+//
 // Desktop centring is `margin: auto` on the frame (globals.css) rather than
 // `items-center`, so a window shorter than the phone's 864px scrolls to reach
 // its top instead of clipping it.
@@ -56,7 +63,7 @@ export default function RootLayout({
       <body className='h-full bg-zinc-100 sm:flex sm:overflow-auto sm:p-4'>
         <PhoneFrame>
           <main className='flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-white'>
-            {children}
+            <RouteSwap>{children}</RouteSwap>
           </main>
         </PhoneFrame>
       </body>

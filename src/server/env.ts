@@ -73,6 +73,24 @@ export function openaiEnv(): { apiKey: string; model: string } | null {
   return { apiKey, model: process.env.OPENAI_MODEL || "gpt-4o-mini" };
 }
 
+/**
+ * Whether opening a shop requires having signed up as a `tenant`.
+ *
+ * Default FALSE: any signed-in user may sell. That is not laziness — a Google
+ * account is hardcoded to 'client' at first login and `user.role` is immutable
+ * after (db/schema.surql), so requiring the role means no Google user can ever
+ * be a vendor. Turn it on when there is real onboarding to gate it behind.
+ *
+ * THE DATABASE IS WHERE THIS IS ENFORCED. scripts/migrate.ts reads the same
+ * variable to substitute `{{VENDOR_ROLE_GATE}}` into the `vendor` table's create
+ * permission, so **changing it means re-running `bun run db:migrate`** — flipping
+ * the env alone changes only the error message, not the rule. The check in
+ * src/server/vendor.ts exists to say something readable before SurrealDB says
+ * nothing at all (a denial there is a silent no-op).
+ */
+export const vendorRequiresTenantRole = (): boolean =>
+  /^(1|true|yes)$/i.test(process.env.VENDOR_REQUIRE_TENANT_ROLE ?? "");
+
 // Google OAuth is optional at boot: routes depending on it return a clear
 // error when it is not configured.
 export function googleEnv(): GoogleEnv | null {

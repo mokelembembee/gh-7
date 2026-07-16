@@ -9,6 +9,19 @@ as a rich bubble carrying the buttons for that moment, because the room has no
 panel (see [chat.md](chat.md#the-room-has-no-panel)). Server-initiated, and
 needs no configuration beyond Stream — it already works.
 
+He holds out a **patungan** the same way when a member puts one up
+([chat.md](chat.md#patungan)) — with one difference worth knowing, since it's the
+only bubble that breaks the pattern: it isn't pinned to a step. The room stops
+shopping, cooks and eats, and the bill stays live through all of it, because that
+is when people settle up.
+
+He is told about open patungans in `describeRoom`, and every figure comes from
+`patunganShares` rather than being re-derived for the prompt — a second opinion
+on the arithmetic is exactly how he'd end up telling Ana she owes twenty thousand
+while her screen says fifteen. **No money moves through him**, and his prompt says
+so twice: he can't open a bill, can't put anyone in one, and must never claim to
+have taken, held or settled anything.
+
 **He joins the conversation** — *nimbrung*. This is `src/server/si-mas.ts`, it
 arrives via the Stream webhook, and it is the part with setup.
 
@@ -104,8 +117,17 @@ answer, or none:
 | --- | --- |
 | `idle` / `finished` | only if called — there's no cook to have an opinion about |
 | `waiting_inputs` | someone names ingredients in chat instead of the picker |
-| `waiting_ingredients` | someone names an ingredient (probably "got the eggs") |
+| `waiting_ingredients` | someone talks about splitting the bill, or names an ingredient (probably "got the eggs") |
 | `cooking` | someone asks a question; anything else is chatter he'd interrupt |
+
+Splitting is checked before ingredients in `waiting_ingredients` because it's the
+more specific read of the same sentence: "patungan buat ayam dong" names an
+ingredient *and* asks to split it, and the useful answer is about the thing they
+can't work out — the button, not the checklist. The words it matches are narrow
+on purpose (`patungan`, `urunan`, `iuran`, `nombok`, `bagi rata`, `split bill`).
+"Bayar", "duit" and "harga" are money words too, and are most of what a group
+says while shopping — matching those would make him the pest the gate exists to
+prevent.
 
 Being called outranks all of it, including the cooldown, as does being inside a
 listening window. Otherwise he speaks at most once per 25s per group, so a burst
@@ -164,3 +186,7 @@ with no session cookie.
 `bun test src/server/si-mas.test.ts` covers the gate and the gazetteer — the
 judgement is all in the pure half, which is the half that can be pinned down.
 The reply it guards is a model call and isn't asserted on.
+
+The patungan arithmetic he quotes is pinned in `src/lib/cook.test.ts`, not here:
+he reads it out of `patunganShares` and does no sums of his own, which is the
+point of it living there.

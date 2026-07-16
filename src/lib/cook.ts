@@ -21,6 +21,14 @@
 //
 // What that costs: Stream caps custom channel data at a few KB, which is why a
 // session stores ingredient *ids* and derives everything it can (see `pantry`).
+import {
+  DEFAULT_PREFS,
+  strictestDiet,
+  type Diet,
+  type DietClass,
+  type Prefs,
+} from "./search";
+import type { Amount } from "./quantity";
 
 /**
  * The five steps a room moves through.
@@ -37,6 +45,33 @@ export type CookState =
   | "waiting_ingredients"
   | "cooking"
   | "finished";
+
+/**
+ * A room's step, as the group list says it — see src/components/chat/group-card.tsx.
+ *
+ * Deliberately not `STATE_LABEL` (src/server/cook.ts), and not worth merging
+ * with it: that map is spliced into transition errors ("can't go from
+ * collecting ingredients to shopping"), so it reads as a sentence fragment and
+ * leans on the surrounding sentence to separate its two `waiting_` steps. On a
+ * card there is no surrounding sentence, and "collecting ingredients" vs
+ * "shopping" is then a coin toss — both parse as *getting ingredients*, when
+ * the actual difference is logging the fridge you already own versus buying
+ * what it turned out to lack. These say which is which. (It also can't be
+ * imported into the browser: src/server/cook.ts pulls in the Stream server
+ * client.)
+ *
+ * `idle` is left out rather than given a label. The card draws nothing for it —
+ * a badge on every quiet group is noise, and "not cooking" on a list where most
+ * rooms usually aren't is noise that says nothing — and omitting the key makes
+ * that the type checker's problem instead of an `!== "idle"` a later caller can
+ * forget.
+ */
+export const COOK_BADGE_LABEL: Record<Exclude<CookState, "idle">, string> = {
+  waiting_inputs: "Logging fridges",
+  waiting_ingredients: "Shopping",
+  cooking: "Cooking",
+  finished: "Finished",
+};
 
 /**
  * An ingredient as the picker and the checklist need it — the `ingredient`
@@ -57,6 +92,16 @@ export type CatalogIngredient = {
   aliases: string[];
   category: string;
   categoryLabel: string;
+  /**
+   * What it's derived from — the diet filter's input, and deliberately NOT
+   * derivable from `category` (santan is filed under PRODUK_SUSU but is
+   * coconut; saus tiram is under BUMBU_REMPAH but is oyster — db/schema.surql
+   * spells this out). Carried on the catalog rather than fetched per query
+   * because both consumers already hold it: the server pools a room's diet
+   * against it (src/server/recipes.ts) and the browser needs it to warn a vegan
+   * that a listed ingredient isn't one.
+   */
+  diet: DietClass;
 };
 
 /**
@@ -81,7 +126,19 @@ export type CookRecipe = {
   /** Where the actual method lives. We index recipes; we don't store steps. */
   url?: string;
   image?: string;
+  /** The author's own words: "4 porsi", "35 pcs". Display only. */
   servings?: string;
+  /**
+   * How many people it feeds as written — the divisor for scaling `amounts`.
+   * Absent when the author's text was not a headcount ("35 pcs" is a batch),
+   * and then nothing is scaled. See db/schema.surql.
+   */
+  baseServings?: number;
+  /**
+   * How much of each catalog ingredient, for scaling to the room.
+   * `qty: null` means the line said no amount, or said "secukupnya".
+   */
+  amounts?: RecipeAmount[];
   /**
    * Ingredient ids the recipe calls for *that are in our catalog*. A recipe
    * usually lists more lines than this (`ingredient_count` in db/schema.surql
@@ -90,6 +147,9 @@ export type CookRecipe = {
    */
   ingredients: string[];
 };
+
+/** One ingredient's amount. Mirrors `recipe.amounts[*]` in db/schema.surql. */
+export type RecipeAmount = Amount & { ingredient: string };
 
 /**
  * A dish on your shelf — one `unlocked` edge (db/schema.surql), named.
@@ -136,6 +196,101 @@ export type CookDish = {
   ingredients: string[];
 };
 
+/**
+ * What one member can eat tonight — their half of the room's hard filter.
+ *
+ * TONIGHT'S ANSWER, NOT THEIR PROFILE. `user.prefs` (db/schema.surql) is where
+ * a cook's standing preferences live and it is what pre-fills this, but the
+ * copy that governs a cook is this one, restated per session. That is the whole
+ * point of asking again: diets lapse and resume, and the person eating with you
+ * tonight may be a guest whose allergy is not in anyone's profile. A reconfirm
+ * that wrote through to `user.prefs` would make "vegan just for tonight"
+ * inexpressible and quietly rewrite your account every time you helped a friend
+ * cook.
+ *
+ * Skill and tools are deliberately absent: they are facts about a cook and a
+ * kitchen, not about a meal, and nothing about them changes between Tuesday and
+ * Wednesday. They come from `user.prefs` — see `pooledPrefs`.
+ *
+ * VISIBLE TO THE ROOM. A session rides on `channel.data`, which every member's
+ * browser reads in full (see the note on CookDish — anything here is published
+ * whether the UI draws it or not). That is the intended behaviour rather than a
+ * leak: a room about to cook and eat one dish together is exactly who should
+ * know that someone can't have peanuts, and the shopping list would half-say it
+ * anyway. It does mean the picker has to tell people it's shared, which it
+ * does, and it means this is the wrong place to put anything more medical than
+ * an ingredient someone avoids.
+ */
+export type MemberConstraints = {
+  diet: Diet;
+  /** Allergies and hard dislikes, as ingredient ids. Excluded, never ranked. */
+  avoid: string[];
+};
+
+/**
+ * How a patungan divides.
+ *
+ *   equal   the bill splits evenly between whoever's in
+ *   free    everyone names their own number — seikhlasnya
+ */
+export type PatunganSplit = "equal" | "free";
+
+/**
+ * One member buying part of the shopping list, and everyone else chipping in.
+ *
+ * Keyed by the buyer's uid on the session, exactly like `pantry` and
+ * `constraints`, and it buys the same three things for free: opening a second
+ * one replaces the first, a member leaving takes their trip to the market with
+ * them (`syncCookOnMemberLeft`), and nobody's tab outlives their presence in the
+ * room. The rule that keying implies — **one open patungan per member** — is not
+ * much of a cost: you make one trip.
+ *
+ * IT IS A NAPKIN, NOT A BANK. Nothing is paid here and nothing settles: this
+ * records who said they'd put in what, the way the back of a receipt does when
+ * it goes round a table. It dies with the session, so the host clearing the
+ * table forgets it — the right lifetime for "who owes Budi for the chicken", and
+ * the wrong one for a debt. Wire this to money and that lifetime is the first
+ * thing that has to change.
+ *
+ * VISIBLE TO THE ROOM, like everything else on a session (see CookDish): it
+ * rides on `channel.data`, which every member's browser reads in full. That's
+ * the intent — a bill going round a table is public by nature — but it means
+ * this is the wrong place for anything nobody would say out loud.
+ */
+export type Patungan = {
+  /**
+   * When it was opened, ISO — and, with `by`, which patungan this *is*. A member
+   * can call one off and open another within a single cook, and the first one's
+   * bubble must not go on collecting for the second (`isBubbleLive`).
+   */
+  at: string;
+  /**
+   * The buyer, and the only person who can close it.
+   *
+   * ALWAYS A KEY OF `in`. `openPatungan` puts them there, `chipIn` refuses to
+   * take them out, and `patunganShares` leans on it to place the rounding
+   * remainder — see there.
+   */
+  by: string;
+  /** What they're buying: a subset of `missingIngredients()`, never empty. */
+  items: string[];
+  split: PatunganSplit;
+  /** What it costs, in whole rupiah. The buyer names it; nobody else can. */
+  total: number;
+  /**
+   * Who's in — and the *keys* are the fact here, the way they are in `pantry`.
+   *
+   * The values are read only for `free`, where naming your own number is the
+   * entire point. Someone in an `equal` split names nothing: what they owe is
+   * the room's arithmetic, so their value is stored as 0 and never read. That
+   * asymmetry is deliberate and it is why `patunganShares` exists — the split
+   * type gets interpreted in exactly one function, and every caller asks that
+   * function what a member owes rather than reading this map and guessing which
+   * kind of number is in it.
+   */
+  in: Record<string, number>;
+};
+
 export type CookSession = {
   state: CookState;
   /**
@@ -148,6 +303,26 @@ export type CookSession = {
    * simply stops seeing them.
    */
   pantry: Record<string, string[]>;
+  /**
+   * What each member can eat tonight: uid -> their constraints.
+   *
+   * Keyed by uid for the same reason `pantry` is, and it buys the same three
+   * things for free: re-submitting replaces rather than appends, a member
+   * leaving takes their allergy out of the pool with them
+   * (`syncCookOnMemberLeft`), and nobody's constraint outlives their presence
+   * in the room.
+   *
+   * Written by the same request that writes `pantry` — one member, one token,
+   * their own two facts (`submitPantry`, src/server/cook.ts). Which is why this
+   * is not read from everyone's `user.prefs` instead: the driver's token would
+   * have to read four other people's profiles, and the answer still wouldn't be
+   * tonight's.
+   *
+   * Optional because a session written before this field existed has none, and
+   * a room mid-cook when it shipped should not break. Absent reads as "nobody
+   * has said" — permissive, like DEFAULT_PREFS.
+   */
+  constraints?: Record<string, MemberConstraints>;
   /**
    * What the room is gathering, minus what it's for. Set when the room reaches
    * `waiting_ingredients` and never names the dish — see `CookDish`.
@@ -167,13 +342,32 @@ export type CookSession = {
    * bought. The gate for leaving `waiting_ingredients`.
    */
   got: string[];
+  /**
+   * Open patungans: buyer's uid -> the bill they're carrying.
+   *
+   * The money half of the shopping list, and deliberately no part of the state
+   * machine — nothing here is a gate, and a room with an unpaid bill cooks and
+   * eats exactly like one without. `got` says who has the food; this says who
+   * owes for it, and the two never consult each other.
+   *
+   * Optional for the same reason `constraints` is: a session written before this
+   * field existed has none, and a room mid-cook when it shipped must not break.
+   * Absent reads as "nobody's put a bill up".
+   */
+  patungan?: Record<string, Patungan>;
   /** When the room left `idle`. */
   startedAt?: string;
   /** When it reached `finished`. */
   finishedAt?: string;
 };
 
-export const IDLE_SESSION: CookSession = { state: "idle", pantry: {}, got: [] };
+export const IDLE_SESSION: CookSession = {
+  state: "idle",
+  pantry: {},
+  got: [],
+  constraints: {},
+  patungan: {},
+};
 
 // Stream stores an empty array as null. Verified against the live API, not
 // inferred: `{got: [], nested: {list: []}}` reads back as `{got: null, nested:
@@ -212,7 +406,25 @@ export function readSession(data: { cook?: CookSession } | undefined): CookSessi
     pantry: Object.fromEntries(
       Object.entries(raw.pantry ?? {}).map(([uid, ids]) => [uid, ids ?? []]),
     ),
+    // `avoid: []` is the COMMON case here, not an edge one — most people have
+    // no allergies — so this nesting is where the null quirk above actually
+    // bites in practice. Reaching one level further in is the whole fix.
+    constraints: Object.fromEntries(
+      Object.entries(raw.constraints ?? {}).map(([uid, member]) => [
+        uid,
+        { diet: member?.diet ?? DEFAULT_PREFS.diet, avoid: member?.avoid ?? [] },
+      ]),
+    ),
     got: raw.got ?? [],
+    // `items` is the array that bites here. `in` is an object and survives, but
+    // it is normalised alongside so that one read of a patungan is enough to
+    // trust all of it.
+    patungan: Object.fromEntries(
+      Object.entries(raw.patungan ?? {}).map(([uid, bill]) => [
+        uid,
+        { ...bill, items: bill.items ?? [], in: bill.in ?? {} },
+      ]),
+    ),
     ...(raw.dish ? { dish: { ...raw.dish, ingredients: raw.dish.ingredients ?? [] } } : {}),
     ...(raw.reveal
       ? { reveal: { ...raw.reveal, ingredients: raw.reveal.ingredients ?? [] } }
@@ -245,6 +457,75 @@ export function canTransition(from: CookState, to: CookState): boolean {
 /** Everything anyone in the group says they have, deduped. */
 export function pooledIngredients(session: CookSession): string[] {
   return [...new Set(Object.values(session.pantry).flat())];
+}
+
+/**
+ * The room, as a single cook — what Si Mas is allowed to pick for.
+ *
+ * The pooled pantry answers "what could this room make"; this answers "what may
+ * it be handed", and the two are not the same question. A room eats one dish,
+ * so a constraint held by any one member is a constraint on the room, and the
+ * result is a `Prefs` precisely so it can go straight to `reject`
+ * (src/lib/search.ts) — the room is filtered by the same code as a person,
+ * which is the convergence the note at the top of src/server/search.ts asks
+ * for. Without this the cook flow filtered on nothing at all, and a vegan could
+ * be handed rendang.
+ *
+ * Each field pools the way its own meaning demands, and the four differ:
+ *
+ *   • `avoid` — UNION. Somebody's allergy is the room's allergy. There is no
+ *     argument on this one and it is the reason the function exists.
+ *   • `diet`  — STRICTEST (`strictestDiet`). One vegan means a vegan dish,
+ *     because there is one dish. A member who would rather not impose says so
+ *     by answering `bebas` for tonight — that's what a per-cook reconfirm is
+ *     for, and why it doesn't touch their profile.
+ *   • `skillLevel` — MAX, the room's *best* cook, not its worst. They are stood
+ *     in one kitchen doing this together, so the ceiling is whoever can lead;
+ *     MIN would tell four friends with a chef among them to make telur dadar.
+ *     It is also the permissive direction, which is what DEFAULT_PREFS argues
+ *     for everywhere else. (If a room ever means "everyone cooks their own at
+ *     home", this is the line that changes.)
+ *   • `tools` — UNION, but only once EVERY member has declared; one silence and
+ *     the whole thing reverts to null. Union is right for a shared kitchen —
+ *     between us, is there an oven — and the null rule is `Prefs.tools`'s own
+ *     distinction lifted to a room: [] is "we own none", null is "we haven't
+ *     said", and one undeclared member means the room genuinely hasn't said.
+ *     Getting that backwards would delete every steamed dish from a room
+ *     containing one new account.
+ *
+ * `region` is left off: it weighs surplus for the browse search, and a cook
+ * ranks on the pooled pantry alone.
+ *
+ * Standing prefs arrive through `profiles` rather than off the session because
+ * skill and tools aren't things a member restates per meal (see
+ * MemberConstraints). CALLERS MUST PASS ONE ENTRY PER JOINED MEMBER — that is
+ * the contract, and the tools rule above is what depends on it: this cannot
+ * tell "nobody in the room declared tools" from "you only gave me the members
+ * who happened to have submitted a fridge", so a short map reads as a smaller,
+ * more-declared room and re-enables a filter that should have been off.
+ * `userPrefs` (src/server/prefs.ts) returns defaults rather than undefined
+ * precisely so mapping over the joined ids always satisfies this.
+ *
+ * An empty map is the honest exception: a room nobody has profiles for gets
+ * DEFAULT_PREFS and filters on nothing, which is exactly today's behaviour.
+ */
+export function pooledPrefs(
+  session: CookSession,
+  profiles: Record<string, Pick<Prefs, "skillLevel" | "tools">> = {},
+): Prefs {
+  const members = Object.values(session.constraints ?? {});
+  const skills = Object.values(profiles).map((profile) => profile.skillLevel);
+  const declared = Object.values(profiles).map((profile) => profile.tools);
+
+  return {
+    diet: strictestDiet(members.map((member) => member.diet)),
+    avoid: [...new Set(members.flatMap((member) => member.avoid))],
+    skillLevel: skills.length > 0 ? Math.max(...skills) : DEFAULT_PREFS.skillLevel,
+    tools:
+      declared.length > 0 && declared.every((tools) => tools !== null)
+        ? [...new Set(declared.flat() as string[])]
+        : DEFAULT_PREFS.tools,
+  };
 }
 
 export function hasSubmitted(session: CookSession, uid: string): boolean {
@@ -283,6 +564,114 @@ export function everyoneSubmitted(session: CookSession, joinedUids: string[]): b
 }
 
 // ---------------------------------------------------------------------------
+// patungan — the money half of the shopping list
+// ---------------------------------------------------------------------------
+// The checklist tracks the food; this tracks what it cost. They are independent
+// on purpose: opening a patungan for the chicken doesn't tick the chicken off,
+// and ticking it off doesn't close the patungan. You can pay for something
+// before anyone fetches it, and you usually fetch it before anyone pays.
+
+/** Every open bill in the room, oldest first — a stable order to draw in. */
+export function openPatungans(session: CookSession): Patungan[] {
+  return Object.values(session.patungan ?? {}).sort((a, b) => a.at.localeCompare(b.at));
+}
+
+/**
+ * Items already spoken for, and by whom: ingredient id -> the buyer's uid.
+ *
+ * **One item, one buyer.** Two people cannot each be owed for the same chicken,
+ * so `openPatungan` refuses an item somebody else has taken and the dialog greys
+ * it out — both read this, so they cannot disagree about what's free.
+ *
+ * `exceptBy` is the buyer whose own claims don't count as a conflict, because
+ * opening a patungan replaces theirs rather than adding to it.
+ */
+export function claimedItems(session: CookSession, exceptBy?: string): Map<string, string> {
+  const claims = new Map<string, string>();
+  for (const bill of openPatungans(session)) {
+    if (bill.by === exceptBy) continue;
+    for (const id of bill.items) claims.set(id, bill.by);
+  }
+  return claims;
+}
+
+/**
+ * What each member in a patungan owes — the one place `split` means anything.
+ *
+ * `free` is already the answer: they each named their own number, and the sum is
+ * whatever it is.
+ *
+ * `equal` has to divide, and rupiah has no sub-unit worth typing, so the
+ * division is integer and there is a remainder to put somewhere. It goes on the
+ * buyer. They're the one holding the receipt, and every other rule for placing
+ * it — lowest uid, first to join — picks a friend to overpay by three rupiah for
+ * a reason nobody at the table could explain.
+ *
+ * Written as "everyone else pays the floor, the buyer pays the rest" rather than
+ * as floor-plus-scattered-remainder because that makes the shares sum to `total`
+ * *by construction* instead of by an argument about rounding — which is the
+ * property that actually matters, since these numbers are what the room reads
+ * back to each other. It is also why `by` must be a key of `in`: take the buyer
+ * out and the remainder lands on nobody and the column stops adding up.
+ */
+export function patunganShares(bill: Patungan): Record<string, number> {
+  if (bill.split === "free") return { ...bill.in };
+
+  const uids = Object.keys(bill.in);
+  if (uids.length === 0) return {};
+  const each = Math.floor(bill.total / uids.length);
+  return Object.fromEntries(
+    uids.map((uid) => [uid, uid === bill.by ? bill.total - each * (uids.length - 1) : each]),
+  );
+}
+
+/**
+ * How much of `total` the people in it have accounted for.
+ *
+ * Only ever interesting for `free`, where it can fall short of the total (or
+ * overshoot it — friends round up). An `equal` split always returns `total`
+ * exactly, by the construction above, which is the honest asymmetry between the
+ * two: equal always balances, so only free has a gap to show.
+ */
+export function patunganCovered(bill: Patungan): number {
+  return Object.values(patunganShares(bill)).reduce((sum, amount) => sum + amount, 0);
+}
+
+/**
+ * Rupiah, as Indonesia writes it: `Rp 60.000`. Dots for thousands and no
+ * decimals — sen has not been worth typing since the 1960s, which is the same
+ * reason every amount in a patungan is a whole number.
+ *
+ * Grouped by hand rather than through `Intl`, which sounds like the tidier
+ * answer and isn't: a runtime built with trimmed ICU silently falls back to
+ * en-US and prints `Rp 60,000` — the same string, quietly wrong, on the server
+ * only. This says the same thing everywhere.
+ *
+ * Here rather than in a component because both halves need it: the browser draws
+ * the bubble, and the server writes the `text` fallback that every other reader
+ * sees (see CustomMessageData in src/types/stream.d.ts).
+ */
+export function formatRupiah(amount: number): string {
+  return `Rp ${amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+}
+
+/**
+ * The other direction: what someone typed into a rupiah field, as digits.
+ *
+ * Leading zeros go, and that isn't fussiness — a field pre-filled with `0` is the
+ * common case here (a buyer who hasn't named their own number yet), so typing
+ * `25000` into one lands as `025000`: the right amount, written the way nobody
+ * writes it. Nine digits max, so a leaned-on key can't build a total the server
+ * would only reject afterwards.
+ */
+export function rupiahDigits(typed: string): string {
+  return typed
+    .replace(/\D/g, "")
+    .replace(/^0+(?=\d)/, "")
+    .slice(0, 9);
+}
+
+// ---------------------------------------------------------------------------
 // rich bubbles
 // ---------------------------------------------------------------------------
 // The room's controls live in Si Mas's messages rather than in app chrome: the
@@ -307,9 +696,32 @@ export type RichBubble =
    * `session.reveal` is cleared by the next reset, but the timeline is history:
    * a group should be able to scroll back a week and still see what they made.
    */
-  | { kind: "reveal"; run: string; dish: CookRecipe };
+  | { kind: "reveal"; run: string; dish: CookRecipe }
+  /**
+   * "Budi's buying the chicken — who's in?"
+   *
+   * Two things make this the odd one out, and both are the point.
+   *
+   * It has no `run` and no moment: a bill is not a step of the cook, and it has
+   * to keep working after the room has moved on (`isBubbleLive`).
+   *
+   * And it carries data, like `reveal` and for the same reason — a closed bill
+   * is gone from the session, but the timeline is history and "Budi got the
+   * chicken, sixty thousand, split four ways" is a fact about that evening. What
+   * it snapshots is exactly the half of a patungan that CANNOT CHANGE: `items`,
+   * `split` and `total` are written once and never updated in place, because
+   * changing any of them means opening a new bill with a new `at` — and a new
+   * bubble. Only `in` moves, and that is read live off the session, so the two
+   * copies have no way to drift apart.
+   */
+  | { kind: "patungan"; by: string; at: string; items: string[]; split: PatunganSplit; total: number };
 
-const BUBBLE_MOMENT: Record<RichBubble["kind"], CookState> = {
+// Every bubble but one names a moment in the room and retires when the room
+// leaves it. `patungan` has none — see `isBubbleLive` — and leaving it out of
+// the map rather than giving it a filler state makes that the type checker's
+// problem instead of a `!==` some later caller can forget, the same way
+// COOK_BADGE_LABEL omits `idle`.
+const BUBBLE_MOMENT: Record<Exclude<RichBubble["kind"], "patungan">, CookState> = {
   pantry: "waiting_inputs",
   shopping: "waiting_ingredients",
   cooking: "cooking",
@@ -319,15 +731,28 @@ const BUBBLE_MOMENT: Record<RichBubble["kind"], CookState> = {
 /**
  * Whether a bubble is still the room's current business, or a fossil.
  *
- * Both halves matter. `run` (the session's `startedAt`) pins the bubble to one
- * cook, so last Tuesday's checklist doesn't come back to life when the group
- * starts a new one. The state check retires it *within* a cook, so the pantry
- * bubble stops soliciting fridges the moment the room moves on to shopping.
- *
  * A spent bubble isn't hidden — it's the record of what happened, and the
  * timeline is the whole UI here. It just stops being interactive.
+ *
+ * For the four bubbles that are steps, both halves matter. `run` (the session's
+ * `startedAt`) pins the bubble to one cook, so last Tuesday's checklist doesn't
+ * come back to life when the group starts a new one. The state check retires it
+ * *within* a cook, so the pantry bubble stops soliciting fridges the moment the
+ * room moves on to shopping.
+ *
+ * A patungan is neither, and that is the whole reason it gets its own line. It
+ * has to outlive the step it was opened in: the room stops shopping, cooks,
+ * eats — and the money is owed across all of it, so a state check would retire
+ * the bill at exactly the moment people actually settle up. So it is live while
+ * it is still *open*, which is a fact about the bill and not about the room, and
+ * `run` never comes into it — nothing is lost by that, because a new cook
+ * rebuilds `patungan` empty (`startInputs`) and no bill can survive one. `at`
+ * and not `by` alone: a member may call one off and open another within a cook,
+ * and the first one's bubble must not go on collecting for the second.
  */
 export function isBubbleLive(session: CookSession, bubble: RichBubble): boolean {
+  if (bubble.kind === "patungan") return session.patungan?.[bubble.by]?.at === bubble.at;
+
   return (
     session.startedAt !== undefined &&
     session.startedAt === bubble.run &&

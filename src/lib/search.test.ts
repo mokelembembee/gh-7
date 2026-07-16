@@ -2,11 +2,14 @@
 import { expect, test } from "bun:test";
 import {
   DEFAULT_PREFS,
+  DIET_ALLOWS,
   W_PANTRY,
   W_SURPLUS,
   reject,
   searchRecipes,
+  strictestDiet,
   urgencyWeights,
+  type Diet,
   type Prefs,
   type SearchIngredient,
   type SearchRecipe,
@@ -50,6 +53,44 @@ test("unknown difficulty is not treated as too hard", () => {
   // Our data gap, not a claim about the dish.
   const unknown = recipe({ id: "R", difficulty: null, ingredients: ["KUBIS"] });
   expect(reject(unknown, ingredients, prefs({ skillLevel: 1 }))).toBeNull();
+});
+
+// --- strictestDiet, and the property that makes it well-defined -------------
+
+test("diets are a nested chain", () => {
+  // NOT a tautology, and not a test of `strictestDiet` — it is the load-bearing
+  // property `strictestDiet` (and therefore every group cook's diet filter)
+  // silently assumes: that ordering diets by how many classes they permit is
+  // the same as intersecting those classes, and that the answer is always a
+  // Diet we have a name for.
+  //
+  // If this fails you have added a diet that crosses the chain rather than
+  // extending it — dairy-free (nabati + telur + ikan + daging) is the obvious
+  // one. Do NOT relax this test. It means pooling can no longer return a Diet
+  // at all (dairy-free ∩ vegetarian = {nabati, telur}, which is nameless), so
+  // `pooledPrefs` must start returning a Set<DietClass> and `reject` must take
+  // one. This is the alarm for that, not an inconvenience in front of it.
+  const chain = ([...Object.keys(DIET_ALLOWS)] as Diet[]).sort(
+    (a, b) => DIET_ALLOWS[a].size - DIET_ALLOWS[b].size,
+  );
+  for (let i = 1; i < chain.length; i++) {
+    const narrower = DIET_ALLOWS[chain[i - 1]];
+    const wider = DIET_ALLOWS[chain[i]];
+    for (const cls of narrower) {
+      expect(wider.has(cls)).toBe(true);
+    }
+  }
+});
+
+test("strictestDiet picks the one permitting least", () => {
+  expect(strictestDiet(["bebas", "vegan", "pescatarian"])).toBe("vegan");
+  expect(strictestDiet(["bebas", "pescatarian"])).toBe("pescatarian");
+  expect(strictestDiet(["bebas", "bebas"])).toBe("bebas");
+});
+
+test("strictestDiet of nobody is permissive", () => {
+  // Silence is not a constraint — same rule as DEFAULT_PREFS.
+  expect(strictestDiet([])).toBe(DEFAULT_PREFS.diet);
 });
 
 test("diet filters on what an ingredient IS, not its category", () => {

@@ -59,3 +59,14 @@ SELECT title, difficulty, difficulty_label FROM recipe ORDER BY difficulty, titl
 DELETE user WHERE string::starts_with(username ?? '', 'searchtest_') OR string::starts_with(username ?? '', 'final_') OR string::starts_with(username ?? '', 'permtest') OR string::starts_with(username ?? '', 'vcheck_');
 SELECT count() FROM user GROUP ALL;
 SELECT count() FROM ingredient WHERE shelf_life_days != NONE GROUP ALL;
+DELETE user WHERE username = 'uji_picker_ui';
+SELECT count() FROM user GROUP ALL;
+SELECT title, servings FROM recipe ORDER BY servings;
+SELECT title, base_servings FROM recipe ORDER BY base_servings;
+SELECT amounts FROM recipe:cookpad_16489638;
+SELECT title, base_servings, servings FROM recipe ORDER BY base_servings;
+SELECT amounts FROM recipe:cookpad_16489638;
+SELECT title, base_servings, amounts FROM recipe WHERE base_servings != NONE LIMIT 1;
+DELETE user WHERE string::starts_with(username ?? '', 'scale_') OR string::starts_with(username ?? '', 'uji_picker');
+SELECT count() FROM recipe WHERE base_servings != NONE GROUP ALL;
+SELECT count() FROM recipe WHERE array::len(amounts) > 0 GROUP ALL;

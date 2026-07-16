@@ -61,6 +61,36 @@ export const DEFAULT_PREFS: Prefs = {
   tools: null,
 };
 
+/**
+ * The strictest of several diets — the one permitting the fewest classes.
+ *
+ * One cook never needs this; a *room* does. Everyone at the table shares the
+ * one dish Si Mas picks, so the room's diet is the intersection of what its
+ * members permit — there is no dish that satisfies a vegan and a
+ * rendang-eater both.
+ *
+ * Choosing by set size, rather than by a hand-written order, is only valid
+ * because DIET_ALLOWS is a nested chain (vegan ⊂ vegetarian ⊂ pescatarian ⊂
+ * bebas). The nesting is doing two jobs at once: it makes "fewest classes" and
+ * "intersection of classes" the same answer, and it guarantees that answer is
+ * itself a named Diet. A diet that crossed the chain — dairy-free, say
+ * (nabati + telur + ikan + daging) — would break both halves together: its
+ * intersection with `vegetarian` is {nabati, telur}, which no Diet names, so
+ * there would be nothing for this function to return. `diets are a nested
+ * chain` in search.test.ts fails the moment that stops holding, because at
+ * that point this is not fixable in place: pooling would have to yield a
+ * Set<DietClass> and `reject` would have to accept one.
+ *
+ * Empty — a room where nobody has answered — is `bebas`, like DEFAULT_PREFS.
+ * Silence is not a constraint.
+ */
+export function strictestDiet(diets: Diet[]): Diet {
+  return diets.reduce(
+    (strictest, diet) => (DIET_ALLOWS[diet].size < DIET_ALLOWS[strictest].size ? diet : strictest),
+    DEFAULT_PREFS.diet,
+  );
+}
+
 export type SearchIngredient = { id: string; diet: DietClass };
 
 export type SearchRecipe = {

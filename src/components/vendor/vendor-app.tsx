@@ -18,7 +18,8 @@ const TABS: { id: Tab; label: string; icon: typeof Package }[] = [
 
 export function VendorApp() {
   const router = useRouter();
-  const { profile, role, listings, trends, catalog, loading, error, reload, setError } = useVendor();
+  const { profile, role, canOpenShop, listings, trends, catalog, loading, error, reload, setError } =
+    useVendor();
   const [tab, setTab] = useState<Tab>("stock");
 
   if (loading) {
@@ -42,19 +43,21 @@ export function VendorApp() {
     );
   }
 
-  // A client account. The schema would refuse a shop anyway ($auth.role), so say
-  // why here rather than let them fill in a form that cannot be saved. Roles are
-  // fixed at signup (user.role is FOR update NONE), so there is nothing to
-  // offer them but a new account — no "upgrade" button that cannot work.
-  if (role === "client") {
+  // This server restricts selling to tenant accounts, and this one isn't. Note
+  // the condition is the SERVER's answer, not `role === "client"` — by default
+  // anyone signed in may sell, and a client-side role check would wrongly show
+  // this wall to every cook on a default install.
+  //
+  // Roles are fixed at signup (user.role is FOR update NONE), so there is nothing
+  // to offer but a new account — no "upgrade" button that cannot work.
+  if (!canOpenShop && !profile) {
     return (
       <div className="grid flex-1 place-items-center p-6 text-center">
         <div className="max-w-xs space-y-2">
           <Store className="mx-auto size-8 text-muted-foreground" />
           <h1 className="text-base font-semibold">This is the seller side</h1>
           <p className="text-sm text-muted-foreground">
-            Your account is a cook&apos;s account, so it cannot open a shop. Sellers sign up as a
-            tenant.
+            This server only lets seller accounts open a shop, and yours is a cook&apos;s account.
           </p>
           <button
             className="text-sm font-medium underline underline-offset-4"

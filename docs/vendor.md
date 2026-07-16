@@ -79,6 +79,21 @@ expires, which is not a delivery anyone wants.
 | JNE / J&T / SiCepat Reguler | 3 | |
 | Kargo | 7 | cheap per kg, days on the road |
 
+> **The names are real; the transit column is not.** Those figures are
+> hand-written estimates — no rate card was read and no courier API is called —
+> exactly like the prices in `db/data/surplus.json`. Since shelf life *is* real
+> (FoodKeeper), the guard multiplies a measured number by an invented one, and
+> only the invented one decides the verdict. Get them from the couriers before a
+> vendor is told their pakcoy cannot ship.
+>
+> They are also wrong in a way a better number would not fix: **real transit is
+> per-lane, not per-courier.** JNE Reguler within Jakarta is about a day; Jakarta
+> to Makassar is three to five. A scalar per courier is pessimistic on short lanes
+> (blocking a delivery that would have been fine) and optimistic on long ones —
+> the dangerous direction. `vendor.region` and `vendor.location` are already
+> stored, so the honest model is a lane table keyed origin→destination; that is
+> the same lookup that would make "shops near me" work.
+
 The rule earns its keep on real data: Pasar Induk declares JNE Reguler and it
 appears on their kubis (14 days) but **not** their pakcoy (3 days). Bu Tini, a
 warung with no courier contract, ships only pickup and instan — which is exactly
@@ -119,19 +134,50 @@ From that, three things fall out for free:
 the floor includes your own price: a sole seller is trivially the cheapest, which
 is true and useless.
 
-## RBAC — the first real use of `$auth.role`
+## Who may open a shop
 
-`docs/auth.md` said roles were decorative until table permissions referenced
-`$auth.role`. This is that. Both halves are load-bearing:
+**By default, anyone signed in.** `VENDOR_REQUIRE_TENANT_ROLE=true` narrows it to
+accounts that signed up as a `tenant`:
 
 ```surql
-FOR create WHERE $auth.role = 'tenant' AND owner = $auth.id
+FOR create WHERE ({{VENDOR_ROLE_GATE}}) AND owner = $auth.id
+--                 $auth.id != NONE       (default)
+--                 $auth.role = 'tenant'  (VENDOR_REQUIRE_TENANT_ROLE=true)
 ```
 
-Without the role check a client could open a shop; without `owner = $auth.id` a
-tenant could open one **in a stranger's name** and then sell in it. `listing`
-gates on `vendor.owner = $auth.id`, so nobody can price or delete another shop's
-stock. `user.role` is `FOR update NONE`, so nobody promotes themselves into this.
+Open is the default because the strict gate is close to unusable today: a Google
+account is hardcoded to `client` by the `AUTHENTICATE` clause and `user.role` is
+`FOR update NONE` forever after, so with the role required, **no Google user can
+ever sell** and password signup is the only door. Turn it on when there is real
+onboarding to gate it behind.
+
+`owner = $auth.id` is **not** part of the toggle and never relaxes. It is what
+stops anyone opening a shop in a stranger's name and then selling in it via the
+listing permissions. The role gate asks *who may sell*; this asks *whose shop it
+is*, and only the first is a policy question. Likewise `listing` gates on
+`vendor.owner = $auth.id` — nobody prices another shop's stock in either mode.
+
+### The gate lives in the database, and that is not incidental
+
+`{{VENDOR_ROLE_GATE}}` is substituted into the schema by `scripts/migrate.ts`, so
+**changing the env means re-running `bun run db:migrate`.** Flipping it alone
+changes only the wording of the refusal.
+
+This is not ceremony. Per [auth.md](auth.md) the app holds no standing
+credentials — the user's own record-access token is what talks to SurrealDB — so
+the database is the only place a rule is *enforced*, and `mayOpenShop` in
+`src/server/vendor.ts` is a courtesy that turns a silent denial into a sentence.
+Verified by letting the two disagree: with the schema strict and the server's env
+still open, the API waved a client through and **the database refused anyway**.
+That is the property worth having, and it is why the drift is survivable rather
+than a hole.
+
+Existing shops survive a lockdown: `FOR update, delete` checks ownership only, so
+turning the gate on stops new shops without orphaning the ones already open.
+
+> `user.role` is now a **hint, not a permission**, in the default mode. It still
+> decides where sign-in lands you (a tenant goes to their shop, a cook to the
+> chat), but it gates nothing.
 
 > **A SurrealDB permission denial is a silent no-op.** It returns an empty result
 > with status OK — it does not raise. Service code that does not check will report
@@ -196,6 +242,10 @@ is the half that can be pinned down — same split as `search.ts`.
 
 ## Known gaps
 
+- **Courier transit times are invented** (above), and modelled per-courier when
+  reality is per-lane. This is the one piece of demo data that currently *denies*
+  a vendor something, which makes it the first to replace — surplus prices only
+  rank, a wrong transit figure refuses a listing outright.
 - **Nothing buys anything.** A cook can see the glut and the shop, but there is
   no order, no cart, no payment. Listings are an availability signal, not a
   storefront.

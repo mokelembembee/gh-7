@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { apiFetch, postJson } from "@/lib/api";
+import type { SessionUser } from "@/server/db";
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,32}$/;
 
@@ -20,12 +21,15 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
 export function LoginForm({
   googleEnabled,
   authError,
-  next = "/chat",
+  next = null,
 }: {
   googleEnabled: boolean;
   authError: string | null;
-  /** Where to land after signing in — an invite link sends people back to it. */
-  next?: string;
+  /**
+   * Where to land after signing in — an invite link sends people back to it.
+   * Null means nobody asked, so the role decides (see `landing`).
+   */
+  next?: string | null;
 }) {
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
@@ -36,18 +40,32 @@ export function LoginForm({
   );
   const [busy, setBusy] = useState(false);
 
+  /**
+   * Where this person belongs.
+   *
+   * An explicit `next` always wins — someone who followed an invite link asked
+   * to go there, and their role has nothing to say about it. Only an unprompted
+   * sign-in falls through to the role, and then a tenant belongs in their shop:
+   * nothing in the app links to /vendor, so landing them on /chat leaves them
+   * with no way to reach it but typing the URL.
+   */
+  const landing = useCallback(
+    (user: SessionUser) => next ?? (user.role === "tenant" ? "/vendor" : "/chat"),
+    [next],
+  );
+
   // Already signed in (e.g. back button)? Skip straight through.
   useEffect(() => {
     let cancelled = false;
-    apiFetch("/api/auth/me")
-      .then(() => {
-        if (!cancelled) router.replace(next);
+    apiFetch<{ user: SessionUser }>("/api/auth/me")
+      .then((data) => {
+        if (!cancelled) router.replace(landing(data.user));
       })
       .catch(() => {});
     return () => {
       cancelled = true;
     };
-  }, [router, next]);
+  }, [router, landing]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -63,8 +81,11 @@ export function LoginForm({
     setBusy(true);
     setError(null);
     try {
-      await postJson(`/api/auth/${mode}`, { username, password });
-      router.replace(next);
+      const { user } = await postJson<{ user: SessionUser }>(`/api/auth/${mode}`, {
+        username,
+        password,
+      });
+      router.replace(landing(user));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setBusy(false);

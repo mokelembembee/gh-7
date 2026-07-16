@@ -25,6 +25,7 @@ import { shippableCouriers, type CourierId } from "@/lib/expedition";
 import { buildTrends, type ElsewhereRow, type MarketRow, type OwnListing, type Trends } from "@/lib/trends";
 import { currentUser } from "./group-channel";
 import { withDb } from "./db";
+import { vendorRequiresTenantRole } from "./env";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
 import type { CurrentUser } from "./current-user";
 
@@ -135,6 +136,21 @@ function wrote<T>(result: T | undefined | null, message: string): T {
   return result;
 }
 
+/**
+ * May this user open a shop?
+ *
+ * Answered here so the browser does not have to guess at server config, and so
+ * the refusal below can be a sentence rather than SurrealDB's silence. **This is
+ * not the enforcement** — `{{VENDOR_ROLE_GATE}}` on the `vendor` table is
+ * (db/schema.surql), because the user's own token is what talks to the database.
+ * The two are set from the same variable but at different times: this reads the
+ * env per request, the schema froze it at the last `db:migrate`. If they ever
+ * disagree, the database wins and mayOpenShop is simply wrong about it — which
+ * is why the message names the migration.
+ */
+const mayOpenShop = (user: CurrentUser): boolean =>
+  !vendorRequiresTenantRole() || user.role === "tenant";
+
 // ---------------------------------------------------------------------------
 // profile
 // ---------------------------------------------------------------------------
@@ -178,10 +194,12 @@ export async function setVendor(
   token: string,
   input: VendorProfileInput,
 ): Promise<VendorProfile> {
-  if (user.role !== "tenant") {
+  if (!mayOpenShop(user)) {
     // The schema would deny this anyway — but silently, as an empty result. Say
     // the useful thing here rather than let it surface as a bare 403 later.
-    throw forbidden("Only a tenant account can open a shop.");
+    throw forbidden(
+      "This server only lets tenant accounts open a shop (VENDOR_REQUIRE_TENANT_ROLE).",
+    );
   }
   const region = input.region.trim().toUpperCase();
 
@@ -226,7 +244,13 @@ export async function setVendor(
           // `created_at` ... but field is readonly". Omitting is the only thing
           // that works on both the first save and the second.
         }),
-      "You cannot edit this shop.",
+      // The vendor id is derived from the caller's own uid, so "someone else's
+      // shop" is unreachable — the create gate is the only thing that can deny
+      // this, and mayOpenShop above already passed. So if we are here, the app's
+      // env and the schema disagree, and only re-migrating will fix it. Say that
+      // rather than "you cannot edit this shop", which would be a plain lie.
+      "The database refused to open this shop. If VENDOR_REQUIRE_TENANT_ROLE was " +
+        "changed, re-run `bun run db:migrate` — the schema is what enforces it.",
     );
 
     // Fan out. Both columns are copies of vendor state, so a profile edit that
@@ -476,7 +500,11 @@ const listingBody = t.Object({
 export const vendorRoutes = new Elysia({ prefix: "/vendor" })
   .get("/me", async ({ cookie }) => {
     const { user, token } = await currentUser(cookie);
-    return { vendor: await getVendor(user, token), role: user.role };
+    // canOpenShop rather than letting the browser re-derive it from `role`: who
+    // may sell is server config, and a client that decided for itself would show
+    // the wrong screen on any server configured differently from the one it was
+    // written against.
+    return { vendor: await getVendor(user, token), role: user.role, canOpenShop: mayOpenShop(user) };
   })
   .put(
     "/me",

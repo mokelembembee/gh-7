@@ -44,7 +44,7 @@ export function ChatScene({ active }: { active: boolean }) {
     <div className="flex h-full flex-col gap-5 px-5 pt-1">
       <header className="space-y-2">
         <h1 className="text-2xl leading-tight font-semibold tracking-tight text-zinc-900">
-          Hari ini masak apa, Mas?
+          ...
         </h1>
         <p className="text-sm leading-relaxed text-zinc-500">
           Kulkas tinggal sisa-sisa? Kumpulin bareng teman sekontrakan — Si Mas yang carikan
@@ -138,8 +138,6 @@ function Bubble({ line }: { line: Line }) {
   return (
     <div
       className={cn(
-        // The bubbles still arrive on their timers under `prefers-reduced-motion`
-        // — it is the travel that goes, not the conversation.
         "flex animate-in items-end gap-2 duration-300 fade-in slide-in-from-bottom-2 motion-reduce:animate-none",
         mine && "flex-row-reverse",
       )}

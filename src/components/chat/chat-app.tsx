@@ -33,6 +33,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useOnboarded } from "@/components/prefs/use-prefs";
+import { slideIn, slideOut, useDeparting } from "@/components/screen-transition";
 import { ApiError, apiFetch, postJson } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "./avatar";
@@ -73,6 +75,23 @@ const isImage = (file: { type?: string }) =>
 export function ChatApp() {
   const router = useRouter();
   const [boot, setBoot] = useState<Boot>({ phase: "connecting" });
+  // Have we ever asked this cook who they are? Null while we don't know yet.
+  //
+  // Asked here rather than in a server component or middleware because that is
+  // where the session already is: /chat is reached with a cookie the API
+  // re-validates anyway, and a redirect decided on the server would have to
+  // re-read prefs on every navigation to a page that mostly doesn't need them.
+  //
+  // Deliberately NOT a gate. It fires once, for someone who has never seen the
+  // question, and `onboarded` is set even when they skip — so this can bounce a
+  // person exactly once in their life and then never again. The thing that
+  // actually keeps a dish off their table is the reconfirm in the cook picker,
+  // which they cannot skip and still cook.
+  const onboarded = useOnboarded();
+
+  useEffect(() => {
+    if (onboarded === false) router.replace("/onboarding");
+  }, [onboarded, router]);
 
   useEffect(() => {
     let cancelled = false;
@@ -157,6 +176,9 @@ function ChatShell({ client, me }: { client: StreamChat; me: ChatGrant["user"] }
   const [listEpoch, setListEpoch] = useState(0);
   const refreshChannels = useCallback(() => setListEpoch((epoch) => epoch + 1), []);
   const [creating, setCreating] = useState(false);
+  // Stable identity: this ends up closed over by the component GroupsScreen
+  // hands to ComponentProvider, and a fresh arrow each render would remount it.
+  const openCreate = useCallback(() => setCreating(true), []);
 
   const filters: ChannelFilters = { type: "group", members: { $in: [me.id] } };
   const sort: ChannelSort = [{ last_message_at: -1 }];
@@ -186,7 +208,7 @@ function ChatShell({ client, me }: { client: StreamChat; me: ChatGrant["user"] }
           sort={sort}
           listEpoch={listEpoch}
           hidePendingInvites={hidePendingInvites}
-          onCreate={() => setCreating(true)}
+          onCreate={openCreate}
           onSignOut={signOut}
           onInviteChanged={refreshChannels}
         />
@@ -244,53 +266,38 @@ function GroupsScreen({
   onSignOut: () => void;
   onInviteChanged: () => void;
 }) {
+  // "New" makes a *group*, so it sits at the foot of the group list rather than
+  // in the app bar. That ties it to the thing it acts on: it comes and goes with
+  // the Groups tab, where the bar kept offering it over on Recipes too.
+  //
+  // useCallback rather than an inline arrow for the same reason GroupCardList
+  // itself sits at module scope: ComponentProvider takes component *identities*,
+  // and a fresh one each render would remount the list. `onCreate` is memoized
+  // in ChatShell to hold up this end of it.
+  const ListUI = useCallback(
+    (props: ChannelListUIProps) => <GroupCardList {...props} onCreate={onCreate} />,
+    [onCreate],
+  );
+
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* Brand, the one thing you come here to *do*, and you. New stays out on
-          the bar rather than in the menu below: with the list empty there is no
-          card to tap and no other door to a first group, so burying it behind
-          the avatar would leave the screen with nothing to press. */}
       <header className={cn(HEADER_BAR, "px-4")}>
         <p className="min-w-0 flex-1 truncate text-sm font-medium">MasAsk</p>
-
-        <Button size="sm" onClick={onCreate}>
-          <Plus aria-hidden />
-          New
-        </Button>
 
         <ProfileMenu me={me} onSignOut={onSignOut} />
       </header>
 
-      <div className = "h-38 w-full bg-red-500 p-4 flex">
-        <h1 className = "text-lg font-medium text-white mt-auto flex">Mau masak apa?</h1>
+      <div className = "h-48 w-[calc(100%-1rem)] bg-red-500 p-4 flex m-2 rounded-xl">
+        <h1 className = "text-lg font-medium text-white mt-auto flex">Feelin' lucky today, {me.name || me.username}?</h1>
       </div>
 
       <InvitesPanel onChanged={onInviteChanged} />
 
-      {/* The two halves of the game: the rooms you cook in, and what cooking in
-          them got you. Invites stay above the panels — they belong to neither
-          tab, and an invite you can't see is an invite you don't accept. */}
       <Tabs.Root defaultValue="groups" className="flex min-h-0 flex-1 flex-col">
-        {/* keepMounted, and it is load-bearing rather than a nicety: this panel
-            owns the ChannelList, and ChannelList *is* the group query, its
-            pagination cursor and the websocket reconciliation. Unmounted on
-            every glance at the recipes tab, coming back would re-run the query
-            and re-watch the channels — so the tab bar would quietly cost a
-            round trip in each direction. Hidden, it keeps watching. */}
         <Tabs.Panel keepMounted value="groups" className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-          {/* Every element under here is ours: ChannelList is kept only for the
-              query, pagination and websocket reconciliation, while the three
-              component slots replace its entire DOM —
-                • ChannelListUI     the container (so spacing is Tailwind, here,
-                                    next to the markup, not a globals.css rule
-                                    reaching into an SDK class name)
-                • ChannelListItemUI the card (which is also what drops the row's
-                                    pin/archive/mute menu)
-                • ChannelListHeader the SDK's "Chats" bar; the header above
-                                    already names this screen. */}
           <ComponentProvider
             value={{
-              ChannelListUI: GroupCardList,
+              ChannelListUI: ListUI,
               ChannelListItemUI: GroupCard,
               ChannelListHeader: NoChannelListHeader,
             }}
@@ -413,7 +420,19 @@ const NoChannelListHeader = () => null;
 // The list container. `children` is already the rendered GroupCards, so this
 // only has to say how they stack — and the loading/error states the SDK would
 // otherwise have drawn for us.
-function GroupCardList({ children, error, loading }: PropsWithChildren<ChannelListUIProps>) {
+//
+// "New" is the last thing in the stack, under the rooms: the cap is three, so
+// the foot of the list is a place you can always see without scrolling, and the
+// button reads as the empty slot after the groups you already have. It rides
+// the same column as the cards, so it stretches to their width for free. Both
+// early returns drop it, which is the point — neither a list that failed to
+// load nor one still loading knows yet whether you have a slot left to fill.
+function GroupCardList({
+  children,
+  error,
+  loading,
+  onCreate,
+}: PropsWithChildren<ChannelListUIProps & { onCreate: () => void }>) {
   if (error) {
     return (
       <p className="p-6 text-center text-sm text-destructive">
@@ -424,7 +443,15 @@ function GroupCardList({ children, error, loading }: PropsWithChildren<ChannelLi
   if (loading) {
     return <p className="p-6 text-center text-sm text-muted-foreground">Loading groups...</p>;
   }
-  return <div className="flex flex-col gap-2.5">{children}</div>;
+  return (
+    <div className="flex flex-col gap-2.5">
+      {children}
+      <Button size="sm" onClick={onCreate}>
+        <Plus aria-hidden />
+        New
+      </Button>
+    </div>
+  );
 }
 
 function EmptyGroups() {
@@ -448,16 +475,39 @@ const GROUP_MESSAGES_WITHIN_MS = 5 * 60 * 1000;
 
 // The open conversation. Slides over the group list as a full-screen layer so
 // the list keeps its scroll position and websocket subscriptions underneath.
+//
+// It travels against the right edge in both directions, and the list never moves
+// at all. That asymmetry is the point, and it is why this is a layer rather than
+// a ScreenSwap: a room opens *over* where you were and leaves the way it came,
+// which is the claim the screen is making — you stepped into a room, you did not
+// go to another page. The pair sliding past each other would say the opposite.
 function ConversationScreen({ meId, onLeft }: { meId: string; onLeft: () => void }) {
   const { channel, setActiveChannel } = useChatContext();
-  if (!channel) return null;
+  // Back clears the active channel outright, and a layer with no room left to
+  // draw cannot slide anywhere. Hold the departing one until it is off-screen.
+  const room = useDeparting(channel);
+  if (!room) return null;
+  const leaving = !channel;
 
   return (
-    <div className="absolute inset-0 z-20 flex min-h-0 flex-col bg-background">
+    <div
+      // On the way out this is scenery lying over a live group list: `inert`
+      // stops it taking the taps meant for what is now visible behind it.
+      inert={leaving}
+      className={cn(
+        "absolute inset-0 z-20 flex min-h-0 flex-col bg-background",
+        leaving ? slideOut("right") : slideIn("right"),
+      )}
+    >
       {/* WithComponents, not ComponentProvider: this overrides one slot inside
           Channel's subtree, and merging leaves the rest of the SDK's defaults
-          standing. */}
-      <Channel>
+          standing.
+
+          The room is named rather than left to context, which is the one thing
+          holding it changes: `useChatContext().channel` is already gone on the
+          way out, and this subtree has a conversation to draw for as long as any
+          of it is still on screen. */}
+      <Channel channel={room}>
         <WithComponents
           overrides={{ MessageUI: MessageWithSender, MessageActions: GroupMessageActions }}
         >
@@ -476,7 +526,7 @@ function ConversationScreen({ meId, onLeft }: { meId: string; onLeft: () => void
                 <ArrowLeft aria-hidden />
               </Button>
               <p className="min-w-0 flex-1 truncate text-sm font-medium">
-                {channel.data?.name ?? "Group"}
+                {room.data?.name ?? "Group"}
               </p>
 
               {/* The room's controls are Si Mas's own messages

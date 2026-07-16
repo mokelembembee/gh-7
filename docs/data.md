@@ -189,6 +189,53 @@ after touching aliases.
 without holding the text. A recipe with `matched_count: 0` matched only via
 the search term (Cookpad also matches on title and method).
 
+## Amounts, and scaling to the room
+
+`amounts` carries how much of each catalog ingredient a recipe calls for, so a
+dish can be scaled to the number of people actually eating. Parsing and scaling
+both live in `src/lib/quantity.ts` (pure — `bun test src/lib`).
+
+**This is still an index.** Amounts are numbers, not prose: `2 butir telur`
+is kept as `{qty: 2, unit: 'butir', ingredient: TELUR_AYAM}` and the line's
+wording, its qualifiers (`cincang halus`, `untuk menumis`) and its order are
+dropped. Amounts without a method are not a recipe — `url` is still the only
+place the real thing lives.
+
+Indonesian recipe lines are not `<number> <gram> <thing>`. Across the index:
+**78% carry a number, 13% say `secukupnya`, 9% state no amount at all**
+(`Garam` on its own line, `untuk menumis`, or a `Bahan pelengkap:` header).
+The parser is built against real lines and the tests quote them.
+
+Three rules that matter more than the parsing:
+
+- **`secukupnya` is not a quantity.** It is tracked as `to_taste` and never
+  scaled — salt to taste is correct at any headcount, and "5× secukupnya" is
+  nonsense printed with confidence. An unreadable line is tracked separately
+  again, because "we couldn't read it" and "the author said to taste" are
+  different facts.
+- **Only portion words are a headcount.** `base_servings` reads `6 porsi` and
+  `4 orang` as people, and refuses `35 pcs` (a batch of otak-otak) and
+  `1 piring` (a plate). Reading a batch count as eaters would scale a tray of
+  35 fritters by five. NONE means **do not scale** — show the author's amounts
+  and say nothing. 291 of 408 recipes are scalable; the rest genuinely never
+  said.
+- **A range takes its lower bound.** `3 - 4 orang` is a base of 3: cooking
+  short is recoverable at the table, buying for people who aren't coming is not.
+
+Counted units (`siung`, `butir`, `papan`, `lembar`) round to a half — a fifth
+of an egg is not an instruction — and never to zero. Measures round to
+something a kitchen can read (`380 ml`, `¾ sdt`).
+
+`amounts` is parallel to `ingredients` rather than folded into it: that field
+is the `array<record>` carrying the `recipe_ingredients` index every "what can
+I cook?" query runs through, and making it objects would cost the index and
+break `matchRecipes`.
+
+The eater count is the room's joined members **minus Si Mas** — he is in every
+group so he can be `@`-ed, and he eats nothing (`src/lib/si-mas.ts`). The
+reveal card scales against `joined.length`, the same list every other gate in
+the room counts.
+
 # In the database
 
 `bun run db:seed` loads the JSON into three SurrealDB tables. Like
@@ -319,8 +366,41 @@ Three judgement calls worth keeping:
   "owns nothing" and quietly deleted Siomay from every new account.
 
 `recipes.ts` has its own `matchRecipes` for the cooking session — a narrower
-"what can this pooled pantry make right now?". It overlaps this on pantry
-coverage and the two should probably converge once both settle.
+"what can this pooled pantry make right now?". They still rank differently (that
+one has no surplus in it), but **they now share `reject`**, which is the half
+that mattered: until they did, the cook flow filtered on nothing at all, and the
+"a vegan gets shown rendang" failure two paragraphs up was not a hypothetical
+about weighted sums — it was what the app did. See
+[chat.md](chat.md#what-the-room-can-eat).
+
+## Who fills these in
+
+Nobody could, until there was an onboarding screen. `user.prefs` has been
+described in `db/schema.surql` and filtered on by `search.ts` since long before
+anything could write it, so every account sat permanently on `DEFAULT_PREFS` —
+the preference system was inert at both ends, and the only reachable part of
+`search.ts` was `urgencyWeights`, via the vendor trends board.
+
+`src/server/prefs.ts` is the middle: `GET/PUT /api/me/prefs` plus
+`POST /api/me/prefs/skip`. Two things about it are less obvious than they look:
+
+- **`prefs.onboarded_at` is not derivable from the answers.** Every default here
+  is the permissive end, so a cook who finished onboarding and genuinely eats
+  anything writes back a `prefs` byte-identical to one never touched. "We asked
+  and they have no constraints" and "we never asked" are different facts and
+  only this field separates them. It is stamped on *skip* too — skipping is an
+  answer to being asked — and stamped once, so a settings screen editing a diet
+  next year doesn't rewrite when we first asked.
+- **The PUT replaces every field.** A patch cannot express clearing an
+  `option<>`: "region omitted" and "region set to nothing" arrive identically,
+  and one of them is a user unsetting their region.
+
+Onboarding is **skippable, and that is deliberate** — it is a convenience that
+pre-fills the real gate rather than being one. The gate is the reconfirm inside
+the cook picker, which is inline in a step you cannot skip and still cook. A
+wall in front of a new account buys nothing: the person who clicks through it at
+random is worse than the one who skipped honestly, because now there is a wrong
+diet on file and nobody knows it is wrong.
 
 ## Seeding for search
 
