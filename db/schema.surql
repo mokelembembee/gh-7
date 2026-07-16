@@ -1,0 +1,613 @@
+-- SurrealDB schema — applied with `bun run db:migrate` (scripts/migrate.ts).
+--
+-- Everything auth-related is built on SurrealDB's native DEFINE ACCESS
+-- mechanics: the application runtime never holds root/admin/service
+-- credentials. Every API request talks to the database either anonymously
+-- (signup/signin, gated by the access method below) or authenticated as the
+-- end user's own record via a record-access token.
+
+-- ---------------------------------------------------------------------------
+-- user table
+-- ---------------------------------------------------------------------------
+-- Any signed-in user may read the user directory (needed to invite people to
+-- groups by username); sensitive fields are locked down per-field below.
+DEFINE TABLE OVERWRITE user SCHEMAFULL
+    PERMISSIONS
+        FOR select WHERE $auth.id != NONE
+        FOR update WHERE id = $auth.id
+        FOR create, delete NONE;
+
+-- A user is either a password user (username + password set) or a Google user
+-- (google_sub set). Accounts are intentionally NOT auto-linked by email:
+-- password-account emails are unverified, so linking them to a Google identity
+-- would let an attacker take over an account by pre-registering someone
+-- else's address.
+DEFINE FIELD OVERWRITE username ON user TYPE option<string>
+    ASSERT $value == NONE OR string::matches($value, '^[a-z0-9_]{3,32}$');
+DEFINE FIELD OVERWRITE password ON user TYPE option<string>
+    PERMISSIONS FOR select NONE;
+DEFINE FIELD OVERWRITE google_sub ON user TYPE option<string>
+    PERMISSIONS
+        FOR select WHERE id = $auth.id
+        FOR update NONE;
+DEFINE FIELD OVERWRITE email ON user TYPE option<string>
+    PERMISSIONS FOR select WHERE id = $auth.id;
+DEFINE FIELD OVERWRITE name ON user TYPE option<string>;
+
+-- Profile picture URL, captured from Google's `picture` claim at first login.
+-- Readable by any signed-in user (like `name`, and unlike `email`): group
+-- members see each other's avatars. Password accounts have none and fall back
+-- to initials in the UI.
+DEFINE FIELD OVERWRITE image ON user TYPE option<string>;
+
+-- RBAC: two roles for now, no privileges attached to them yet. Field update is
+-- NONE so a user cannot escalate their own role through the
+-- update-own-record table permission.
+DEFINE FIELD OVERWRITE role ON user TYPE string DEFAULT 'client'
+    ASSERT $value IN ['client', 'tenant']
+    PERMISSIONS FOR update NONE;
+
+DEFINE FIELD OVERWRITE created_at ON user TYPE datetime DEFAULT time::now() READONLY;
+
+-- Cooking preferences — the highest-weighted input to recipe search, and the
+-- only one that is a hard filter rather than a ranking signal: a dish the cook
+-- cannot make, or will not eat, is not a worse result, it is a wrong one.
+--
+-- Updatable by the owner via the table's `FOR update WHERE id = $auth.id`.
+-- NOTE: DEFAULT applies at create time, so users who signed up before this
+-- field existed have no `prefs` until they write one. Readers must therefore
+-- treat a missing prefs as the defaults below rather than assume it is set —
+-- see DEFAULT_PREFS in src/lib/search.ts.
+DEFINE FIELD OVERWRITE prefs ON user TYPE object DEFAULT {};
+-- The highest technique difficulty this cook is up for (1 Pemula .. 5 Ahli).
+-- Defaults to 5 rather than 1 deliberately: a new user has told us nothing,
+-- and silently hiding most of the catalog from them is worse than offering a
+-- dish they might find hard.
+DEFINE FIELD OVERWRITE prefs.skill_level ON user TYPE int DEFAULT 5
+    ASSERT $value >= 1 AND $value <= 5;
+DEFINE FIELD OVERWRITE prefs.diet ON user TYPE string DEFAULT 'bebas'
+    ASSERT $value IN ['bebas', 'vegetarian', 'vegan', 'pescatarian'];
+-- Which region's surplus to weigh. NONE = no regional signal, rank on pantry.
+DEFINE FIELD OVERWRITE prefs.region ON user TYPE option<string>;
+-- Allergies and hard dislikes: excluded like diet, not merely down-ranked.
+DEFINE FIELD OVERWRITE prefs.avoid ON user TYPE array<record<ingredient>> DEFAULT [];
+-- Gating equipment the cook actually owns. A recipe needing a tool not in here
+-- is filtered out — that is the whole reason the tool list is short.
+--
+-- option<> with NO default, because NONE and [] must stay distinguishable:
+-- NONE = "hasn't told us" and the filter is skipped; [] = "owns none of them"
+-- and every steamed or oven dish is correctly excluded. Defaulting to []
+-- would make silence mean "owns nothing".
+DEFINE FIELD OVERWRITE prefs.tools ON user TYPE option<array<record<tool>>>;
+
+DEFINE INDEX OVERWRITE user_username ON user FIELDS username UNIQUE;
+DEFINE INDEX OVERWRITE user_google_sub ON user FIELDS google_sub UNIQUE;
+
+-- ---------------------------------------------------------------------------
+-- reference data: ingredient / technique / recipe
+-- ---------------------------------------------------------------------------
+-- Seeded by `bun run db:seed` from db/data/*.json (see docs/data.md), which
+-- like db:migrate is deploy tooling and the only thing holding root
+-- credentials. At runtime these tables are READ-ONLY: create/update/delete are
+-- NONE for everyone, so no user token can mutate reference data. Reads require
+-- a signed-in user, matching the `user` table above — if the landing page ever
+-- needs to show recipes to logged-out visitors, relax `FOR select` to FULL.
+
+-- ---------------------------------------------------------------------------
+-- ingredient
+-- ---------------------------------------------------------------------------
+-- id is the LLM-readable slug: ingredient:KUBIS, ingredient:CABAI_KERITING.
+-- Nutrition comes from USDA SR Legacy, storage from FSIS FoodKeeper; either
+-- may be NONE where the source has no Indonesian equivalent (serai, lengkuas,
+-- kangkung...), in which case `note` says why.
+DEFINE TABLE OVERWRITE ingredient SCHEMAFULL
+    PERMISSIONS
+        FOR select WHERE $auth.id != NONE
+        FOR create, update, delete NONE;
+
+DEFINE FIELD OVERWRITE name ON ingredient TYPE string;
+DEFINE FIELD OVERWRITE aliases ON ingredient TYPE array<string> DEFAULT [];
+DEFINE FIELD OVERWRITE category ON ingredient TYPE string
+    ASSERT $value IN ['SAYURAN', 'BUAH', 'PROTEIN_HEWANI', 'PROTEIN_NABATI',
+                      'PRODUK_SUSU', 'BUMBU_REMPAH', 'BAHAN_POKOK'];
+DEFINE FIELD OVERWRITE category_label ON ingredient TYPE string;
+
+-- What the ingredient is derived from, for diet filtering. Deliberately NOT
+-- derived from `category`, which is about where it sits in a kitchen, not what
+-- it came from: SANTAN is filed under PRODUK_SUSU but is coconut, SAUS_TIRAM
+-- is under BUMBU_REMPAH but is oyster, MIE_TELUR hides egg in BAHAN_POKOK.
+-- A category-derived rule would ban coconut milk for vegans and wave oyster
+-- sauce through. Hand-classified in scraper/catalog.ts, with no default.
+DEFINE FIELD OVERWRITE diet ON ingredient TYPE string
+    ASSERT $value IN ['nabati', 'telur', 'susu', 'ikan', 'daging'];
+DEFINE INDEX OVERWRITE ingredient_diet ON ingredient FIELDS diet;
+-- Explains an absent nutrition/storage panel, or flags an approximate mapping
+-- (kemangi -> basil, tempe -> frozen tempeh only).
+DEFINE FIELD OVERWRITE note ON ingredient TYPE option<string>;
+
+-- Nutrition per 100 g. Typed per nutrient rather than a FLEXIBLE blob so the
+-- app can sort/filter on them. Each is option<> — SR Legacy does not carry
+-- every nutrient for every food.
+DEFINE FIELD OVERWRITE nutrition ON ingredient TYPE option<object>;
+DEFINE FIELD OVERWRITE nutrition.basis ON ingredient TYPE string DEFAULT 'per 100 g';
+DEFINE FIELD OVERWRITE nutrition.energy_kcal ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE nutrition.protein_g ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE nutrition.fat_g ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE nutrition.saturated_fat_g ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE nutrition.carbohydrate_g ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE nutrition.fiber_g ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE nutrition.sugar_g ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE nutrition.sodium_mg ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE nutrition.calcium_mg ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE nutrition.iron_mg ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE nutrition.potassium_mg ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE nutrition.vitamin_a_rae_ug ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE nutrition.vitamin_c_mg ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE nutrition.cholesterol_mg ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE nutrition.source ON ingredient TYPE object;
+DEFINE FIELD OVERWRITE nutrition.source.dataset ON ingredient TYPE string;
+DEFINE FIELD OVERWRITE nutrition.source.fdc_id ON ingredient TYPE number;
+DEFINE FIELD OVERWRITE nutrition.source.description_en ON ingredient TYPE string;
+
+-- Storage life. `slots` is an array (not a keyed object) so it stays typeable
+-- under SCHEMAFULL and iterable in the UI. FoodKeeper measures products
+-- differently per slot — from purchase, after opening, after thawing — and an
+-- expiry tracker must not conflate them.
+DEFINE FIELD OVERWRITE storage ON ingredient TYPE option<object>;
+DEFINE FIELD OVERWRITE storage.slots ON ingredient TYPE array<object> DEFAULT [];
+DEFINE FIELD OVERWRITE storage.slots[*].key ON ingredient TYPE string;
+DEFINE FIELD OVERWRITE storage.slots[*].label ON ingredient TYPE string;
+-- Indonesian rendering, e.g. "1-2 minggu" or "Tidak disarankan".
+DEFINE FIELD OVERWRITE storage.slots[*].text ON ingredient TYPE string;
+DEFINE FIELD OVERWRITE storage.slots[*].metric ON ingredient TYPE string;
+DEFINE FIELD OVERWRITE storage.slots[*].min ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE storage.slots[*].max ON ingredient TYPE option<number>;
+-- NONE for non-numeric metrics (Indefinitely / Not Recommended / When Ripe /
+-- Package use-by date) — the rule lives in `text` instead.
+DEFINE FIELD OVERWRITE storage.slots[*].min_days ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE storage.slots[*].max_days ON ingredient TYPE option<number>;
+DEFINE FIELD OVERWRITE storage.slots[*].tips_en ON ingredient TYPE option<string>;
+DEFINE FIELD OVERWRITE storage.source ON ingredient TYPE object;
+DEFINE FIELD OVERWRITE storage.source.dataset ON ingredient TYPE string;
+DEFINE FIELD OVERWRITE storage.source.product_id ON ingredient TYPE number;
+DEFINE FIELD OVERWRITE storage.source.name_en ON ingredient TYPE string;
+DEFINE FIELD OVERWRITE storage.source.category_en ON ingredient TYPE string;
+
+-- Fridge life in days, flattened out of `storage.slots` at seed time by
+-- fridgeDays() (scripts/scraper/shelf-life.ts).
+--
+-- This lives on the ingredient because that is whose property it is: FoodKeeper
+-- describes cabbage, not this vendor's cabbage. Two consumers need it as a
+-- scalar — the surplus ranking (most perishable first) and the expedition guard
+-- (`listing.couriers`) — and neither should re-derive it from the slots blob.
+--
+-- It used to be denormalised onto `surplus` instead. That stopped being safe
+-- when surplus became a view over `listing`: carrying it per-listing would let
+-- two vendors disagree about the same ingredient, and since the view is grouped,
+-- disagreement means TWO rows for one (region, ingredient). urgencyWeights
+-- (src/lib/search.ts) keys a Map by ingredient, so the duplicate would overwrite
+-- while still inflating the divisor — every weight in the region silently wrong.
+-- Hanging it here makes that unrepresentable rather than merely unlikely.
+--
+-- NONE is a real answer (see storage.slots[*].text): several ingredients have no
+-- numeric fridge life at all. Consumers must decide what unknown means for them.
+DEFINE FIELD OVERWRITE shelf_life_days ON ingredient TYPE option<number>
+    ASSERT $value == NONE OR $value > 0;
+
+DEFINE INDEX OVERWRITE ingredient_category ON ingredient FIELDS category;
+DEFINE INDEX OVERWRITE ingredient_aliases ON ingredient FIELDS aliases;
+
+-- ---------------------------------------------------------------------------
+-- skill / tool
+-- ---------------------------------------------------------------------------
+-- These were one `technique` table split by a `kind` field. They are separate
+-- entities now because they answer different questions and are constrained
+-- differently: a skill is graded 1-5 and matched against the cook, a tool is
+-- owned or not and gates the recipe outright. Merging them forced every field
+-- to be option<> plus a cross-field assert to re-impose the distinction.
+REMOVE TABLE IF EXISTS technique;
+
+-- ---------------------------------------------------------------------------
+-- tool
+-- ---------------------------------------------------------------------------
+-- ONLY equipment a recipe is genuinely blocked without: oven, panci presto,
+-- panggangan, kukusan, blender. The bar is "a typical Indonesian home kitchen
+-- would not have this, and there is no workable substitute" — which excludes
+-- wajan, panci, pisau, talenan, cobek and everything else in daily use.
+-- Listing those buried the one fact that matters ("this needs an oven") under
+-- things nobody needs telling. Most recipes require NO tool; empty is normal.
+DEFINE TABLE OVERWRITE tool SCHEMAFULL
+    PERMISSIONS
+        FOR select WHERE $auth.id != NONE
+        FOR create, update, delete NONE;
+
+DEFINE FIELD OVERWRITE name ON tool TYPE string;
+DEFINE FIELD OVERWRITE description ON tool TYPE string;
+DEFINE FIELD OVERWRITE aliases ON tool TYPE array<string> DEFAULT [];
+-- Why owning this is a real constraint. Required, because it is the bar for
+-- being in this table at all — writing it down is what stops the list creeping
+-- back toward "you will need a knife".
+DEFINE FIELD OVERWRITE why_required ON tool TYPE string;
+
+-- ---------------------------------------------------------------------------
+-- skill
+-- ---------------------------------------------------------------------------
+-- skill:MENUMIS, skill:MERENDANG.
+DEFINE TABLE OVERWRITE skill SCHEMAFULL
+    PERMISSIONS
+        FOR select WHERE $auth.id != NONE
+        FOR create, update, delete NONE;
+
+DEFINE FIELD OVERWRITE name ON skill TYPE string;
+DEFINE FIELD OVERWRITE description ON skill TYPE string;
+DEFINE FIELD OVERWRITE aliases ON skill TYPE array<string> DEFAULT [];
+-- 1 (Pemula) .. 5 (Ahli): how likely a first-timer is to get an acceptable
+-- result unaided. Mandatory, and plain `int` rather than option<int> — that is
+-- the point of splitting the tables. SurrealDB skips ASSERT entirely on an
+-- absent option<> field, so the merged table could not enforce this without
+-- hanging a cross-field check off `kind`.
+DEFINE FIELD OVERWRITE difficulty ON skill TYPE int
+    ASSERT $value >= 1 AND $value <= 5;
+DEFINE FIELD OVERWRITE difficulty_label ON skill TYPE string;
+-- Gating tools the technique cannot be done without. Usually empty.
+DEFINE FIELD OVERWRITE required_tools ON skill TYPE array<record<tool>> DEFAULT [];
+
+DEFINE INDEX OVERWRITE skill_difficulty ON skill FIELDS difficulty;
+
+-- ---------------------------------------------------------------------------
+-- recipe
+-- ---------------------------------------------------------------------------
+-- `origin` distinguishes the two kinds of recipe this app holds:
+--   'cookpad_index' — indexed from Cookpad. `steps` is EMPTY by design: we
+--                     store no method text and link to `url` instead
+--                     (docs/data.md). `skills` are inferred from the title and
+--                     `tools` from those skills.
+--   'user'          — written in-app. Carries its own steps, and would declare
+--                     its own skills/tools rather than inferring them.
+DEFINE TABLE OVERWRITE recipe SCHEMAFULL
+    PERMISSIONS
+        FOR select WHERE $auth.id != NONE
+        FOR create, update, delete NONE;
+
+DEFINE FIELD OVERWRITE title ON recipe TYPE string;
+DEFINE FIELD OVERWRITE origin ON recipe TYPE string
+    ASSERT $value IN ['cookpad_index', 'user'];
+-- Required for indexed recipes: without it the record is unattributable and
+-- the reader has no way to reach the actual method.
+DEFINE FIELD OVERWRITE url ON recipe TYPE option<string>
+    ASSERT origin != 'cookpad_index' OR $value != NONE;
+DEFINE FIELD OVERWRITE author ON recipe TYPE option<object>;
+DEFINE FIELD OVERWRITE author.name ON recipe TYPE string;
+DEFINE FIELD OVERWRITE author.url ON recipe TYPE option<string>;
+DEFINE FIELD OVERWRITE image ON recipe TYPE option<string>;
+DEFINE FIELD OVERWRITE servings ON recipe TYPE option<string>;
+DEFINE FIELD OVERWRITE published ON recipe TYPE option<datetime>;
+
+-- Empty for origin = 'cookpad_index'. See the note above before populating it.
+DEFINE FIELD OVERWRITE steps ON recipe TYPE array<string> DEFAULT [];
+
+DEFINE FIELD OVERWRITE ingredients ON recipe TYPE array<record<ingredient>> DEFAULT [];
+DEFINE FIELD OVERWRITE skills ON recipe TYPE array<record<skill>> DEFAULT [];
+-- Gating equipment only, so this is empty for most recipes — which is the
+-- useful signal: a non-empty list means "you cannot make this without X".
+DEFINE FIELD OVERWRITE tools ON recipe TYPE array<record<tool>> DEFAULT [];
+
+-- A recipe is as hard as its hardest technique. NONE means no skill could be
+-- derived from the title — unknown, which is NOT the same as easy, so the UI
+-- must not render a missing difficulty as "Pemula".
+DEFINE FIELD OVERWRITE difficulty ON recipe TYPE option<int>
+    ASSERT $value == NONE OR ($value >= 1 AND $value <= 5);
+DEFINE FIELD OVERWRITE difficulty_label ON recipe TYPE option<string>;
+
+-- Ingredient lines in the original vs how many resolved to `ingredients`.
+-- Lets the UI say "cocok 5 dari 8 bahan" without holding the source text.
+DEFINE FIELD OVERWRITE ingredient_count ON recipe TYPE number DEFAULT 0;
+DEFINE FIELD OVERWRITE matched_count ON recipe TYPE number DEFAULT 0;
+
+-- The core query is "what can I cook from what's in my fridge?", i.e.
+-- `WHERE ingredients CONTAINSANY $have` — index it.
+DEFINE INDEX OVERWRITE recipe_ingredients ON recipe FIELDS ingredients;
+DEFINE INDEX OVERWRITE recipe_origin ON recipe FIELDS origin;
+DEFINE INDEX OVERWRITE recipe_difficulty ON recipe FIELDS difficulty;
+
+-- ---------------------------------------------------------------------------
+-- unlocked  (user -> recipe)
+-- ---------------------------------------------------------------------------
+-- The shelf: the dishes a cook has actually made.
+--
+-- The first table here that is neither identity nor reference data — it is a
+-- fact the app produces at runtime. A RELATION rather than a field on either
+-- side, because it belongs to neither: `recipe` is read-only seeded data
+-- (above) and cannot carry a per-user column at all, while an array of recipe
+-- links on `user` would grow a row without bound and make "who else has made
+-- this?" a table scan.
+--
+-- It lives here rather than in Stream because a trophy is a fact about a
+-- *user*. The reveal is a group message, so deriving the shelf from messages
+-- would mean leaving a group threw your collection away with it.
+--
+-- WHO MAY WRITE ONE — `in = $auth.id`, and that is the entire security model:
+--
+--   SurrealDB cannot check whether two people cooked together. Groups,
+--   membership and the session all live in Stream, not here, so there is no
+--   predicate this database could evaluate that would let one member unlock on
+--   another's behalf. Rather than widen the rule to something unverifiable,
+--   every member claims their own: their browser sees the reveal and POSTs
+--   /groups/:id/cook/unlock, and the API checks their Stream membership and the
+--   finished session before relaying the RELATE under their own token
+--   (claimUnlock, src/server/cook.ts). So this rule does not merely restrict
+--   the write — it is what makes the write forgery-proof no matter what the API
+--   asks for.
+--
+--   The cost is real and accepted: a member who never opens the app before the
+--   host clears the table does not get the trophy.
+DEFINE TABLE OVERWRITE unlocked SCHEMAFULL TYPE RELATION IN user OUT recipe ENFORCED
+    PERMISSIONS
+        -- Your shelf is yours. Nothing reads anyone else's, and opening that up
+        -- is a product decision rather than a default.
+        FOR select, create WHERE in = $auth.id
+        -- An unlock is something that happened. It is not editable and it is
+        -- not returnable — same reason the fields below are READONLY.
+        FOR update, delete NONE;
+
+DEFINE FIELD OVERWRITE at ON unlocked TYPE datetime DEFAULT time::now() READONLY;
+
+-- Who you made it with, snapshotted out of Stream at claim time.
+--
+-- A snapshot rather than a live link, deliberately: the group can be renamed,
+-- or you can leave it, and neither should rewrite or erase what happened that
+-- evening. It also keeps the shelf a single query here instead of a fan-out to
+-- Stream to name channel ids on every read.
+DEFINE FIELD OVERWRITE group_id ON unlocked TYPE string READONLY;
+DEFINE FIELD OVERWRITE group_name ON unlocked TYPE string READONLY;
+
+-- One edge per (cook, dish): unlocking is a collection, not a log — you unlock
+-- a recipe once, and cooking it again is the same trophy. This is also what
+-- makes the claim endpoint safe to hammer: every member's browser posts on
+-- seeing the reveal, and React will post twice on its own, so re-claims must
+-- collapse rather than stack six copies of one dish onto the shelf.
+DEFINE INDEX OVERWRITE unlocked_user_recipe ON unlocked FIELDS in, out UNIQUE;
+
+-- ---------------------------------------------------------------------------
+-- vendor
+-- ---------------------------------------------------------------------------
+-- A tenant's shop: who they are, where they are, and how they can get produce
+-- to a buyer. One per tenant user (vendor_owner UNIQUE).
+--
+-- THIS IS THE FIRST TABLE WHOSE PERMISSIONS REFERENCE $auth.role. Until now
+-- `user.role` was decorative (docs/auth.md said so); a tenant is now a user who
+-- can own a shop, and a client is one who cannot. Two things make that gate
+-- real rather than cosmetic, and both are load-bearing:
+--
+--   • `$auth.role = 'tenant'` — a client cannot create a vendor at all.
+--   • `owner = $auth.id` on CREATE — a tenant cannot create a shop owned by
+--     someone else. Without it the role check alone would let any tenant
+--     manufacture a vendor in a stranger's name and then, via the listing
+--     permissions below, sell in it.
+--
+-- `user.role` is `PERMISSIONS FOR update NONE`, so a client cannot promote
+-- themselves into this table through the update-own-record table permission.
+DEFINE TABLE OVERWRITE vendor SCHEMAFULL
+    PERMISSIONS
+        -- Any signed-in user reads the shop directory: a cook has to be able to
+        -- see who is selling the glut we just told them to cook.
+        FOR select WHERE $auth.id != NONE
+        FOR create WHERE $auth.role = 'tenant' AND owner = $auth.id
+        FOR update, delete WHERE owner = $auth.id;
+
+-- READONLY: ownership is set once, at create, where the permission above checks
+-- it. Without this a vendor could be handed to another account after the fact.
+DEFINE FIELD OVERWRITE owner ON vendor TYPE record<user> READONLY;
+DEFINE FIELD OVERWRITE name ON vendor TYPE string
+    ASSERT string::len(string::trim($value)) > 0;
+
+-- The region whose surplus this shop's stock feeds. Free-form like
+-- `user.prefs.region` rather than an enum: regions are operational, and a
+-- schema ASSERT listing them would need a migration to open a third market.
+-- Shape only — it is a grouping key for the surplus view, so 'Jakarta' and
+-- 'JAKARTA' must not be able to become two different markets.
+DEFINE FIELD OVERWRITE region ON vendor TYPE string
+    ASSERT string::matches($value, '^[A-Z][A-Z_]{1,31}$');
+DEFINE FIELD OVERWRITE address ON vendor TYPE string DEFAULT '';
+-- Native geometry so "vendors near me" is a database question later, not a
+-- table scan. option<> because an address is enough to open a shop — demanding
+-- coordinates at signup would block a vendor who does not know how to find them.
+DEFINE FIELD OVERWRITE location ON vendor TYPE option<geometry<point>>;
+
+-- Expedition (ekspedisi): how this shop can move produce. The mirror of
+-- COURIERS in src/lib/expedition.ts — same reasoning as `diet`, which is a
+-- literal list here and DIET_ALLOWS there. Keep the two in step.
+--
+-- Empty is allowed and means "no delivery at all": a shop that has not told us
+-- how it ships cannot have a listing (see listing.couriers), which is the
+-- honest outcome rather than silently implying pickup.
+DEFINE FIELD OVERWRITE couriers ON vendor TYPE array<string> DEFAULT []
+    ASSERT $value ALLINSIDE ['AMBIL_SENDIRI', 'INSTAN', 'SAMEDAY', 'JNE_REG',
+                             'JNT_REG', 'SICEPAT_REG', 'KARGO'];
+
+DEFINE FIELD OVERWRITE created_at ON vendor TYPE datetime DEFAULT time::now() READONLY;
+
+DEFINE INDEX OVERWRITE vendor_owner ON vendor FIELDS owner UNIQUE;
+DEFINE INDEX OVERWRITE vendor_region ON vendor FIELDS region;
+
+-- ---------------------------------------------------------------------------
+-- listing
+-- ---------------------------------------------------------------------------
+-- One vendor's stock of one ingredient, at a price. This is the market feed the
+-- surplus view aggregates — the thing docs/data.md kept saying to wire up
+-- before trusting the ranking.
+--
+-- `vendor.owner = $auth.id` traverses the record link to check ownership, so
+-- nobody can price or delete a stranger's stock. Verified, along with the role
+-- gate above, before this table was written.
+--
+-- NOTE FOR CALLERS: a SurrealDB permission denial is a SILENT NO-OP — the write
+-- returns an empty result with status OK, it does not raise. Service code must
+-- treat "wrote nothing" as the failure and say so itself, or the API will report
+-- success for a write that never happened. See src/server/vendor.ts.
+DEFINE TABLE OVERWRITE listing SCHEMAFULL
+    PERMISSIONS
+        FOR select WHERE $auth.id != NONE
+        FOR create, update, delete WHERE vendor.owner = $auth.id;
+
+DEFINE FIELD OVERWRITE vendor ON listing TYPE record<vendor> READONLY;
+DEFINE FIELD OVERWRITE ingredient ON listing TYPE record<ingredient> READONLY;
+
+-- Denormalised from vendor.region, and the surplus view's grouping key.
+--
+-- Copied rather than traversed for a reason that is easy to get wrong: the view
+-- is maintained incrementally when a LISTING changes, so it would not notice a
+-- vendor editing their region either way. Since a write to every listing is
+-- needed regardless, an explicit column is the honest version of that — and it
+-- keeps "my stock in Bandung" a plain indexed query. setVendorProfile
+-- (src/server/vendor.ts) owns the fan-out.
+DEFINE FIELD OVERWRITE region ON listing TYPE string
+    ASSERT string::matches($value, '^[A-Z][A-Z_]{1,31}$');
+
+-- Cheap is the signal of a glut, so it ranks *up* (src/lib/search.ts).
+DEFINE FIELD OVERWRITE price_idr_per_kg ON listing TYPE int ASSERT $value > 0;
+DEFINE FIELD OVERWRITE quantity_kg ON listing TYPE number ASSERT $value >= 0;
+
+-- Which of the vendor's couriers can carry THIS ingredient alive, computed at
+-- write time by shippableCouriers (src/lib/expedition.ts) from the vendor's
+-- couriers and the ingredient's shelf life.
+--
+-- Stored rather than computed on read so it is queryable ("what can reach me by
+-- instan?"), and asserted non-empty because a listing nobody can receive is not
+-- a listing. That assert is the shelf-life guard's teeth: a shop that only ships
+-- JNE Reguler (3 days) cannot list pakcoy (3 days) — it would arrive dead, and
+-- produce arriving dead is the exact waste this app exists to prevent.
+--
+-- Recomputed whenever the vendor's courier list changes; same fan-out as region.
+DEFINE FIELD OVERWRITE couriers ON listing TYPE array<string>
+    ASSERT array::len($value) > 0
+        AND $value ALLINSIDE ['AMBIL_SENDIRI', 'INSTAN', 'SAMEDAY', 'JNE_REG',
+                              'JNT_REG', 'SICEPAT_REG', 'KARGO'];
+
+-- 'paused' and quantity 0 are different facts — "I have stopped selling this"
+-- versus "I have run out" — and both correctly drop out of the surplus view.
+-- Keeping them separate lets a vendor pause a line without losing its price.
+DEFINE FIELD OVERWRITE status ON listing TYPE string DEFAULT 'active'
+    ASSERT $value IN ['active', 'paused'];
+
+DEFINE FIELD OVERWRITE created_at ON listing TYPE datetime DEFAULT time::now() READONLY;
+DEFINE FIELD OVERWRITE updated_at ON listing TYPE datetime DEFAULT time::now();
+
+-- One listing per ingredient per vendor. A second would let one shop's cabbage
+-- count twice in its region's glut.
+DEFINE INDEX OVERWRITE listing_vendor_ingredient ON listing FIELDS vendor, ingredient UNIQUE;
+DEFINE INDEX OVERWRITE listing_vendor ON listing FIELDS vendor;
+DEFINE INDEX OVERWRITE listing_region_ingredient ON listing FIELDS region, ingredient;
+
+-- ---------------------------------------------------------------------------
+-- surplus
+-- ---------------------------------------------------------------------------
+-- What a region currently has too much of — the second-highest input to search,
+-- and the reason this app exists: a glut that nobody cooks becomes waste.
+--
+-- This is now a COMPUTED VIEW over `listing`, not a table anyone writes. It has
+-- no upstream dataset and never could: USDA and FoodKeeper describe food in
+-- general, and nothing publishes what Pasar Induk has a glut of this week. The
+-- answer was always going to have to come from the people holding the stock, so
+-- the market feed this file used to ask for is simply the vendors themselves —
+-- a glut is what it looks like when many shops in one region are all sitting on
+-- the same vegetable.
+--
+-- SurrealDB maintains it incrementally: a vendor changing a price updates the
+-- region's surplus, and the last listing going away removes the row. It also
+-- backfills from existing listings at definition time, so migrate/seed order
+-- does not matter (verified against 3.2.1 — do not assume, it is not universal
+-- across versions).
+--
+-- REMOVE first: this was a normal table, and `DEFINE ... OVERWRITE` is additive
+-- (docs/data.md). Without this the old seeded rows, its UNIQUE index and its
+-- `recorded_at` field would all survive underneath the view.
+REMOVE TABLE IF EXISTS surplus;
+
+DEFINE TABLE OVERWRITE surplus SCHEMAFULL
+    PERMISSIONS
+        FOR select WHERE $auth.id != NONE
+        -- Derived: there is nothing here to write. Writes go to `listing`.
+        FOR create, update, delete NONE
+    AS SELECT
+        region,
+        ingredient,
+        -- MIN, not average: this is the price a cook would actually pay for it,
+        -- and the ranker reads cheap as the signal of a glut. Average would
+        -- describe a market nobody can buy in. The quantity below is what says
+        -- how much glut there really is, so a single vendor undercutting cannot
+        -- fake one on its own.
+        math::min(price_idr_per_kg) AS price_idr_per_kg,
+        math::sum(quantity_kg) AS quantity_kg,
+        -- How many shops are sitting on it — a glut is a market-wide fact, and
+        -- one vendor with 900kg is not the same story as nine with 100kg each.
+        count() AS vendor_count
+    FROM listing
+    -- Paused stock and sold-out stock are both unbuyable, so neither is surplus.
+    WHERE status = 'active' AND quantity_kg > 0
+    -- Grouping ONLY by these two is what keeps one row per ingredient per region
+    -- — the invariant the old UNIQUE index used to enforce, now structural.
+    -- shelf_life_days is deliberately NOT here and NOT aggregated: it hangs off
+    -- `ingredient` (see there), and math::min would raise on the ingredients
+    -- that legitimately have none, which — because a view's error propagates
+    -- back to the source write — would reject the vendor's CREATE with a
+    -- message naming a function they never called.
+    GROUP BY region, ingredient;
+
+DEFINE FIELD OVERWRITE region ON surplus TYPE string;
+DEFINE FIELD OVERWRITE ingredient ON surplus TYPE record<ingredient>;
+DEFINE FIELD OVERWRITE price_idr_per_kg ON surplus TYPE int;
+DEFINE FIELD OVERWRITE quantity_kg ON surplus TYPE number;
+DEFINE FIELD OVERWRITE vendor_count ON surplus TYPE int;
+
+DEFINE INDEX OVERWRITE surplus_region ON surplus FIELDS region;
+
+-- ---------------------------------------------------------------------------
+-- record access
+-- ---------------------------------------------------------------------------
+-- {{AUTH_JWT_KEY}} is substituted by scripts/migrate.ts from the
+-- SURREAL_AUTH_JWT_KEY environment variable. The API shares this HS512 key to
+-- mint two kinds of tokens for this same access method (see
+-- src/server/tokens.ts): a short-lived "google bridge" token after the OAuth
+-- code exchange, and 12h session tokens for OAuth users. Password users get
+-- their session token straight from SurrealDB on signin/signup.
+DEFINE ACCESS OVERWRITE user ON DATABASE TYPE RECORD
+    SIGNUP (
+        CREATE user CONTENT {
+            username: string::lowercase($username),
+            password: crypto::argon2::generate($password),
+            role: $role ?? 'client'
+        }
+    )
+    SIGNIN (
+        SELECT * FROM user
+        WHERE username = string::lowercase($username)
+            AND crypto::argon2::compare(password, $password)
+    )
+    WITH JWT ALGORITHM HS512 KEY '{{AUTH_JWT_KEY}}'
+    AUTHENTICATE {
+        -- Tokens carrying an `id` claim: SurrealDB-issued (password
+        -- signin/signup) or API-issued OAuth session tokens. `$auth.id`
+        -- forces a record fetch, so tokens of since-deleted users fail.
+        IF $auth.id != NONE { RETURN $auth.id };
+
+        -- Google bridge tokens (`provider: 'google'`, no `id`): minted by the
+        -- API only after Arctic validated the OAuth code exchange with Google.
+        -- This clause runs with full permissions, which is what makes
+        -- first-login user creation possible without any admin token.
+        IF $token.provider = 'google' AND $token.google_sub != NONE {
+            LET $existing = (SELECT * FROM user WHERE google_sub = $token.google_sub LIMIT 1)[0];
+            IF $existing != NONE { RETURN $existing.id };
+            LET $created = CREATE ONLY user CONTENT {
+                google_sub: $token.google_sub,
+                email: $token.email,
+                name: $token.name,
+                image: $token.picture,
+                role: 'client'
+            };
+            RETURN $created.id;
+        };
+
+        THROW "Invalid token";
+    }
+    DURATION FOR TOKEN 12h, FOR SESSION 12h;

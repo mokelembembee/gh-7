@@ -1,0 +1,109 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { ApiError, apiFetch, postJson } from "@/lib/api";
+
+type Preview = { id: string; name: string; memberCount: number; alreadyJoined: boolean };
+
+type State =
+  | { phase: "loading" }
+  | { phase: "ready"; preview: Preview }
+  | { phase: "error"; message: string };
+
+// Where an invite link lands. Signed-out visitors are sent to /login and
+// bounced straight back here, so a link shared with someone who has never
+// opened the app still works in one tap.
+export function InviteLanding({ token }: { token: string }) {
+  const router = useRouter();
+  const [state, setState] = useState<State>({ phase: "loading" });
+  const [joining, setJoining] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const toLogin = useCallback(() => {
+    router.replace(`/login?next=${encodeURIComponent(`/invite/${token}`)}`);
+  }, [router, token]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<Preview>(`/api/groups/join/${token}`)
+      .then((preview) => {
+        if (!cancelled) setState({ phase: "ready", preview });
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        if (err instanceof ApiError && err.status === 401) {
+          toLogin();
+          return;
+        }
+        setState({
+          phase: "error",
+          message: err instanceof Error ? err.message : "This invite could not be opened.",
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token, toLogin]);
+
+  const join = async () => {
+    if (joining) return;
+    setJoining(true);
+    setError(null);
+    try {
+      await postJson(`/api/groups/join/${token}`);
+      router.replace("/chat");
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        toLogin();
+        return;
+      }
+      setError(err instanceof Error ? err.message : "Could not join this group.");
+      setJoining(false);
+    }
+  };
+
+  return (
+    <main className="grid h-full place-items-center bg-muted/30 p-5">
+      <div className="w-full space-y-4 rounded-2xl border border-border bg-background p-5 text-center shadow-sm">
+        {state.phase === "loading" ? (
+          <p className="text-sm text-muted-foreground">Opening invite…</p>
+        ) : state.phase === "error" ? (
+          <>
+            <h1 className="text-base font-semibold">Invite unavailable</h1>
+            <p className="text-sm text-muted-foreground">{state.message}</p>
+            <Button variant="outline" className="w-full" onClick={() => router.replace("/chat")}>
+              Go to my groups
+            </Button>
+          </>
+        ) : (
+          <>
+            <div className="space-y-1">
+              <p className="text-xs tracking-wide text-muted-foreground uppercase">
+                You’re invited to
+              </p>
+              <h1 className="text-lg font-semibold">{state.preview.name}</h1>
+              <p className="text-sm text-muted-foreground">
+                {state.preview.memberCount}{" "}
+                {state.preview.memberCount === 1 ? "member" : "members"} · masak bareng
+              </p>
+            </div>
+
+            {error ? <p className="text-sm text-destructive">{error}</p> : null}
+
+            {state.preview.alreadyJoined ? (
+              <Button className="w-full" onClick={() => router.replace("/chat")}>
+                You’re already in — open chat
+              </Button>
+            ) : (
+              <Button className="w-full" onClick={join} disabled={joining}>
+                {joining ? "Joining…" : "Join group"}
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

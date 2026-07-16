@@ -1,0 +1,517 @@
+# Groups & chat
+
+Messaging is built on [Stream Chat](https://getstream.io/chat/) (getstream.io)
+as a headless chat backend instead of a hand-rolled message store. The
+division of labor:
+
+- **SurrealDB** owns identity (see [auth.md](auth.md)) and the read-only
+  reference data the cooking session matches against (see [data.md](data.md)).
+  Nothing about groups or messages is stored there.
+- **Stream** is the source of truth for groups (channels of the custom
+  `group` type), membership, invites, messages, media uploads and reactions —
+  and for a group's **cooking session**, which rides on the channel's custom
+  data (see [Cooking sessions](#cooking-sessions)).
+- **The Elysia API** (`src/server/app.ts`) stays in the loop for two things:
+  bridging a SurrealDB session to a Stream token, and every *group mutation*
+  — so product rules (the 3-group cap, owner-only announcements, every
+  transition of the cooking session) are enforced server-side with the Stream
+  **server** client. The browser talks to Stream directly only to read state
+  and send messages: `applyGroupGrantPolicy` (`src/server/stream.ts`) strips
+  the channel-data and membership grants Stream hands every user by default,
+  so a client can't edit a group's data or its members — not even the host, on
+  a group they created. See [Grants](#grants-what-the-browser-may-not-do).
+
+There is intentionally **no video/calling integration** — messaging and media
+only — and **no threads**: a group conversation is one flat timeline (see
+below).
+
+## Setup
+
+1. Create an app at [dashboard.getstream.io](https://dashboard.getstream.io)
+   and copy its key/secret into `.env.local` as `STREAM_API_KEY` /
+   `STREAM_API_SECRET`. Chat routes return `503` until both are set.
+2. Nothing else: the custom `group` channel type is created lazily on first
+   use (`ensureGroupChannelType` in `src/server/stream.ts`), which also applies
+   every policy hanging off it — uploads on, threads off, quoting on, and
+   pinning restricted to the host.
+3. Optional, for the auto-moderation pipeline: point your Stream app's
+   webhook URL at `{APP_URL}/api/stream/webhook` (Dashboard → your app →
+   Webhooks). Signatures are verified with the API secret.
+
+## The rules
+
+- **3 groups per user, at a time.** Enforced in `src/server/groups.ts` when
+  creating a group and when accepting an invite; leaving a group frees a slot
+  immediately. Membership is counted live from Stream (pending invites don't
+  count).
+- **8 people per group** (`MAX_MEMBERS_PER_GROUP`). Like the group cap, the
+  authoritative check runs where someone *becomes* a member — invite-accept and
+  link-join — not where an invite is sent: eight pending invites to a group of
+  seven would all be valid at send time and overflow it on acceptance.
+  `inviteToGroup` checks too, but only to fail early rather than as the gate.
+- **Invites — three doors, one membership.**
+  - *By username*: the invitee is looked up in the SurrealDB user directory
+    *as the requesting user* (the `user` table lets any signed-in user read
+    public profile fields), then invited through Stream's native invite flow.
+    Invitees see pending invites in the list and accept or decline; both go
+    through the API.
+  - *By link or QR*: any member can mint a signed invite link
+    (`POST /api/groups/:id/invite-link`), which the UI also renders as a QR
+    code. A link is a **bearer invite** — opening it joins directly, with no
+    second approval, which is the point when someone is scanning a code across
+    a table. It expires after 7 days, is idempotent if opened twice, and
+    supersedes (rather than duplicates) a pending username-invite to the same
+    group. Signed-out visitors are sent to `/login?next=…` and bounced back.
+  - Whichever door is used, the 3-group cap is enforced server-side at *join*
+    time, so no invite can push anyone past it.
+- **Photos only.** Not arbitrary files — see the upload policy below.
+- **Ownership.** The creator (`created_by`) is the group owner — the *host*;
+  only they can send announcements, and only they can pin (see below). Empty
+  groups (last member left) are deleted.
+- **One cooking session per group**, and the host drives it — with one
+  exception, because `created_by` keeps naming a host who has gone home. See
+  [Cooking sessions](#cooking-sessions).
+
+## Cooking sessions
+
+A group is a room that cooks, so it has a **state machine**: five steps, held
+on the channel as `channel.data.cook` and typed by `CookSession`
+(`src/lib/cook.ts`). Written **only** by `src/server/cook.ts`, through the
+server client.
+
+| Step | The room is… | Leaves when |
+| --- | --- | --- |
+| `idle` | not cooking | the host starts |
+| `waiting_inputs` | collecting what's already in everyone's fridge | **everyone still in the room has answered** (or the host overrides) |
+| `waiting_ingredients` | gathering the shopping list, still not knowing what it's for | **the checklist is complete** (or the host overrides) |
+| `cooking` | cooking | the host says they're done |
+| `finished` | fed | the host clears the table |
+
+Why on the channel rather than in SurrealDB — the reasons, in order:
+
+- Every member is **already watching the channel**, so a transition arrives as
+  a `channel.updated` over a socket that is already open. No polling, and no
+  live query (SurrealDB has neither wired up here). The browser subscribes with
+  `useSyncExternalStore` (`src/components/chat/use-cook.ts`) — the channel *is*
+  the store.
+- It matches where a group already lives. The `recipe`/`ingredient` tables are
+  `create/update/delete NONE` at runtime, so a session could not be written
+  there without a new table, new permissions, and standing credentials this app
+  deliberately never holds ([auth.md](auth.md)).
+- A channel with **no `cook` field reads as idle**, so every group that existed
+  before the feature is already in a valid state. No migration.
+
+### Who moves the room
+
+Split two ways, and the split is the design:
+
+- **Members supply facts** — what's in my fridge, I bought the tomatoes. These
+  never move the room by themselves: they update the session and then ask
+  whether the room's own gate has come true.
+- **The host drives** — start, override a stalled gate, finish, cancel. The
+  overrides are not decoration: both automatic gates wait on *people*, and one
+  member who wanders off would otherwise hold a room forever.
+
+The exception: a host can leave like anyone else, and Stream won't let us
+reassign `created_by`. So the rule is **the host drives while they're in the
+room; if they aren't, whoever is left can** (`requireDriver` in
+`src/server/cook.ts`). Without it, a group whose host went home would freeze on
+whatever step it was on — unable to advance *or* reset — and never cook again.
+
+### Matching
+
+Si Mas pools every member's ingredients and asks the recipe index what that can
+make: `WHERE ingredients CONTAINSANY $have`, the query `recipe_ingredients` in
+`db/schema.surql` is indexed for. Ranking happens in JS (`src/server/
+recipes.ts`) — it's set arithmetic against the pantry, and the candidate set is
+already bounded to recipes sharing an ingredient with this fridge. Best
+coverage wins and the top match is taken automatically. The host can't *choose*
+a dish — that would mean seeing the names — but they can refuse one: `reroll`
+draws again, excluding the current dish, which is what's left of picking once
+nobody is allowed to know what they're picking from.
+
+Two honest limits:
+
+- A dish can call for things **outside our catalog** — `ingredient_count`
+  counts *lines* in the source and `ingredients` holds resolved catalog
+  ingredients, and one line ("bawang merah dan bawang putih") can yield two, so
+  the two aren't a fraction. The checklist covers what we can name; the reveal
+  links out to the real method, which we don't store ([data.md](data.md)).
+- Matching is only as good as what's seeded. `bun run db:seed` defaults to
+  **10** recipes of the 408 indexed; seed the lot (`--recipes 408`) or most
+  fridges match nothing. Concretely, for a fridge of kubis + bawang putih +
+  cabai rawit: 10 recipes makes the best match a 3-of-19 (buy sixteen things),
+  408 makes it a 3-of-5 (buy two).
+
+### The secret
+
+**The room is never told what it's making until it's finished.** That's the
+game: Si Mas matches a real recipe against the pooled fridges, hands over only
+its *shopping list*, and the group cooks it out of their own heads. The reveal
+at `finished` is the punchline — and the link to how it was actually meant to
+go is the fun of comparing.
+
+Keeping a secret in a chat app that publishes its state to every member is a
+design constraint, not a UI decision, and it shows up in three places:
+
+- **The session carries no title.** `CookDish` (`src/lib/cook.ts`) is `{ id,
+  ingredients }` — the answer is dropped in `settleOnDish` and looked up again
+  at the reveal. A session rides on `channel.data`, which every member's
+  browser reads in full, so anything stored there is published whether a
+  component draws it or not. "Hide it in the UI" would be no protection at all.
+- **Si Mas isn't told either.** `describeRoom` (`src/server/si-mas.ts`) has no
+  title to put in the prompt before `finished`. This is deliberate and it is
+  the difference between a control and a wish: a model that can see the answer
+  gives it away eventually — someone asks nicely, or twice, or in a way the
+  instruction didn't anticipate. He keeps the secret because he doesn't have it.
+- **The host can't pick.** Choosing from a list means seeing the list, so
+  `reroll` replaced it (above).
+
+What still leaks, because it has to: `dish.id` is on the wire until the reveal
+— that's how the server looks the dish back up — and `cookpad_9558600` is a
+decodable thing to find in devtools. Fine for a game between friends. If this
+ever gets a scoreboard, encrypt the id with the key in `src/server/tokens.ts`.
+
+### A quirk worth knowing
+
+**Stream stores an empty array as `null`** — `got: []` reads back as
+`got: null`, at any depth, while empty *objects* survive as `{}`. Verified
+against the live API, not inferred. `readSession` (`src/lib/cook.ts`) normalises
+it on the way in, which is why nothing downstream has to know; it caches by
+input reference because `useSyncExternalStore` spins if two reads of an
+unchanged store aren't `===`.
+
+## Pings
+
+Three kinds, all Stream's own — the composer offers them, the message carries
+them, and Stream owns the unread and notification semantics. Nothing here is
+hand-rolled:
+
+| Ping | Reaches | Needs |
+| --- | --- | --- |
+| `@username` | one member | nothing — `create-mention` is on a member by default |
+| `@Si Mas` | the bot — and opens a listening window ([si-mas.md](si-mas.md)) | his membership |
+| `@channel` | **everyone in the group** | `notify-channel` |
+| `@here` | whoever is online | `notify-here` |
+
+The room-wide two are capability-gated and **off by default**, which is why a
+group had no everyone-ping until `applyGroupGrantPolicy` (`src/server/
+stream.ts`) started granting `PING_GRANTS`. They go to `channel_member`, not
+just the host: a 3-groups-of-8 kitchen is small enough that "everyone, look" is
+an ordinary thing to need, and the host-only announcement already covers the
+times it isn't.
+
+Not granted: `notify-role` (this app's only channel role is
+`channel_moderator`, which exists solely to carry the host's pin) and
+`notify-group` (no user groups). Either would put a suggestion in the composer
+that resolves to nobody.
+
+> **It is spelled `@channel`, not `@all`.** That's Stream's name for the
+> everyone-ping, and the SDK hardcodes it: `mentionSuggestionToEntity` returns
+> a literal `{id: "channel", mentionType: "channel", name: "channel"}`, and the
+> autocomplete prefix-matches on that same `name` — so typing "all" surfaces
+> nothing. Renaming it means replacing the mentions middleware, not relabelling
+> a string.
+
+## Grants: what the browser may not do
+
+`applyGroupGrantPolicy` (`src/server/stream.ts`) rewrites the `group` channel
+type's grants on first use. Two rules, one read-modify-write:
+
+1. **Pinning is the host's alone.** Stream authorizes against channel roles and
+   has none for "the creator", so the host also carries `channel_moderator`
+   (`promoteHost`), and that role is rebuilt from `channel_member` + `pin-message`
+   — *not* trimmed from Stream's stock moderator, which would also hand over
+   `update-message`, `delete-message`, `ban-channel-member` and
+   `update-channel-members`.
+2. **Channel data and membership are the API's alone.** Stream's stock `user`
+   role — held by every browser client — ships `-owner` grants that apply to
+   channels you created. Two of them are doors around this server, and both are
+   stripped: `update-channel-owner` (rewrites `channel.data`, which is where the
+   group's name *and* its cooking session live — the state machine is only
+   authoritative if the browser can't write this) and
+   `update-channel-members-owner` (adds/removes members, around the group and
+   member caps).
+
+Still granted to `user`, and therefore still a way for a host to go around the
+API on a group they created: `create-channel`, `delete-channel-owner`,
+`truncate-channel-owner`, `recreate-channel-owner`. Nothing in the app calls
+them, but nothing stops a hand-rolled client either.
+
+## Uploads: images only
+
+Enforced in two places, because each catches what the other cannot:
+
+- **Stream's upload endpoints** are the real gate. `applyImageOnlyUploadPolicy`
+  (`src/server/stream.ts`) pins both `image_upload_config` *and*
+  `file_upload_config` to `IMAGE_MIME_TYPES`, applied lazily next to the
+  channel-type setup. Both configs matter: `/image` is what the composer calls,
+  `/file` is what a hand-rolled client would reach for to get around it. A
+  non-image upload comes back `400 File type … is not supported` regardless of
+  which client sends it.
+- **The composer** (`src/components/chat/chat-app.tsx`) sets `acceptedFiles` +
+  `fileUploadFilter` via `setMessageComposerSetupFunction`, so the file picker
+  never offers a PDF that would only fail later.
+
+The MIME list is deliberately duplicated across those two files rather than
+imported — the client copy has to reach the browser, and the server module
+pulls in the Stream *server* client.
+
+## No threads — replying is quoting
+
+A group conversation is one flat timeline. `replies: false` on the `group`
+channel type (`src/server/stream.ts`) withholds the `send-reply` capability, so
+Stream rejects any message carrying a `parent_id` whichever client sends it, and
+stream-chat-react reads that same config back to drop both the Reply action and
+the thread panel on its own.
+
+Replying is **quoting** instead (`quotes: true` — off by default on a custom
+channel type, so unlike the flags around it that one is doing real work). An
+answer carries the message it answers, and the conversation stays one column
+deep.
+
+Replying has **two doors**, and deliberately no third: **Quote Reply** in the
+message actions menu, and a **swipe** — drag a bubble right and let go, the way
+WhatsApp and Telegram do it (`src/components/chat/swipe-to-reply.tsx`). The menu
+item is the one a keyboard or screen reader can reach; the swipe is the one you
+actually use with a thumb.
+
+Nothing sits on the bubble itself but the emoji button. The SDK's other `quick`
+slot held its thread-reply button, and dropping `reply` empties it rather than
+filling it with a second control competing for the same corner.
+
+The swipe is pointer events rather than touch events, so one code path covers a
+finger on a phone and a mouse in the desktop phone frame. Three things it is
+careful about, each of which is a way the gesture fails if you skip it:
+
+- **Axis lock.** Past ~10px the axis with the larger delta claims the drag for
+  good — horizontal replies, vertical scrolls the list. Decided once rather
+  than per move, or a drifting scroll wobbles the bubble sideways.
+- **Release reads a ref, not state.** The commit distance lives in a ref
+  alongside the state that drives the transform. A flick fast enough to land
+  its last move and its release in one React batch would read a stale `0` from
+  the closure and quietly not reply.
+- **`touch-action: pan-y`.** Hands vertical scrolling back to the browser while
+  keeping horizontal. Without it the list won't scroll under a finger that
+  starts on a bubble.
+
+Two things the config does not do by itself:
+
+- **Correct an existing channel type.** `createChannelType` only ever runs on
+  a Stream app that has never seen this one, so `ensureGroupChannelType`
+  re-pins the flags with `updateChannelType` when the type already exists.
+  Otherwise an app set up by an earlier build would keep threads forever.
+- **Hide the "N replies" link.** The SDK draws that from `message.reply_count`
+  alone, without consulting the channel config, so a message that collected
+  replies *before* the switch would still show a link that now opens nothing.
+  `globals.css` hides it.
+
+## Message actions, and pinning
+
+The SDK ships seventeen message actions; this app offers five, via a trimmed
+`messageActionSet` (`src/components/chat/message-actions.tsx`): **Quote Reply**,
+**Add reaction**, **Pin**, and **Edit** / **Delete** on your own messages.
+Dropped: flag, mark-unread, mute, block-user, copy, download, remind-me,
+save-for-later, and the thread reply. Whether the five are *offered* is still
+the SDK's call — its base filter already hides edit/delete on other people's
+messages; the trimmed set only narrows what it may pick from.
+
+**Pinning is the host's alone, and Stream enforces it.** Two permissions had to
+go, because either one alone leaves a door open:
+
+| Role | Permission | Why it goes |
+| --- | --- | --- |
+| `channel_member` | `pin-message` | pin anyone's message |
+| `user` | `pin-message-owner` | pin your own — leaving this lets everyone pin, just only their own |
+
+Stream authorizes against channel roles and has none for "the creator", so the
+host is given `channel_moderator` (`promoteHost`), the one role that keeps
+`pin-message`. But Stream's stock moderator is far more than this app wants — it
+also carries `update-message` (rewriting someone else's words),
+`delete-message`, `ban-channel-member`, `skip-message-moderation`, and
+`update-channel-members`, which would let a host edit membership straight from
+the browser, around the caps above that exist to be the only door. So
+`applyHostOnlyPinPolicy` **rebuilds** the role as `channel_member` + `pin-message`
+rather than trimming it: on this channel type, a moderator is a member who can
+also pin, and nothing else.
+
+`message-actions.tsx` hides Pin from non-hosts as well — not as the gate, but
+because the SDK doesn't consult the pin capability the way it consults
+`send-reply`, and a member would otherwise be shown a Pin the server then
+refuses.
+
+Groups created before this landed have a host with no `channel_moderator` role,
+who therefore cannot pin. `bun run promote-hosts` (`scripts/promote-hosts.ts`)
+is the one-off backfill; it is idempotent.
+
+## Endpoints
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/chat/token` | Session cookie → Stream user token + API key (+ lazy user/channel-type sync) |
+| `POST /api/groups` | Create a group (cap-checked) `{ name }` |
+| `POST /api/groups/:id/invites` | Invite by username `{ username }` (members only) |
+| `POST /api/groups/:id/invite-link` | Mint an invite link + QR → `{ url, qr, expiresAt }` (members only) |
+| `GET /api/groups/join/:token` | Preview an invite link → `{ id, name, memberCount, alreadyJoined }` |
+| `POST /api/groups/join/:token` | Join via invite link (cap-checked, idempotent) |
+| `POST /api/groups/:id/invites/accept` | Accept a pending invite (cap-checked) |
+| `POST /api/groups/:id/invites/reject` | Decline a pending invite |
+| `POST /api/groups/:id/leave` | Leave the group (posts a system notification) |
+| `POST /api/groups/:id/announce` | Owner-only announcement in Si Mas's voice `{ text }` |
+| `POST /api/stream/webhook` | Stream webhook → auto-moderation pass (signature-verified) |
+| `GET /api/cook/ingredients` | The ingredient catalog behind the fridge picker (reference data, not per-group) |
+| `POST /api/groups/:id/cook/advance` | Host: move the room to its next step — start, override a gate, finish |
+| `POST /api/groups/:id/cook/reset` | Host: back to `idle` from anywhere |
+| `POST /api/groups/:id/cook/pantry` | Member: what's in my fridge `{ ingredients: string[] }` (≤15) |
+| `POST /api/groups/:id/cook/checklist` | Member: tick an ingredient off the shopping list `{ ingredient, got }` |
+| `POST /api/groups/:id/cook/reroll` | Host: draw a different challenge while still shopping (no body — naming one would mean seeing the names) |
+
+### Invite-link tokens
+
+An invite link carries a JWT minted in `src/server/tokens.ts`. It is a bearer
+credential for *joining a group* — a different job from the record-access
+tokens that authenticate a user — so it is signed with its own key, derived
+from `SURREAL_AUTH_JWT_KEY` via HKDF with a distinct info string. Setup stays a
+single env var, but an invite token can never verify as a SurrealDB session
+(and vice versa) even though both are HS512. The `aud: "gh7:group-invite"`
+claim is a second, independent check on top of that.
+
+## Si Mas
+
+He narrates every cooking-session transition (server-initiated, works out of
+the box) and, separately, joins the conversation between them — a state-aware
+gate over the webhook, then one model call. That half needs
+`OPENAI_API_KEY` **and a reachable webhook**, which on localhost means a
+tunnel.
+
+He is a **member of every group** so he can be `@`-ed, and is excluded from
+every count the room waits on — otherwise `everyoneSubmitted` would hold every
+room in `waiting_inputs` forever, waiting on a bot with no fridge. That
+exclusion is `isSiMas` (`src/lib/si-mas.ts`), applied in `joinedMemberIds` and
+mirrored in the cook bubble and the group card. See [si-mas.md](si-mas.md).
+
+## Auto-moderated features (placeholder)
+
+`src/server/moderation.ts` is the seam for everything non-human in a group.
+Two voices, posted by the same bot account (`SYSTEM_USER_ID`) but deliberately
+*read* as different things — and the field names follow that split rather than
+the transport:
+
+- **System notifications** (`isSystem`, always with `type: "system"`) — the
+  group's own lifecycle record: created, invited, joined, left. Nobody said it;
+  it just happened. stream-chat-react renders `type: "system"` as a centred
+  event line with **no author**, which is exactly right for a fact about the
+  group. Leaving posts one via Stream's member-mutation message parameter.
+- **Si Mas** (`isAutomod`) — the app's cooking companion, the only one with a
+  face, and the persona the auto-moderator speaks through. **Ordinary
+  messages**, so they render as his bubble with name and avatar. He announces
+  (the owner endpoint, and `bun run announce "<text>"` across every group) and
+  he moderates — `isAutomod` fits both, because Si Mas *is* the automod. He
+  does not narrate people joining and leaving.
+
+Keeping the bot's id stable and changing only the display name means renaming
+the persona never orphans past messages.
+
+The cooking session speaks entirely as **Si Mas** — he suggests the dish,
+announces the shopping list, and calls the meal done. Deliberately not the
+system voice: the split above is *membership lifecycle* (created, invited,
+joined, left) versus *the cooking companion*, and cooking is his whole job. A
+member's answer to "what's in your fridge?" is neither — it's posted as **their
+own message** (`cookPantry`), because that conversation is the product.
+
+- **The moderation pipeline** — the webhook route verifies and feeds every
+  new group message through `autoModerateMessage()` and applies the returned
+  decision (`allow` / `flag` / `remove`, where `remove` deletes the message
+  and has Si Mas own the call out loud). The bot's own messages are skipped.
+
+What is a placeholder: `autoModerateMessage()` itself — it currently returns
+`allow` for everything. Swap in real rules there (keyword blocklists,
+Stream's moderation API, an LLM pass, rate limits, …) without touching any
+other file.
+
+## UI
+
+**The app is mobile-only for now.** The root layout (`src/app/layout.tsx`) is
+the phone frame, and it is the *viewport* rather than decoration around one:
+screens size to the frame with `h-full` and never to `dvh`. On a real phone
+(`< sm`) the bezel drops away and the app is full-bleed; above that it is a
+9:17 panel, capped at the window height so a short desktop window can't push
+it off-screen. Overlays are `absolute`, not `fixed`, so a dialog dims the
+phone rather than the whole desktop.
+
+`/chat` (`src/components/chat/chat-app.tsx`) renders
+[stream-chat-react](https://github.com/GetStream/stream-chat-react) as a
+single column: a groups screen (`ChannelList` filtered to the user's groups,
+with pending invites pulled out into an Invites panel) and the open
+conversation, which slides over it as a full-screen layer — so the list keeps
+its scroll position and websocket subscriptions underneath. A back button
+returns to the list.
+
+Groups render as **cards**, and every element under the list is ours.
+`ChannelList` is kept only for what it is actually good at — the query,
+pagination, and websocket reconciliation — while three `ComponentProvider`
+slots replace its entire DOM:
+
+| Slot | Ours | Why |
+| --- | --- | --- |
+| `ChannelListUI` | `GroupCardList` | The container. Spacing is Tailwind, next to the markup, instead of a stylesheet rule reaching into an SDK class name. |
+| `ChannelListItemUI` | `GroupCard` | The card — and what removes **pin / archive / mute**, which ship in the default row's `ChannelListItemActionButtons` hover menu and earn no place against a 3-group cap (archiving a group you can't freely leave and rejoin is a trap). |
+| `ChannelListHeader` | `() => null` | The SDK's "Chats" bar; the screen header already names it. |
+
+Each card shows its members' **profile pictures** as an avatar stack (up to
+four faces, then a `+N` chip), reading `user.image` off the Stream members.
+Only settled memberships get a face — a pending invitee isn't in the group yet.
+Password accounts have no picture and fall back to initials.
+
+If you ever need a layout the SDK's container can't express, the next step down
+is fully headless: `client.createChannelManager()` (framework-agnostic, owns
+the same event reconciliation) plus the exported `useStateStore` hook. Note
+`createChannelManager` is marked `@internal`, and the conversation screen would
+still need the SDK's CSS regardless. The conversation carries a toolbar for invite / announce
+/ leave, and the invite sheet (`invite-dialog.tsx`) holds all three doors:
+username, link, and QR.
+
+### The room has no panel
+
+The cooking session has no chrome of its own. Its controls are **Si Mas's own
+messages**: a message tagged `rich` (see `CustomChannelData` in
+`src/types/stream.d.ts`) renders through `cook-bubble.tsx` instead of as text —
+the fridge picker and who-we're-waiting-on, the shopping checklist, the
+finish button, the reveal. The conversation is the interface, so the room reads
+as one thread rather than a chat with a dashboard bolted on top.
+
+Three things make that work:
+
+- **Bubbles hold no state.** Each knows *which* moment it is and reads the live
+  session off the channel for the rest, so ticking an item updates every
+  member's copy over the socket that's already open, and there's only ever one
+  answer to "what's left to buy".
+- **They retire.** `isBubbleLive` (`src/lib/cook.ts`) keeps a bubble
+  interactive only while its `run` (the session's `startedAt`) and its moment
+  both still match — so last Tuesday's checklist doesn't wake up when the group
+  starts again, and the fridge bubble stops soliciting fridges once the room
+  moves on. A spent bubble keeps its words and loses its buttons: the timeline
+  is the whole UI here, so it's also the history.
+- **The reveal is the exception** — it snapshots its dish into the message,
+  because `session.reveal` is cleared by the next reset and a group should be
+  able to scroll back next week and see what they made.
+
+Every bubble also carries plain `text` saying the same thing, because that's
+what every reader outside our own `MessageUI` sees: the group card's
+last-message preview, a push notification, an export.
+
+**Starting a cook is the one control that isn't a bubble** — `StartCookButton`
+(`start-cook-button.tsx`), in the conversation header. Not taste: an idle room
+has had nothing happen in it, so there's no bubble to hang it on, and posting
+one at group creation wouldn't help the groups that predate the feature. It
+renders nothing once a cook is running.
+
+Nothing in the browser writes channel data, and nothing could
+(see [Grants](#grants-what-the-browser-may-not-do)). `ingredient-picker.tsx`
+searches names *and* aliases, because the catalog's `name` is one spelling and
+people type the others — "avokad" and "apukat" both have to find Alpukat.
+
+`/invite/[token]` (`invite-landing.tsx`) is where a shared link or scanned QR
+lands. Sessions bounce to `/login` on 401 — with `?next=` so the visitor
+returns to the invite after signing in; a missing Stream config renders setup
+instructions instead of a broken screen.

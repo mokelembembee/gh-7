@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
+  --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -127,4 +127,69 @@
   html {
     @apply font-sans;
   }
+}
+
+/* Fitting react-device-frameset's fixed-pixel iPhone X into a mobile-first app.
+   Selectors are `body`-prefixed to outrank the library's own
+   `.marvel-device.iphone-x` (0,2,0) no matter which stylesheet lands first. */
+
+/* Below `sm` the app *is* the viewport, so the frame is stripped back to a bare
+   full-height screen. Done in CSS rather than by branching the tree, so the chat
+   client mounts once. */
+@media (width < 40rem) {
+  body .marvel-device.iphone-x {
+    display: block; /* it is `inline-block`, which would sit on the text baseline */
+    width: 100%;
+    height: 100dvh;
+    padding: 0;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+    transition: none;
+  }
+
+  /* Bezel, notch, buttons, and the `:before` backing plate (a pseudo-element, so
+     the child selector misses it). The bars are the load-bearing ones: they are
+     `display: block` in normal flow, so leaving them would stack 9px on top of
+     `.screen`'s `height: 100%` and give the page a stray 9px of scroll. */
+  body .marvel-device.iphone-x > *:not(.screen),
+  body .marvel-device.iphone-x::before {
+    display: none;
+  }
+
+  body .marvel-device.iphone-x .screen {
+    border-radius: 0;
+  }
+}
+
+/* `margin: auto` centres a flex item without the clipping that `items-center`
+   causes once the 864px frame outgrows a short window. */
+@media (width >= 40rem) {
+  body .marvel-device.iphone-x {
+    margin: auto;
+    flex: none;
+  }
+}
+
+/* stream-chat-react names an incoming message's sender in its bottom metadata
+   row, beside the timestamp — and only in groups of three or more.
+   MessageWithSender (src/components/chat/message-with-sender.tsx) names the
+   sender once above the run instead, so this copy is a duplicate.
+
+   Unlike the group list, this can't be Tailwind next to the markup: the span
+   is drawn inside the SDK's own MessageUI, and the only way to not render it
+   is to reimplement that component — bubble, attachments, reactions, actions
+   and all — to delete one line of it. Reaching in from here is the smaller
+   price. */
+.str-chat__message-metadata__name {
+  display: none;
+}
+
+/* Threads are off at the channel type (`replies: false`, src/server/stream.ts),
+   which is enough to take the Reply action and the thread panel with them — the
+   SDK reads that config back and hides both. It does not gate this link, which
+   it draws from `message.reply_count` alone. So a message that collected
+   replies before the switch would still show "N replies" and open nothing. */
+.str-chat__message-replies-count-button-wrapper {
+  display: none;
 }

@@ -1,0 +1,6583 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-07-16T13:04:39.746Z",
+  "sources": [
+    {
+      "dataset": "USDA FoodData Central — SR Legacy",
+      "release": "2018-04",
+      "url": "https://fdc.nal.usda.gov/download-datasets.html",
+      "license": "Public domain (U.S. federal government work)",
+      "provides": "nutrition"
+    },
+    {
+      "dataset": "USDA FSIS FoodKeeper",
+      "release": "data version 128",
+      "url": "https://catalog.data.gov/dataset/fsis-foodkeeper-data",
+      "license": "Public domain (U.S. federal government work)",
+      "provides": "storage"
+    }
+  ],
+  "notes": {
+    "id": "SCREAMING_SNAKE_CASE, derived from `name`. Stable primary key.",
+    "names": "`name`/`aliases`/`*_label` are Indonesian. Free-text `tips_en` is left in the source English rather than machine-translated.",
+    "coverage": "Curated for Indonesian home cooking. `nutrition: null` or `storage: null` means the source has no equivalent — see `note`."
+  },
+  "count": 84,
+  "ingredients": [
+    {
+      "id": "ALPUKAT",
+      "name": "Alpukat",
+      "aliases": [
+        "alpukat",
+        "avokad",
+        "apukat"
+      ],
+      "category": "BUAH",
+      "category_label": "Buah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 2,
+          "fat_g": 14.66,
+          "carbohydrate_g": 8.53,
+          "energy_kcal": 160,
+          "fiber_g": 6.7,
+          "calcium_mg": 12,
+          "iron_mg": 0.55,
+          "potassium_mg": 485,
+          "sodium_mg": 7,
+          "vitamin_a_rae_ug": 7,
+          "vitamin_c_mg": 10,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 2.13,
+          "sugar_g": 0.66
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 171705,
+          "description_en": "Avocados, raw, all commercial varieties"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry": {
+            "min": null,
+            "max": null,
+            "metric": "When Ripe",
+            "label": "Suhu ruang",
+            "text": "Sampai matang",
+            "min_days": null,
+            "max_days": null,
+            "tips_en": "Ripe is when this item is tender, fully developed and ready to eat."
+          },
+          "refrigerate": {
+            "min": 3,
+            "max": 4,
+            "metric": "Days",
+            "label": "Kulkas",
+            "text": "3-4 hari",
+            "min_days": 3,
+            "max_days": 4,
+            "tips_en": "Timeline for refrigerator applies to ripe fruit."
+          },
+          "freeze": {
+            "min": null,
+            "max": null,
+            "metric": "Not Recommended",
+            "label": "Freezer",
+            "text": "Tidak disarankan",
+            "min_days": null,
+            "max_days": null
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 250,
+          "name_en": "Avocados",
+          "category_en": "Produce/Fresh Fruits"
+        }
+      }
+    },
+    {
+      "id": "APEL",
+      "name": "Apel",
+      "aliases": [
+        "apel"
+      ],
+      "category": "BUAH",
+      "category_label": "Buah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.26,
+          "fat_g": 0.17,
+          "carbohydrate_g": 13.81,
+          "energy_kcal": 52,
+          "fiber_g": 2.4,
+          "calcium_mg": 6,
+          "iron_mg": 0.12,
+          "potassium_mg": 107,
+          "sodium_mg": 1,
+          "vitamin_a_rae_ug": 3,
+          "vitamin_c_mg": 4.6,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.03,
+          "sugar_g": 10.39
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 171688,
+          "description_en": "Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 3,
+            "max": 3,
+            "metric": "Weeks",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "3 minggu",
+            "min_days": 21,
+            "max_days": 21
+          },
+          "refrigerate_from_purchase": {
+            "min": 4,
+            "max": 6,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "4-6 minggu",
+            "min_days": 28,
+            "max_days": 42
+          },
+          "freeze": {
+            "min": 8,
+            "max": 8,
+            "metric": "Months",
+            "label": "Freezer",
+            "text": "8 bulan",
+            "min_days": 240,
+            "max_days": 240,
+            "tips_en": "Freezing guidance applies to cooked product."
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 248,
+          "name_en": "Apples",
+          "category_en": "Produce/Fresh Fruits"
+        }
+      }
+    },
+    {
+      "id": "ASAM_JAWA",
+      "name": "Asam jawa",
+      "aliases": [
+        "asam jawa",
+        "asem jawa",
+        "asam kandis"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "note": "Gizi memakai asam segar; penyimpanan memakai pasta asam kemasan.",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 2.8,
+          "fat_g": 0.6,
+          "carbohydrate_g": 62.5,
+          "energy_kcal": 239,
+          "fiber_g": 5.1,
+          "calcium_mg": 74,
+          "iron_mg": 2.8,
+          "potassium_mg": 628,
+          "sodium_mg": 28,
+          "vitamin_a_rae_ug": 2,
+          "vitamin_c_mg": 3.5,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.27,
+          "sugar_g": 38.8
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 167763,
+          "description_en": "Tamarinds, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_after_opening": {
+            "min": 6,
+            "max": 6,
+            "metric": "Months",
+            "label": "Suhu ruang setelah dibuka",
+            "text": "6 bulan",
+            "min_days": 180,
+            "max_days": 180
+          },
+          "pantry_from_purchase": {
+            "min": 6,
+            "max": 12,
+            "metric": "Months",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "6-12 bulan",
+            "min_days": 180,
+            "max_days": 360
+          },
+          "refrigerate_after_opening": {
+            "min": 2,
+            "max": 3,
+            "metric": "Months",
+            "label": "Kulkas setelah dibuka",
+            "text": "2-3 bulan",
+            "min_days": 60,
+            "max_days": 90
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 231,
+          "name_en": "Tamarind paste",
+          "category_en": "Baked Goods/Baking and Cooking"
+        }
+      }
+    },
+    {
+      "id": "AYAM_UTUH",
+      "name": "Ayam utuh",
+      "aliases": [
+        "ayam",
+        "ayam utuh",
+        "ayam kampung",
+        "daging ayam"
+      ],
+      "category": "PROTEIN_HEWANI",
+      "category_label": "Protein hewani",
+      "diet": "daging",
+      "note": "Gizi memakai dada ayam tanpa kulit sebagai perkiraan.",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 22.5,
+          "fat_g": 2.62,
+          "carbohydrate_g": 0,
+          "energy_kcal": 120,
+          "fiber_g": 0,
+          "calcium_mg": 5,
+          "iron_mg": 0.37,
+          "potassium_mg": 334,
+          "sodium_mg": 45,
+          "vitamin_a_rae_ug": 9,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 73,
+          "saturated_fat_g": 0.56,
+          "sugar_g": 0
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 171077,
+          "description_en": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-2 hari",
+            "min_days": 1,
+            "max_days": 2
+          },
+          "freeze_from_purchase": {
+            "min": 12,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "12 bulan",
+            "min_days": 360,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 113,
+          "name_en": "Chicken (whole)",
+          "category_en": "Poultry/Fresh"
+        }
+      }
+    },
+    {
+      "id": "BAWANG_BOMBAY",
+      "name": "Bawang bombay",
+      "aliases": [
+        "bawang bombay",
+        "bombay"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.1,
+          "fat_g": 0.1,
+          "carbohydrate_g": 9.34,
+          "energy_kcal": 40,
+          "fiber_g": 1.7,
+          "calcium_mg": 23,
+          "iron_mg": 0.21,
+          "potassium_mg": 146,
+          "sodium_mg": 4,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 7.4,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.04,
+          "sugar_g": 4.24
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170000,
+          "description_en": "Onions, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Months",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "1 bulan",
+            "min_days": 30,
+            "max_days": 30
+          },
+          "refrigerate_from_purchase": {
+            "min": 2,
+            "max": 2,
+            "metric": "Months",
+            "label": "Kulkas sejak dibeli",
+            "text": "2 bulan",
+            "min_days": 60,
+            "max_days": 60
+          },
+          "freeze_from_purchase": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 294,
+          "name_en": "Onions (yellow, white, red, etc.)",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "BAWANG_MERAH",
+      "name": "Bawang merah",
+      "aliases": [
+        "bawang merah",
+        "brambang"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.1,
+          "fat_g": 0.1,
+          "carbohydrate_g": 9.34,
+          "energy_kcal": 40,
+          "fiber_g": 1.7,
+          "calcium_mg": 23,
+          "iron_mg": 0.21,
+          "potassium_mg": 146,
+          "sodium_mg": 4,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 7.4,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.04,
+          "sugar_g": 4.24
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170000,
+          "description_en": "Onions, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Months",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "1 bulan",
+            "min_days": 30,
+            "max_days": 30
+          },
+          "refrigerate_from_purchase": {
+            "min": 2,
+            "max": 2,
+            "metric": "Months",
+            "label": "Kulkas sejak dibeli",
+            "text": "2 bulan",
+            "min_days": 60,
+            "max_days": 60
+          },
+          "freeze_from_purchase": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 294,
+          "name_en": "Onions (yellow, white, red, etc.)",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "BAWANG_PUTIH",
+      "name": "Bawang putih",
+      "aliases": [
+        "bawang putih"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 6.36,
+          "fat_g": 0.5,
+          "carbohydrate_g": 33.06,
+          "energy_kcal": 149,
+          "fiber_g": 2.1,
+          "calcium_mg": 181,
+          "iron_mg": 1.7,
+          "potassium_mg": 401,
+          "sodium_mg": 17,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 31.2,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.09,
+          "sugar_g": 1
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169230,
+          "description_en": "Garlic, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Months",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "1 bulan",
+            "min_days": 30,
+            "max_days": 30
+          },
+          "refrigerate_from_purchase": {
+            "min": 3,
+            "max": 14,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "3-14 hari",
+            "min_days": 3,
+            "max_days": 14
+          },
+          "freeze_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "1 bulan",
+            "min_days": 30,
+            "max_days": 30
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 285,
+          "name_en": "Garlic",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "BAYAM",
+      "name": "Bayam",
+      "aliases": [
+        "bayam",
+        "bayam hijau"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 2.86,
+          "fat_g": 0.39,
+          "carbohydrate_g": 3.63,
+          "energy_kcal": 23,
+          "fiber_g": 2.2,
+          "calcium_mg": 99,
+          "iron_mg": 2.71,
+          "potassium_mg": 558,
+          "sodium_mg": 79,
+          "vitamin_a_rae_ug": 469,
+          "vitamin_c_mg": 28.1,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.06,
+          "sugar_g": 0.42
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 168462,
+          "description_en": "Spinach, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 3,
+            "max": 7,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "3-7 hari",
+            "min_days": 3,
+            "max_days": 7
+          },
+          "freeze": {
+            "min": null,
+            "max": null,
+            "metric": "Not Recommended",
+            "label": "Freezer",
+            "text": "Tidak disarankan",
+            "min_days": null,
+            "max_days": null
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 291,
+          "name_en": "Lettuce (leaf, spinach)",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "BERAS",
+      "name": "Beras",
+      "aliases": [
+        "beras",
+        "nasi",
+        "nasi putih"
+      ],
+      "category": "BAHAN_POKOK",
+      "category_label": "Bahan pokok",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 7.13,
+          "fat_g": 0.66,
+          "carbohydrate_g": 79.95,
+          "energy_kcal": 365,
+          "fiber_g": 1.3,
+          "calcium_mg": 28,
+          "iron_mg": 0.8,
+          "potassium_mg": 115,
+          "sodium_mg": 5,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.18,
+          "sugar_g": 0.12
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169756,
+          "description_en": "Rice, white, long-grain, regular, raw, unenriched"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_after_opening": {
+            "min": 1,
+            "max": 1,
+            "metric": "Years",
+            "label": "Suhu ruang setelah dibuka",
+            "text": "1 tahun",
+            "min_days": 365,
+            "max_days": 365
+          },
+          "pantry_from_purchase": {
+            "min": 2,
+            "max": 2,
+            "metric": "Years",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "2 tahun",
+            "min_days": 730,
+            "max_days": 730
+          },
+          "refrigerate_after_opening": {
+            "min": 6,
+            "max": 6,
+            "metric": "Months",
+            "label": "Kulkas setelah dibuka",
+            "text": "6 bulan",
+            "min_days": 180,
+            "max_days": 180
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 338,
+          "name_en": "Rice (white or wild)",
+          "category_en": "Grains, Beans & Pasta"
+        }
+      }
+    },
+    {
+      "id": "BIHUN",
+      "name": "Bihun",
+      "aliases": [
+        "bihun",
+        "soun",
+        "misoa"
+      ],
+      "category": "BAHAN_POKOK",
+      "category_label": "Bahan pokok",
+      "diet": "nabati",
+      "note": "SR Legacy hanya memuat bihun sebagai bumbu instan campuran, bukan bihun kering polos.",
+      "nutrition": null,
+      "storage": {
+        "slots": {
+          "pantry_after_opening": {
+            "min": 1,
+            "max": 1,
+            "metric": "Years",
+            "label": "Suhu ruang setelah dibuka",
+            "text": "1 tahun",
+            "min_days": 365,
+            "max_days": 365
+          },
+          "pantry_from_purchase": {
+            "min": 2,
+            "max": 2,
+            "metric": "Years",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "2 tahun",
+            "min_days": 730,
+            "max_days": 730
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 335,
+          "name_en": "Pasta (dry, without eggs)",
+          "category_en": "Grains, Beans & Pasta"
+        }
+      }
+    },
+    {
+      "id": "BROKOLI",
+      "name": "Brokoli",
+      "aliases": [
+        "brokoli"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 2.82,
+          "fat_g": 0.37,
+          "carbohydrate_g": 6.64,
+          "energy_kcal": 34,
+          "fiber_g": 2.6,
+          "calcium_mg": 47,
+          "iron_mg": 0.73,
+          "potassium_mg": 316,
+          "sodium_mg": 33,
+          "vitamin_a_rae_ug": 31,
+          "vitamin_c_mg": 89.2,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.11,
+          "sugar_g": 1.7
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170379,
+          "description_en": "Broccoli, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 3,
+            "max": 5,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "3-5 hari",
+            "min_days": 3,
+            "max_days": 5
+          },
+          "freeze_from_purchase": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 276,
+          "name_en": "Broccoli and broccoli raab (rapini)",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "BUNCIS",
+      "name": "Buncis",
+      "aliases": [
+        "buncis",
+        "kacang buncis"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.83,
+          "fat_g": 0.22,
+          "carbohydrate_g": 6.97,
+          "energy_kcal": 31,
+          "fiber_g": 2.7,
+          "calcium_mg": 37,
+          "iron_mg": 1.03,
+          "potassium_mg": 211,
+          "sodium_mg": 6,
+          "vitamin_a_rae_ug": 35,
+          "vitamin_c_mg": 12.2,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.05,
+          "sugar_g": 3.26
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169961,
+          "description_en": "Beans, snap, green, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 3,
+            "max": 5,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "3-5 hari",
+            "min_days": 3,
+            "max_days": 5
+          },
+          "freeze_from_purchase": {
+            "min": 8,
+            "max": 8,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "8 bulan",
+            "min_days": 240,
+            "max_days": 240
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 273,
+          "name_en": "Beans and peas (green, fava, lima, soybean, wax, snow, sugar snap)",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "CABAI_KERITING",
+      "name": "Cabai keriting",
+      "aliases": [
+        "cabe keriting",
+        "cabai merah keriting",
+        "cabe merah keriting",
+        "lombok keriting"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.87,
+          "fat_g": 0.44,
+          "carbohydrate_g": 8.81,
+          "energy_kcal": 40,
+          "fiber_g": 1.5,
+          "calcium_mg": 14,
+          "iron_mg": 1.03,
+          "potassium_mg": 322,
+          "sodium_mg": 9,
+          "vitamin_a_rae_ug": 48,
+          "vitamin_c_mg": 143.7,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.04,
+          "sugar_g": 5.3
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170106,
+          "description_en": "Peppers, hot chili, red, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "1 minggu",
+            "min_days": 7,
+            "max_days": 7,
+            "tips_en": "Fresh whole peppers will last longer if kept dry."
+          },
+          "freeze": {
+            "min": 9,
+            "max": 9,
+            "metric": "Months",
+            "label": "Freezer",
+            "text": "9 bulan",
+            "min_days": 270,
+            "max_days": 270,
+            "tips_en": "Peppers lose their crispness when frozen and thawed."
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 548,
+          "name_en": "Hot peppers",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "CABAI_MERAH_BESAR",
+      "name": "Cabai merah besar",
+      "aliases": [
+        "cabe merah besar",
+        "cabai merah",
+        "cabe merah"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.87,
+          "fat_g": 0.44,
+          "carbohydrate_g": 8.81,
+          "energy_kcal": 40,
+          "fiber_g": 1.5,
+          "calcium_mg": 14,
+          "iron_mg": 1.03,
+          "potassium_mg": 322,
+          "sodium_mg": 9,
+          "vitamin_a_rae_ug": 48,
+          "vitamin_c_mg": 143.7,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.04,
+          "sugar_g": 5.3
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170106,
+          "description_en": "Peppers, hot chili, red, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "1 minggu",
+            "min_days": 7,
+            "max_days": 7,
+            "tips_en": "Fresh whole peppers will last longer if kept dry."
+          },
+          "freeze": {
+            "min": 9,
+            "max": 9,
+            "metric": "Months",
+            "label": "Freezer",
+            "text": "9 bulan",
+            "min_days": 270,
+            "max_days": 270,
+            "tips_en": "Peppers lose their crispness when frozen and thawed."
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 548,
+          "name_en": "Hot peppers",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "CABAI_RAWIT",
+      "name": "Cabai rawit",
+      "aliases": [
+        "cabe rawit",
+        "rawit",
+        "cabai rawit merah",
+        "cabe setan"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 2,
+          "fat_g": 0.2,
+          "carbohydrate_g": 9.46,
+          "energy_kcal": 40,
+          "fiber_g": 1.5,
+          "calcium_mg": 18,
+          "iron_mg": 1.2,
+          "potassium_mg": 340,
+          "sodium_mg": 7,
+          "vitamin_a_rae_ug": 59,
+          "vitamin_c_mg": 242.5,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.02,
+          "sugar_g": 5.1
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170497,
+          "description_en": "Peppers, hot chili, green, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "1 minggu",
+            "min_days": 7,
+            "max_days": 7,
+            "tips_en": "Fresh whole peppers will last longer if kept dry."
+          },
+          "freeze": {
+            "min": 9,
+            "max": 9,
+            "metric": "Months",
+            "label": "Freezer",
+            "text": "9 bulan",
+            "min_days": 270,
+            "max_days": 270,
+            "tips_en": "Peppers lose their crispness when frozen and thawed."
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 548,
+          "name_en": "Hot peppers",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "DADA_AYAM",
+      "name": "Dada ayam",
+      "aliases": [
+        "dada ayam",
+        "fillet ayam",
+        "ayam fillet"
+      ],
+      "category": "PROTEIN_HEWANI",
+      "category_label": "Protein hewani",
+      "diet": "daging",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 22.5,
+          "fat_g": 2.62,
+          "carbohydrate_g": 0,
+          "energy_kcal": 120,
+          "fiber_g": 0,
+          "calcium_mg": 5,
+          "iron_mg": 0.37,
+          "potassium_mg": 334,
+          "sodium_mg": 45,
+          "vitamin_a_rae_ug": 9,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 73,
+          "saturated_fat_g": 0.56,
+          "sugar_g": 0
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 171077,
+          "description_en": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-2 hari",
+            "min_days": 1,
+            "max_days": 2
+          },
+          "freeze_from_purchase": {
+            "min": 9,
+            "max": 9,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "9 bulan",
+            "min_days": 270,
+            "max_days": 270
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 117,
+          "name_en": "Chicken parts (breast halves, boneless)",
+          "category_en": "Poultry/Fresh"
+        }
+      }
+    },
+    {
+      "id": "DAGING_SAPI",
+      "name": "Daging sapi",
+      "aliases": [
+        "daging sapi",
+        "sapi",
+        "has dalam",
+        "sirloin"
+      ],
+      "category": "PROTEIN_HEWANI",
+      "category_label": "Protein hewani",
+      "diet": "daging",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 23.49,
+          "fat_g": 3.34,
+          "carbohydrate_g": 0,
+          "energy_kcal": 124,
+          "fiber_g": 0,
+          "calcium_mg": 13,
+          "iron_mg": 2.33,
+          "potassium_mg": 312,
+          "sodium_mg": 54,
+          "vitamin_a_rae_ug": 3,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 62,
+          "saturated_fat_g": 1.29,
+          "sugar_g": 0
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 171743,
+          "description_en": "Beef, round, top round steak, boneless, separable lean and fat, trimmed to 0\" fat, all grades, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 3,
+            "max": 5,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "3-5 hari",
+            "min_days": 3,
+            "max_days": 5
+          },
+          "freeze_from_purchase": {
+            "min": 4,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "4-12 bulan",
+            "min_days": 120,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 40,
+          "name_en": "Beef (steaks)",
+          "category_en": "Meat/Fresh"
+        }
+      }
+    },
+    {
+      "id": "DAGING_SAPI_GILING",
+      "name": "Daging sapi giling",
+      "aliases": [
+        "daging sapi giling",
+        "sapi giling",
+        "daging giling"
+      ],
+      "category": "PROTEIN_HEWANI",
+      "category_label": "Protein hewani",
+      "diet": "daging",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 18.59,
+          "fat_g": 15,
+          "carbohydrate_g": 0,
+          "energy_kcal": 215,
+          "fiber_g": 0,
+          "calcium_mg": 15,
+          "iron_mg": 2.09,
+          "potassium_mg": 295,
+          "sodium_mg": 66,
+          "vitamin_a_rae_ug": 4,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 68,
+          "saturated_fat_g": 5.72,
+          "sugar_g": 0
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 171796,
+          "description_en": "Beef, ground, 85% lean meat / 15% fat, raw (Includes foods for USDA's Food Distribution Program)"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-2 hari",
+            "min_days": 1,
+            "max_days": 2
+          },
+          "freeze_from_purchase": {
+            "min": 3,
+            "max": 4,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "3-4 bulan",
+            "min_days": 90,
+            "max_days": 120
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 43,
+          "name_en": "Beef (ground)",
+          "category_en": "Meat/Fresh"
+        }
+      }
+    },
+    {
+      "id": "DAUN_BAWANG",
+      "name": "Daun bawang",
+      "aliases": [
+        "daun bawang",
+        "loncang",
+        "bawang daun",
+        "daun prei"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.83,
+          "fat_g": 0.19,
+          "carbohydrate_g": 7.34,
+          "energy_kcal": 32,
+          "fiber_g": 2.6,
+          "calcium_mg": 72,
+          "iron_mg": 1.48,
+          "potassium_mg": 276,
+          "sodium_mg": 16,
+          "vitamin_a_rae_ug": 50,
+          "vitamin_c_mg": 18.8,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.03,
+          "sugar_g": 2.33
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170005,
+          "description_en": "Onions, spring or scallions (includes tops and bulb), raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Months",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "1 bulan",
+            "min_days": 30,
+            "max_days": 30
+          },
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "1 minggu",
+            "min_days": 7,
+            "max_days": 7
+          },
+          "freeze_from_purchase": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 295,
+          "name_en": "Onions (spring or green)",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "DAUN_JERUK",
+      "name": "Daun jeruk",
+      "aliases": [
+        "daun jeruk",
+        "daun jeruk purut"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "note": "SR Legacy tidak memuat daun jeruk purut.",
+      "nutrition": null,
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 7,
+            "max": 10,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "7-10 hari",
+            "min_days": 7,
+            "max_days": 10
+          },
+          "freeze_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "1-2 bulan",
+            "min_days": 30,
+            "max_days": 60
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 288,
+          "name_en": "Herbs",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "DAUN_KETUMBAR",
+      "name": "Daun ketumbar",
+      "aliases": [
+        "daun ketumbar",
+        "ketumbar daun",
+        "cilantro"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 2.13,
+          "fat_g": 0.52,
+          "carbohydrate_g": 3.67,
+          "energy_kcal": 23,
+          "fiber_g": 2.8,
+          "calcium_mg": 67,
+          "iron_mg": 1.77,
+          "potassium_mg": 521,
+          "sodium_mg": 46,
+          "vitamin_a_rae_ug": 337,
+          "vitamin_c_mg": 27,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.01,
+          "sugar_g": 0.87
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169997,
+          "description_en": "Coriander (cilantro) leaves, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry": {
+            "min": 1,
+            "max": 2,
+            "metric": "Weeks",
+            "label": "Suhu ruang",
+            "text": "1-2 minggu",
+            "min_days": 7,
+            "max_days": 14
+          },
+          "refrigerate": {
+            "min": 2,
+            "max": 3,
+            "metric": "Weeks",
+            "label": "Kulkas",
+            "text": "2-3 minggu",
+            "min_days": 14,
+            "max_days": 21
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 506,
+          "name_en": "Cilantro",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "DAUN_SALAM",
+      "name": "Daun salam",
+      "aliases": [
+        "daun salam"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "note": "SR Legacy tidak memuat daun salam (Syzygium polyanthum).",
+      "nutrition": null,
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 7,
+            "max": 10,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "7-10 hari",
+            "min_days": 7,
+            "max_days": 10
+          },
+          "freeze_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "1-2 bulan",
+            "min_days": 30,
+            "max_days": 60
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 288,
+          "name_en": "Herbs",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "GARAM",
+      "name": "Garam",
+      "aliases": [
+        "garam",
+        "garam dapur",
+        "garam halus"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0,
+          "fat_g": 0,
+          "carbohydrate_g": 0,
+          "energy_kcal": 0,
+          "fiber_g": 0,
+          "calcium_mg": 24,
+          "iron_mg": 0.33,
+          "potassium_mg": 8,
+          "sodium_mg": 38758,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0,
+          "sugar_g": 0
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 173468,
+          "description_en": "Salt, table"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry": {
+            "min": null,
+            "max": null,
+            "metric": "Indefinitely",
+            "label": "Suhu ruang",
+            "text": "Tidak terbatas",
+            "min_days": null,
+            "max_days": null
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 468,
+          "name_en": "Salt (table, plain, or iodized)",
+          "category_en": "Shelf Stable Foods"
+        }
+      }
+    },
+    {
+      "id": "GULA_MERAH",
+      "name": "Gula merah",
+      "aliases": [
+        "gula merah",
+        "gula jawa",
+        "gula aren",
+        "gula palem"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "note": "Gula aren/kelapa tidak ada di SR Legacy; penyimpanan didekati gula merah AS.",
+      "nutrition": null,
+      "storage": {
+        "slots": {
+          "pantry": {
+            "min": null,
+            "max": null,
+            "metric": "Indefinitely",
+            "label": "Suhu ruang",
+            "text": "Tidak terbatas",
+            "min_days": null,
+            "max_days": null,
+            "tips_en": "Sugar never spoils, but for best quality use within 2 years of opening."
+          },
+          "pantry_after_opening": {
+            "min": 18,
+            "max": 24,
+            "metric": "Months",
+            "label": "Suhu ruang setelah dibuka",
+            "text": "18-24 bulan",
+            "min_days": 540,
+            "max_days": 720
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 239,
+          "name_en": "Sugar (brown)",
+          "category_en": "Baked Goods/Baking and Cooking"
+        }
+      }
+    },
+    {
+      "id": "GULA_PASIR",
+      "name": "Gula pasir",
+      "aliases": [
+        "gula",
+        "gula pasir",
+        "gula putih"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0,
+          "fat_g": 0,
+          "carbohydrate_g": 99.98,
+          "energy_kcal": 387,
+          "fiber_g": 0,
+          "calcium_mg": 1,
+          "iron_mg": 0.05,
+          "potassium_mg": 2,
+          "sodium_mg": 1,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0,
+          "sugar_g": 99.8
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169655,
+          "description_en": "Sugars, granulated"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry": {
+            "min": null,
+            "max": null,
+            "metric": "Indefinitely",
+            "label": "Suhu ruang",
+            "text": "Tidak terbatas",
+            "min_days": null,
+            "max_days": null,
+            "tips_en": "Sugar never spoils, but for best quality use within 2 years of opening."
+          },
+          "pantry_after_opening": {
+            "min": 18,
+            "max": 24,
+            "metric": "Months",
+            "label": "Suhu ruang setelah dibuka",
+            "text": "18-24 bulan",
+            "min_days": 540,
+            "max_days": 720
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 240,
+          "name_en": "Sugar (granulated)",
+          "category_en": "Baked Goods/Baking and Cooking"
+        }
+      }
+    },
+    {
+      "id": "IKAN_KEMBUNG",
+      "name": "Ikan kembung",
+      "aliases": [
+        "kembung",
+        "ikan kembung"
+      ],
+      "category": "PROTEIN_HEWANI",
+      "category_label": "Protein hewani",
+      "diet": "ikan",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 20.07,
+          "fat_g": 7.89,
+          "carbohydrate_g": 0,
+          "energy_kcal": 158,
+          "fiber_g": 0,
+          "calcium_mg": 23,
+          "iron_mg": 1.16,
+          "potassium_mg": 406,
+          "sodium_mg": 86,
+          "vitamin_a_rae_ug": 19,
+          "vitamin_c_mg": 2,
+          "cholesterol_mg": 47,
+          "saturated_fat_g": 2.25,
+          "sugar_g": 0
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 173672,
+          "description_en": "Fish, mackerel, Pacific and jack, mixed species, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-2 hari",
+            "min_days": 1,
+            "max_days": 2
+          },
+          "freeze_from_purchase": {
+            "min": 2,
+            "max": 3,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "2-3 bulan",
+            "min_days": 60,
+            "max_days": 90
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 146,
+          "name_en": "Fatty fish (bluefish, catfish, mackerel, mullet, salmon, tuna, etc.)",
+          "category_en": "Seafood/Fresh"
+        }
+      }
+    },
+    {
+      "id": "IKAN_TONGKOL",
+      "name": "Ikan tongkol",
+      "aliases": [
+        "tongkol",
+        "ikan tongkol",
+        "cakalang",
+        "ikan cakalang"
+      ],
+      "category": "PROTEIN_HEWANI",
+      "category_label": "Protein hewani",
+      "diet": "ikan",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 22,
+          "fat_g": 1.01,
+          "carbohydrate_g": 0,
+          "energy_kcal": 103,
+          "fiber_g": 0,
+          "calcium_mg": 29,
+          "iron_mg": 1.25,
+          "potassium_mg": 407,
+          "sodium_mg": 37,
+          "vitamin_a_rae_ug": 16,
+          "vitamin_c_mg": 1,
+          "cholesterol_mg": 47,
+          "saturated_fat_g": 0.33
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 175156,
+          "description_en": "Fish, tuna, fresh, skipjack, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-2 hari",
+            "min_days": 1,
+            "max_days": 2
+          },
+          "freeze_from_purchase": {
+            "min": 2,
+            "max": 3,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "2-3 bulan",
+            "min_days": 60,
+            "max_days": 90
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 146,
+          "name_en": "Fatty fish (bluefish, catfish, mackerel, mullet, salmon, tuna, etc.)",
+          "category_en": "Seafood/Fresh"
+        }
+      }
+    },
+    {
+      "id": "JAGUNG_MANIS",
+      "name": "Jagung manis",
+      "aliases": [
+        "jagung",
+        "jagung manis",
+        "jagung pipil"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 3.27,
+          "fat_g": 1.35,
+          "carbohydrate_g": 18.7,
+          "energy_kcal": 86,
+          "fiber_g": 2,
+          "calcium_mg": 2,
+          "iron_mg": 0.52,
+          "potassium_mg": 270,
+          "sodium_mg": 15,
+          "vitamin_a_rae_ug": 9,
+          "vitamin_c_mg": 6.8,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.33,
+          "sugar_g": 6.26
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169998,
+          "description_en": "Corn, sweet, yellow, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-2 hari",
+            "min_days": 1,
+            "max_days": 2
+          },
+          "freeze_from_purchase": {
+            "min": 8,
+            "max": 8,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "8 bulan",
+            "min_days": 240,
+            "max_days": 240
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 282,
+          "name_en": "Corn on the cob",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "JAHE",
+      "name": "Jahe",
+      "aliases": [
+        "jahe"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.82,
+          "fat_g": 0.75,
+          "carbohydrate_g": 17.77,
+          "energy_kcal": 80,
+          "fiber_g": 2,
+          "calcium_mg": 16,
+          "iron_mg": 0.6,
+          "potassium_mg": 415,
+          "sodium_mg": 13,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 5,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.2,
+          "sugar_g": 1.7
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169231,
+          "description_en": "Ginger root, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 2,
+            "max": 5,
+            "metric": "Days",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "2-5 hari",
+            "min_days": 2,
+            "max_days": 5
+          },
+          "refrigerate_from_purchase": {
+            "min": 2,
+            "max": 3,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "2-3 minggu",
+            "min_days": 14,
+            "max_days": 21
+          },
+          "freeze_from_purchase": {
+            "min": 6,
+            "max": 6,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "6 bulan",
+            "min_days": 180,
+            "max_days": 180
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 286,
+          "name_en": "Ginger root",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "JAHE_BUBUK",
+      "name": "Jahe bubuk",
+      "aliases": [
+        "jahe bubuk"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 8.98,
+          "fat_g": 4.24,
+          "carbohydrate_g": 71.62,
+          "energy_kcal": 335,
+          "fiber_g": 14.1,
+          "calcium_mg": 114,
+          "iron_mg": 19.8,
+          "potassium_mg": 1320,
+          "sodium_mg": 27,
+          "vitamin_a_rae_ug": 2,
+          "vitamin_c_mg": 0.7,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 2.6,
+          "sugar_g": 3.39
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170926,
+          "description_en": "Spices, ginger, ground"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_after_opening": {
+            "min": 2,
+            "max": 3,
+            "metric": "Years",
+            "label": "Suhu ruang setelah dibuka",
+            "text": "2-3 tahun",
+            "min_days": 730,
+            "max_days": 1095
+          },
+          "pantry_from_purchase": {
+            "min": 2,
+            "max": 3,
+            "metric": "Years",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "2-3 tahun",
+            "min_days": 730,
+            "max_days": 1095
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 238,
+          "name_en": "Spice/spices (ground)",
+          "category_en": "Baked Goods/Baking and Cooking"
+        }
+      }
+    },
+    {
+      "id": "JAMUR_TIRAM",
+      "name": "Jamur tiram",
+      "aliases": [
+        "jamur",
+        "jamur tiram",
+        "jamur kancing",
+        "jamur champignon"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 3.09,
+          "fat_g": 0.34,
+          "carbohydrate_g": 3.26,
+          "energy_kcal": 22,
+          "fiber_g": 1,
+          "calcium_mg": 3,
+          "iron_mg": 0.5,
+          "potassium_mg": 318,
+          "sodium_mg": 5,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 2.1,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.05,
+          "sugar_g": 1.98
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169251,
+          "description_en": "Mushrooms, white, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 3,
+            "max": 7,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "3-7 hari",
+            "min_days": 3,
+            "max_days": 7
+          },
+          "freeze_from_purchase": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 292,
+          "name_en": "Mushrooms",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "JERUK_NIPIS",
+      "name": "Jeruk nipis",
+      "aliases": [
+        "jeruk nipis",
+        "jeruk limau",
+        "air jeruk nipis"
+      ],
+      "category": "BUAH",
+      "category_label": "Buah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.42,
+          "fat_g": 0.07,
+          "carbohydrate_g": 8.42,
+          "energy_kcal": 25,
+          "fiber_g": 0.4,
+          "calcium_mg": 14,
+          "iron_mg": 0.09,
+          "potassium_mg": 117,
+          "sodium_mg": 2,
+          "vitamin_a_rae_ug": 2,
+          "vitamin_c_mg": 30,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.01,
+          "sugar_g": 1.69
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 168156,
+          "description_en": "Lime juice, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 10,
+            "max": 10,
+            "metric": "Days",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "10 hari",
+            "min_days": 10,
+            "max_days": 10
+          },
+          "refrigerate_from_purchase": {
+            "min": 10,
+            "max": 21,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "10-21 hari",
+            "min_days": 10,
+            "max_days": 21
+          },
+          "freeze": {
+            "min": null,
+            "max": null,
+            "metric": "Not Recommended",
+            "label": "Freezer",
+            "text": "Tidak disarankan",
+            "min_days": null,
+            "max_days": null
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 256,
+          "name_en": "Citrus fruit (lemon, lime, orange, grapefruit, tangerines, clementines)",
+          "category_en": "Produce/Fresh Fruits"
+        }
+      }
+    },
+    {
+      "id": "KACANG_TANAH",
+      "name": "Kacang tanah",
+      "aliases": [
+        "kacang tanah",
+        "kacang"
+      ],
+      "category": "PROTEIN_NABATI",
+      "category_label": "Protein nabati",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 25.8,
+          "fat_g": 49.24,
+          "carbohydrate_g": 16.13,
+          "energy_kcal": 567,
+          "fiber_g": 8.5,
+          "calcium_mg": 92,
+          "iron_mg": 4.58,
+          "potassium_mg": 705,
+          "sodium_mg": 18,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 6.28,
+          "sugar_g": 4.72
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 172430,
+          "description_en": "Peanuts, all types, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 4,
+            "max": 4,
+            "metric": "Weeks",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "4 minggu",
+            "min_days": 28,
+            "max_days": 28
+          },
+          "refrigerate_from_purchase": {
+            "min": 12,
+            "max": 12,
+            "metric": "Months",
+            "label": "Kulkas sejak dibeli",
+            "text": "12 bulan",
+            "min_days": 360,
+            "max_days": 360
+          },
+          "freeze_from_purchase": {
+            "min": 24,
+            "max": 24,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "24 bulan",
+            "min_days": 720,
+            "max_days": 720
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 442,
+          "name_en": "Peanuts (no shell)",
+          "category_en": "Shelf Stable Foods"
+        }
+      }
+    },
+    {
+      "id": "KANGKUNG",
+      "name": "Kangkung",
+      "aliases": [
+        "kangkung",
+        "kangkung darat"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "note": "SR Legacy tidak memuat kangkung (Ipomoea aquatica); data gizi kosong.",
+      "nutrition": null,
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 4,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-4 hari",
+            "min_days": 1,
+            "max_days": 4
+          },
+          "freeze_from_purchase": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 287,
+          "name_en": "Greens",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "KECAP_ASIN",
+      "name": "Kecap asin",
+      "aliases": [
+        "kecap asin",
+        "soy sauce",
+        "shoyu"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 8.14,
+          "fat_g": 0.57,
+          "carbohydrate_g": 4.93,
+          "energy_kcal": 53,
+          "fiber_g": 0.8,
+          "calcium_mg": 33,
+          "iron_mg": 1.45,
+          "potassium_mg": 435,
+          "sodium_mg": 5493,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.07,
+          "sugar_g": 0.4
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 174277,
+          "description_en": "Soy sauce made from soy and wheat (shoyu)"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 3,
+            "max": 3,
+            "metric": "Years",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "3 tahun",
+            "min_days": 1095,
+            "max_days": 1095
+          },
+          "refrigerate_after_opening": {
+            "min": 1,
+            "max": 1,
+            "metric": "Months",
+            "label": "Kulkas setelah dibuka",
+            "text": "1 bulan",
+            "min_days": 30,
+            "max_days": 30
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 360,
+          "name_en": "Soy sauce or teriyaki sauce",
+          "category_en": "Condiments, Sauces & Canned Goods"
+        }
+      }
+    },
+    {
+      "id": "KECAP_MANIS",
+      "name": "Kecap manis",
+      "aliases": [
+        "kecap manis",
+        "kecap"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "note": "Kecap manis Indonesia jauh lebih manis daripada shoyu; gizi tidak dipetakan.",
+      "nutrition": null,
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 3,
+            "max": 3,
+            "metric": "Years",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "3 tahun",
+            "min_days": 1095,
+            "max_days": 1095
+          },
+          "refrigerate_after_opening": {
+            "min": 1,
+            "max": 1,
+            "metric": "Months",
+            "label": "Kulkas setelah dibuka",
+            "text": "1 bulan",
+            "min_days": 30,
+            "max_days": 30
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 360,
+          "name_en": "Soy sauce or teriyaki sauce",
+          "category_en": "Condiments, Sauces & Canned Goods"
+        }
+      }
+    },
+    {
+      "id": "KEJU_CHEDDAR",
+      "name": "Keju cheddar",
+      "aliases": [
+        "keju",
+        "keju cheddar",
+        "keju parut"
+      ],
+      "category": "PRODUK_SUSU",
+      "category_label": "Produk susu & telur",
+      "diet": "susu",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 22.87,
+          "fat_g": 33.31,
+          "carbohydrate_g": 3.37,
+          "energy_kcal": 403,
+          "fiber_g": 0,
+          "calcium_mg": 710,
+          "iron_mg": 0.14,
+          "potassium_mg": 76,
+          "sodium_mg": 653,
+          "vitamin_a_rae_ug": 337,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 99,
+          "saturated_fat_g": 18.87,
+          "sugar_g": 0.48
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 173414,
+          "description_en": "Cheese, cheddar (Includes foods for USDA's Food Distribution Program)"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_after_opening": {
+            "min": 3,
+            "max": 4,
+            "metric": "Weeks",
+            "label": "Kulkas setelah dibuka",
+            "text": "3-4 minggu",
+            "min_days": 21,
+            "max_days": 28
+          },
+          "refrigerate_from_purchase": {
+            "min": 6,
+            "max": 6,
+            "metric": "Months",
+            "label": "Kulkas sejak dibeli",
+            "text": "6 bulan",
+            "min_days": 180,
+            "max_days": 180
+          },
+          "freeze_from_purchase": {
+            "min": 6,
+            "max": 6,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "6 bulan",
+            "min_days": 180,
+            "max_days": 180
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 3,
+          "name_en": "Cheese (hard such as cheddar, swiss, block parmesan)",
+          "category_en": "Dairy Products & Eggs"
+        }
+      }
+    },
+    {
+      "id": "KEMANGI",
+      "name": "Kemangi",
+      "aliases": [
+        "kemangi",
+        "daun kemangi"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "note": "Kemangi (Ocimum × africanum) didekati dengan basil segar; aroma berbeda, gizi mirip.",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 3.15,
+          "fat_g": 0.64,
+          "carbohydrate_g": 2.65,
+          "energy_kcal": 23,
+          "fiber_g": 1.6,
+          "calcium_mg": 177,
+          "iron_mg": 3.17,
+          "potassium_mg": 295,
+          "sodium_mg": 4,
+          "vitamin_a_rae_ug": 264,
+          "vitamin_c_mg": 18,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.04,
+          "sugar_g": 0.3
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 172232,
+          "description_en": "Basil, fresh"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry": {
+            "min": 5,
+            "max": 5,
+            "metric": "Days",
+            "label": "Suhu ruang",
+            "text": "5 hari",
+            "min_days": 5,
+            "max_days": 5,
+            "tips_en": "Keep stems in water."
+          },
+          "refrigerate": {
+            "min": 10,
+            "max": 10,
+            "metric": "Days",
+            "label": "Kulkas",
+            "text": "10 hari",
+            "min_days": 10,
+            "max_days": 10,
+            "tips_en": "Will start to discolor."
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 509,
+          "name_en": "Basil (fresh)",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "KEMBANG_KOL",
+      "name": "Kembang kol",
+      "aliases": [
+        "kembang kol",
+        "bunga kol",
+        "blumkol",
+        "kubis bunga"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.92,
+          "fat_g": 0.28,
+          "carbohydrate_g": 4.97,
+          "energy_kcal": 25,
+          "fiber_g": 2,
+          "calcium_mg": 22,
+          "iron_mg": 0.42,
+          "potassium_mg": 299,
+          "sodium_mg": 30,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 48.2,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.13,
+          "sugar_g": 1.91
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169986,
+          "description_en": "Cauliflower, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 3,
+            "max": 5,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "3-5 hari",
+            "min_days": 3,
+            "max_days": 5
+          },
+          "freeze_from_purchase": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 280,
+          "name_en": "Cauliflower",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "KEMIRI",
+      "name": "Kemiri",
+      "aliases": [
+        "kemiri"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "note": "SR Legacy tidak memuat kemiri.",
+      "nutrition": null,
+      "storage": {
+        "slots": {
+          "pantry_after_opening": {
+            "min": 2,
+            "max": 9,
+            "metric": "Months",
+            "label": "Suhu ruang setelah dibuka",
+            "text": "2-9 bulan",
+            "min_days": 60,
+            "max_days": 270
+          },
+          "pantry_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Years",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "1 tahun",
+            "min_days": 365,
+            "max_days": 365
+          },
+          "refrigerate_after_opening": {
+            "min": 4,
+            "max": 6,
+            "metric": "Months",
+            "label": "Kulkas setelah dibuka",
+            "text": "4-6 bulan",
+            "min_days": 120,
+            "max_days": 180
+          },
+          "freeze": {
+            "min": 6,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer",
+            "text": "6-12 bulan",
+            "min_days": 180,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 386,
+          "name_en": "Nuts (jars or cans)",
+          "category_en": "Shelf Stable Foods"
+        }
+      }
+    },
+    {
+      "id": "KENTANG",
+      "name": "Kentang",
+      "aliases": [
+        "kentang"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 2.57,
+          "fat_g": 0.1,
+          "carbohydrate_g": 12.44,
+          "energy_kcal": 58,
+          "fiber_g": 2.5,
+          "calcium_mg": 30,
+          "iron_mg": 3.24,
+          "potassium_mg": 413,
+          "sodium_mg": 10,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 11.4,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.03
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170032,
+          "description_en": "Potatoes, raw, skin"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Months",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "1-2 bulan",
+            "min_days": 30,
+            "max_days": 60
+          },
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-2 minggu",
+            "min_days": 7,
+            "max_days": 14
+          },
+          "freeze": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360,
+            "tips_en": "Freezer timeline applies to cooked and mashed potatoes."
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 297,
+          "name_en": "Potatoes",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "KETUMBAR_BUBUK",
+      "name": "Ketumbar bubuk",
+      "aliases": [
+        "ketumbar",
+        "ketumbar bubuk",
+        "ketumbar butir"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 12.37,
+          "fat_g": 17.77,
+          "carbohydrate_g": 54.99,
+          "energy_kcal": 298,
+          "fiber_g": 41.9,
+          "calcium_mg": 709,
+          "iron_mg": 16.32,
+          "potassium_mg": 1267,
+          "sodium_mg": 35,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 21,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.99
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170922,
+          "description_en": "Spices, coriander seed"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_after_opening": {
+            "min": 2,
+            "max": 3,
+            "metric": "Years",
+            "label": "Suhu ruang setelah dibuka",
+            "text": "2-3 tahun",
+            "min_days": 730,
+            "max_days": 1095
+          },
+          "pantry_from_purchase": {
+            "min": 2,
+            "max": 3,
+            "metric": "Years",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "2-3 tahun",
+            "min_days": 730,
+            "max_days": 1095
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 238,
+          "name_en": "Spice/spices (ground)",
+          "category_en": "Baked Goods/Baking and Cooking"
+        }
+      }
+    },
+    {
+      "id": "KUBIS",
+      "name": "Kubis",
+      "aliases": [
+        "kol",
+        "kubis putih",
+        "kobis",
+        "kol putih"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.28,
+          "fat_g": 0.1,
+          "carbohydrate_g": 5.8,
+          "energy_kcal": 25,
+          "fiber_g": 2.5,
+          "calcium_mg": 40,
+          "iron_mg": 0.47,
+          "potassium_mg": 170,
+          "sodium_mg": 18,
+          "vitamin_a_rae_ug": 5,
+          "vitamin_c_mg": 36.6,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.03,
+          "sugar_g": 3.2
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169975,
+          "description_en": "Cabbage, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-2 minggu",
+            "min_days": 7,
+            "max_days": 14
+          },
+          "freeze_from_purchase": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 278,
+          "name_en": "Cabbage",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "KUNYIT",
+      "name": "Kunyit",
+      "aliases": [
+        "kunyit",
+        "kunir"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "note": "Gizi memakai kunyit bubuk; FoodKeeper memakai rempah utuh.",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 9.68,
+          "fat_g": 3.25,
+          "carbohydrate_g": 67.14,
+          "energy_kcal": 312,
+          "fiber_g": 22.7,
+          "calcium_mg": 168,
+          "iron_mg": 55,
+          "potassium_mg": 2080,
+          "sodium_mg": 27,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 0.7,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 1.84,
+          "sugar_g": 3.21
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 172231,
+          "description_en": "Spices, turmeric, ground"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_after_opening": {
+            "min": 3,
+            "max": 4,
+            "metric": "Years",
+            "label": "Suhu ruang setelah dibuka",
+            "text": "3-4 tahun",
+            "min_days": 1095,
+            "max_days": 1460
+          },
+          "pantry_from_purchase": {
+            "min": 3,
+            "max": 4,
+            "metric": "Years",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "3-4 tahun",
+            "min_days": 1095,
+            "max_days": 1460
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 237,
+          "name_en": "Spice/spices (whole)",
+          "category_en": "Baked Goods/Baking and Cooking"
+        }
+      }
+    },
+    {
+      "id": "LABU_SIAM",
+      "name": "Labu siam",
+      "aliases": [
+        "labu siam",
+        "labu jipang",
+        "manisa"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.82,
+          "fat_g": 0.13,
+          "carbohydrate_g": 4.51,
+          "energy_kcal": 19,
+          "fiber_g": 1.7,
+          "calcium_mg": 17,
+          "iron_mg": 0.34,
+          "potassium_mg": 125,
+          "sodium_mg": 2,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 7.7,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.03,
+          "sugar_g": 1.66
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170402,
+          "description_en": "Chayote, fruit, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 1,
+            "max": 5,
+            "metric": "Days",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "1-5 hari",
+            "min_days": 1,
+            "max_days": 5
+          },
+          "refrigerate_from_purchase": {
+            "min": 4,
+            "max": 5,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "4-5 hari",
+            "min_days": 4,
+            "max_days": 5
+          },
+          "freeze_from_purchase": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 302,
+          "name_en": "Squash (summer and zucchini)",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "LENGKUAS",
+      "name": "Lengkuas",
+      "aliases": [
+        "lengkuas",
+        "laos"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "note": "SR Legacy tidak memuat lengkuas; penyimpanan mengikuti rimpang jahe.",
+      "nutrition": null,
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 2,
+            "max": 5,
+            "metric": "Days",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "2-5 hari",
+            "min_days": 2,
+            "max_days": 5
+          },
+          "refrigerate_from_purchase": {
+            "min": 2,
+            "max": 3,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "2-3 minggu",
+            "min_days": 14,
+            "max_days": 21
+          },
+          "freeze_from_purchase": {
+            "min": 6,
+            "max": 6,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "6 bulan",
+            "min_days": 180,
+            "max_days": 180
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 286,
+          "name_en": "Ginger root",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "MANGGA",
+      "name": "Mangga",
+      "aliases": [
+        "mangga"
+      ],
+      "category": "BUAH",
+      "category_label": "Buah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.82,
+          "fat_g": 0.38,
+          "carbohydrate_g": 14.98,
+          "energy_kcal": 60,
+          "fiber_g": 1.6,
+          "calcium_mg": 11,
+          "iron_mg": 0.16,
+          "potassium_mg": 168,
+          "sodium_mg": 1,
+          "vitamin_a_rae_ug": 54,
+          "vitamin_c_mg": 36.4,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.09,
+          "sugar_g": 13.66
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169910,
+          "description_en": "Mangos, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 3,
+            "max": 5,
+            "metric": "Days",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "3-5 hari",
+            "min_days": 3,
+            "max_days": 5
+          },
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "1 minggu",
+            "min_days": 7,
+            "max_days": 7
+          },
+          "freeze": {
+            "min": 6,
+            "max": 8,
+            "metric": "Months",
+            "label": "Freezer",
+            "text": "6-8 bulan",
+            "min_days": 180,
+            "max_days": 240
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 265,
+          "name_en": "Papaya, mango, feijoa, passionfruit, casaha melon",
+          "category_en": "Produce/Fresh Fruits"
+        }
+      }
+    },
+    {
+      "id": "MARGARIN",
+      "name": "Margarin",
+      "aliases": [
+        "margarin",
+        "blueband"
+      ],
+      "category": "PRODUK_SUSU",
+      "category_label": "Produk susu & telur",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.16,
+          "fat_g": 80.71,
+          "carbohydrate_g": 0.7,
+          "energy_kcal": 717,
+          "fiber_g": 0,
+          "calcium_mg": 3,
+          "iron_mg": 0.06,
+          "potassium_mg": 18,
+          "sodium_mg": 751,
+          "vitamin_a_rae_ug": 819,
+          "vitamin_c_mg": 0.2,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 15.19,
+          "sugar_g": 0
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 171435,
+          "description_en": "Margarine, regular, 80% fat, composite, stick, with salt, with added vitamin D"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 6,
+            "max": 6,
+            "metric": "Months",
+            "label": "Kulkas sejak dibeli",
+            "text": "6 bulan",
+            "min_days": 180,
+            "max_days": 180
+          },
+          "freeze_from_purchase": {
+            "min": 12,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "12 bulan",
+            "min_days": 360,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 26,
+          "name_en": "Margarine",
+          "category_en": "Dairy Products & Eggs"
+        }
+      }
+    },
+    {
+      "id": "MENTEGA",
+      "name": "Mentega",
+      "aliases": [
+        "mentega",
+        "butter"
+      ],
+      "category": "PRODUK_SUSU",
+      "category_label": "Produk susu & telur",
+      "diet": "susu",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.85,
+          "fat_g": 81.11,
+          "carbohydrate_g": 0.06,
+          "energy_kcal": 717,
+          "fiber_g": 0,
+          "calcium_mg": 24,
+          "iron_mg": 0.02,
+          "potassium_mg": 24,
+          "sodium_mg": 643,
+          "vitamin_a_rae_ug": 684,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 215,
+          "saturated_fat_g": 51.37,
+          "sugar_g": 0.06
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 173410,
+          "description_en": "Butter, salted"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Months",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-2 bulan",
+            "min_days": 30,
+            "max_days": 60
+          },
+          "freeze_from_purchase": {
+            "min": 6,
+            "max": 9,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "6-9 bulan",
+            "min_days": 180,
+            "max_days": 270
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 1,
+          "name_en": "Butter",
+          "category_en": "Dairy Products & Eggs"
+        }
+      }
+    },
+    {
+      "id": "MERICA",
+      "name": "Merica",
+      "aliases": [
+        "merica",
+        "lada",
+        "lada hitam",
+        "merica bubuk",
+        "lada putih"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 10.39,
+          "fat_g": 3.26,
+          "carbohydrate_g": 63.95,
+          "energy_kcal": 251,
+          "fiber_g": 25.3,
+          "calcium_mg": 443,
+          "iron_mg": 9.71,
+          "potassium_mg": 1329,
+          "sodium_mg": 20,
+          "vitamin_a_rae_ug": 27,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 1.39,
+          "sugar_g": 0.64
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170931,
+          "description_en": "Spices, pepper, black"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 2,
+            "max": 2,
+            "metric": "Years",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "2 tahun",
+            "min_days": 730,
+            "max_days": 730
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 469,
+          "name_en": "Black pepper (ground, dried, commercially bottled or purchased in bulk)",
+          "category_en": "Shelf Stable Foods"
+        }
+      }
+    },
+    {
+      "id": "MIE_TELUR",
+      "name": "Mie telur",
+      "aliases": [
+        "mie",
+        "mi",
+        "mie telur",
+        "mie kering"
+      ],
+      "category": "BAHAN_POKOK",
+      "category_label": "Bahan pokok",
+      "diet": "telur",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 14.16,
+          "fat_g": 4.44,
+          "carbohydrate_g": 71.27,
+          "energy_kcal": 384,
+          "fiber_g": 3.3,
+          "calcium_mg": 35,
+          "iron_mg": 4.01,
+          "potassium_mg": 244,
+          "sodium_mg": 21,
+          "vitamin_a_rae_ug": 17,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 84,
+          "saturated_fat_g": 1.18,
+          "sugar_g": 1.88
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169731,
+          "description_en": "Noodles, egg, dry, enriched"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_after_opening": {
+            "min": 1,
+            "max": 2,
+            "metric": "Months",
+            "label": "Suhu ruang setelah dibuka",
+            "text": "1-2 bulan",
+            "min_days": 30,
+            "max_days": 60
+          },
+          "pantry_from_purchase": {
+            "min": 2,
+            "max": 2,
+            "metric": "Years",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "2 tahun",
+            "min_days": 730,
+            "max_days": 730
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 336,
+          "name_en": "Dry egg noodles",
+          "category_en": "Grains, Beans & Pasta"
+        }
+      }
+    },
+    {
+      "id": "MINYAK_GORENG",
+      "name": "Minyak goreng",
+      "aliases": [
+        "minyak goreng",
+        "minyak sayur",
+        "minyak"
+      ],
+      "category": "BAHAN_POKOK",
+      "category_label": "Bahan pokok",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0,
+          "fat_g": 100,
+          "carbohydrate_g": 0,
+          "energy_kcal": 884,
+          "fiber_g": 0,
+          "calcium_mg": 0,
+          "iron_mg": 0.05,
+          "potassium_mg": 0,
+          "sodium_mg": 0,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 15.65,
+          "sugar_g": 0
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 171411,
+          "description_en": "Oil, soybean, salad or cooking"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_after_opening": {
+            "min": 3,
+            "max": 5,
+            "metric": "Months",
+            "label": "Suhu ruang setelah dibuka",
+            "text": "3-5 bulan",
+            "min_days": 90,
+            "max_days": 150
+          },
+          "pantry_from_purchase": {
+            "min": 6,
+            "max": 12,
+            "metric": "Months",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "6-12 bulan",
+            "min_days": 180,
+            "max_days": 360
+          },
+          "refrigerate_after_opening": {
+            "min": 4,
+            "max": 4,
+            "metric": "Months",
+            "label": "Kulkas setelah dibuka",
+            "text": "4 bulan",
+            "min_days": 120,
+            "max_days": 120
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 227,
+          "name_en": "Oils (olive or vegetable)",
+          "category_en": "Baked Goods/Baking and Cooking"
+        }
+      }
+    },
+    {
+      "id": "MINYAK_KELAPA",
+      "name": "Minyak kelapa",
+      "aliases": [
+        "minyak kelapa",
+        "vco"
+      ],
+      "category": "BAHAN_POKOK",
+      "category_label": "Bahan pokok",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0,
+          "fat_g": 99.06,
+          "carbohydrate_g": 0,
+          "energy_kcal": 892,
+          "fiber_g": 0,
+          "calcium_mg": 1,
+          "iron_mg": 0.05,
+          "potassium_mg": 0,
+          "sodium_mg": 0,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 82.48,
+          "sugar_g": 0
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 171412,
+          "description_en": "Oil, coconut"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry": {
+            "min": 3,
+            "max": 3,
+            "metric": "Years",
+            "label": "Suhu ruang",
+            "text": "3 tahun",
+            "min_days": 1095,
+            "max_days": 1095
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 454,
+          "name_en": "Coconut oil",
+          "category_en": "Shelf Stable Foods"
+        }
+      }
+    },
+    {
+      "id": "MINYAK_WIJEN",
+      "name": "Minyak wijen",
+      "aliases": [
+        "minyak wijen"
+      ],
+      "category": "BAHAN_POKOK",
+      "category_label": "Bahan pokok",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0,
+          "fat_g": 100,
+          "carbohydrate_g": 0,
+          "energy_kcal": 884,
+          "fiber_g": 0,
+          "calcium_mg": 0,
+          "iron_mg": 0,
+          "potassium_mg": 0,
+          "sodium_mg": 0,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 14.2,
+          "sugar_g": 0
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 171016,
+          "description_en": "Oil, sesame, salad or cooking"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_after_opening": {
+            "min": 6,
+            "max": 6,
+            "metric": "Months",
+            "label": "Suhu ruang setelah dibuka",
+            "text": "6 bulan",
+            "min_days": 180,
+            "max_days": 180
+          },
+          "pantry_from_purchase": {
+            "min": 2,
+            "max": 2,
+            "metric": "Years",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "2 tahun",
+            "min_days": 730,
+            "max_days": 730
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 612,
+          "name_en": "Sesame oil",
+          "category_en": "Shelf Stable Foods"
+        }
+      }
+    },
+    {
+      "id": "NANAS",
+      "name": "Nanas",
+      "aliases": [
+        "nanas",
+        "nenas"
+      ],
+      "category": "BUAH",
+      "category_label": "Buah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.54,
+          "fat_g": 0.12,
+          "carbohydrate_g": 13.12,
+          "energy_kcal": 50,
+          "fiber_g": 1.4,
+          "calcium_mg": 13,
+          "iron_mg": 0.29,
+          "potassium_mg": 109,
+          "sodium_mg": 1,
+          "vitamin_a_rae_ug": 3,
+          "vitamin_c_mg": 47.8,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.01,
+          "sugar_g": 9.85
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169124,
+          "description_en": "Pineapple, raw, all varieties"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry": {
+            "min": null,
+            "max": null,
+            "metric": "When Ripe",
+            "label": "Suhu ruang",
+            "text": "Sampai matang",
+            "min_days": null,
+            "max_days": null,
+            "tips_en": "Until Ripe, then 1-2 days. Ripe is when this item is tender, fully developed and ready to eat."
+          },
+          "refrigerate": {
+            "min": 5,
+            "max": 7,
+            "metric": "Days",
+            "label": "Kulkas",
+            "text": "5-7 hari",
+            "min_days": 5,
+            "max_days": 7,
+            "tips_en": "Timeline for refrigerator applies to ripe fruit."
+          },
+          "freeze": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 267,
+          "name_en": "Pineapple",
+          "category_en": "Produce/Fresh Fruits"
+        }
+      }
+    },
+    {
+      "id": "PAHA_AYAM",
+      "name": "Paha ayam",
+      "aliases": [
+        "paha ayam",
+        "ayam paha",
+        "drumstick"
+      ],
+      "category": "PROTEIN_HEWANI",
+      "category_label": "Protein hewani",
+      "diet": "daging",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 16.52,
+          "fat_g": 16.61,
+          "carbohydrate_g": 0.25,
+          "energy_kcal": 221,
+          "fiber_g": 0,
+          "calcium_mg": 7,
+          "iron_mg": 0.68,
+          "potassium_mg": 204,
+          "sodium_mg": 81,
+          "vitamin_a_rae_ug": 23,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 98,
+          "saturated_fat_g": 4.52,
+          "sugar_g": 0
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 172385,
+          "description_en": "Chicken, broilers or fryers, thigh, meat and skin, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-2 hari",
+            "min_days": 1,
+            "max_days": 2
+          },
+          "freeze_from_purchase": {
+            "min": 9,
+            "max": 9,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "9 bulan",
+            "min_days": 270,
+            "max_days": 270
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 118,
+          "name_en": "Chicken parts (legs or thighs)",
+          "category_en": "Poultry/Fresh"
+        }
+      }
+    },
+    {
+      "id": "PAKCOY",
+      "name": "Pakcoy",
+      "aliases": [
+        "pakcoy",
+        "pokcoy",
+        "bok choy",
+        "pak choi",
+        "sawi sendok"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.5,
+          "fat_g": 0.2,
+          "carbohydrate_g": 2.18,
+          "energy_kcal": 13,
+          "fiber_g": 1,
+          "calcium_mg": 105,
+          "iron_mg": 0.8,
+          "potassium_mg": 252,
+          "sodium_mg": 65,
+          "vitamin_a_rae_ug": 223,
+          "vitamin_c_mg": 45,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.03,
+          "sugar_g": 1.18
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170390,
+          "description_en": "Cabbage, chinese (pak-choi), raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 2,
+            "max": 3,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "2-3 hari",
+            "min_days": 2,
+            "max_days": 3
+          },
+          "freeze_from_purchase": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 275,
+          "name_en": "Bok choy",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "PAPRIKA",
+      "name": "Paprika",
+      "aliases": [
+        "paprika",
+        "paprika merah",
+        "paprika hijau"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.99,
+          "fat_g": 0.3,
+          "carbohydrate_g": 6.03,
+          "energy_kcal": 26,
+          "fiber_g": 2.1,
+          "calcium_mg": 7,
+          "iron_mg": 0.43,
+          "potassium_mg": 211,
+          "sodium_mg": 4,
+          "vitamin_a_rae_ug": 157,
+          "vitamin_c_mg": 127.7,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.06,
+          "sugar_g": 4.2
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170108,
+          "description_en": "Peppers, sweet, red, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 4,
+            "max": 14,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "4-14 hari",
+            "min_days": 4,
+            "max_days": 14
+          },
+          "freeze_from_purchase": {
+            "min": 6,
+            "max": 8,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "6-8 bulan",
+            "min_days": 180,
+            "max_days": 240
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 296,
+          "name_en": "Peppers",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "PEPAYA",
+      "name": "Pepaya",
+      "aliases": [
+        "pepaya",
+        "papaya",
+        "kates"
+      ],
+      "category": "BUAH",
+      "category_label": "Buah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.47,
+          "fat_g": 0.26,
+          "carbohydrate_g": 10.82,
+          "energy_kcal": 43,
+          "fiber_g": 1.7,
+          "calcium_mg": 20,
+          "iron_mg": 0.25,
+          "potassium_mg": 182,
+          "sodium_mg": 8,
+          "vitamin_a_rae_ug": 47,
+          "vitamin_c_mg": 60.9,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.08,
+          "sugar_g": 7.82
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169926,
+          "description_en": "Papayas, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 3,
+            "max": 5,
+            "metric": "Days",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "3-5 hari",
+            "min_days": 3,
+            "max_days": 5
+          },
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "1 minggu",
+            "min_days": 7,
+            "max_days": 7
+          },
+          "freeze": {
+            "min": 6,
+            "max": 8,
+            "metric": "Months",
+            "label": "Freezer",
+            "text": "6-8 bulan",
+            "min_days": 180,
+            "max_days": 240
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 265,
+          "name_en": "Papaya, mango, feijoa, passionfruit, casaha melon",
+          "category_en": "Produce/Fresh Fruits"
+        }
+      }
+    },
+    {
+      "id": "PISANG",
+      "name": "Pisang",
+      "aliases": [
+        "pisang"
+      ],
+      "category": "BUAH",
+      "category_label": "Buah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.09,
+          "fat_g": 0.33,
+          "carbohydrate_g": 22.84,
+          "energy_kcal": 89,
+          "fiber_g": 2.6,
+          "calcium_mg": 5,
+          "iron_mg": 0.26,
+          "potassium_mg": 358,
+          "sodium_mg": 1,
+          "vitamin_a_rae_ug": 3,
+          "vitamin_c_mg": 8.7,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.11,
+          "sugar_g": 12.23
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 173944,
+          "description_en": "Bananas, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry": {
+            "min": null,
+            "max": null,
+            "metric": "When Ripe",
+            "label": "Suhu ruang",
+            "text": "Sampai matang",
+            "min_days": null,
+            "max_days": null,
+            "tips_en": "Ripe is when this item is tender, fully developed and ready to eat."
+          },
+          "refrigerate": {
+            "min": 3,
+            "max": 3,
+            "metric": "Days",
+            "label": "Kulkas",
+            "text": "3 hari",
+            "min_days": 3,
+            "max_days": 3,
+            "tips_en": "Timeline for refrigerator applies to ripe fruit; skin will blacken."
+          },
+          "freeze": {
+            "min": 2,
+            "max": 3,
+            "metric": "Months",
+            "label": "Freezer",
+            "text": "2-3 bulan",
+            "min_days": 60,
+            "max_days": 90
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 251,
+          "name_en": "Bananas",
+          "category_en": "Produce/Fresh Fruits"
+        }
+      }
+    },
+    {
+      "id": "REBUNG",
+      "name": "Rebung",
+      "aliases": [
+        "rebung",
+        "tunas bambu"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 2.6,
+          "fat_g": 0.3,
+          "carbohydrate_g": 5.2,
+          "energy_kcal": 27,
+          "fiber_g": 2.2,
+          "calcium_mg": 13,
+          "iron_mg": 0.5,
+          "potassium_mg": 533,
+          "sodium_mg": 4,
+          "vitamin_a_rae_ug": 1,
+          "vitamin_c_mg": 4,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.07,
+          "sugar_g": 3
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169210,
+          "description_en": "Bamboo shoots, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_after_opening": {
+            "min": 5,
+            "max": 5,
+            "metric": "Days",
+            "label": "Kulkas setelah dibuka",
+            "text": "5 hari",
+            "min_days": 5,
+            "max_days": 5
+          },
+          "refrigerate_from_purchase": {
+            "min": 2,
+            "max": 2,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "2 minggu",
+            "min_days": 14,
+            "max_days": 14
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 272,
+          "name_en": "Bamboo shoots",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "SANTAN",
+      "name": "Santan",
+      "aliases": [
+        "santan",
+        "santan kental",
+        "santan kelapa"
+      ],
+      "category": "PRODUK_SUSU",
+      "category_label": "Produk susu & telur",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 2.02,
+          "fat_g": 21.33,
+          "carbohydrate_g": 2.81,
+          "energy_kcal": 197,
+          "calcium_mg": 18,
+          "iron_mg": 3.3,
+          "potassium_mg": 220,
+          "sodium_mg": 13,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 1,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 18.92
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170173,
+          "description_en": "Nuts, coconut milk, canned (liquid expressed from grated meat and water)"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 2,
+            "max": 5,
+            "metric": "Years",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "2-5 tahun",
+            "min_days": 730,
+            "max_days": 1825
+          },
+          "refrigerate_after_opening": {
+            "min": 4,
+            "max": 4,
+            "metric": "Days",
+            "label": "Kulkas setelah dibuka",
+            "text": "4 hari",
+            "min_days": 4,
+            "max_days": 4
+          },
+          "freeze": {
+            "min": 3,
+            "max": 3,
+            "metric": "Months",
+            "label": "Freezer",
+            "text": "3 bulan",
+            "min_days": 90,
+            "max_days": 90
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 602,
+          "name_en": "Coconut milk (canned)",
+          "category_en": "Shelf Stable Foods"
+        }
+      }
+    },
+    {
+      "id": "SAUS_SAMBAL",
+      "name": "Saus sambal",
+      "aliases": [
+        "saus sambal",
+        "saos sambal",
+        "sambal botol"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "note": "Didekati dengan saus cabai-tomat botolan AS; sambal ulek segar jauh berbeda.",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 2.5,
+          "fat_g": 0.3,
+          "carbohydrate_g": 19.79,
+          "energy_kcal": 92,
+          "fiber_g": 2.4,
+          "calcium_mg": 20,
+          "iron_mg": 0.8,
+          "potassium_mg": 370,
+          "sodium_mg": 1338,
+          "vitamin_a_rae_ug": 34,
+          "vitamin_c_mg": 16,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.05,
+          "sugar_g": 13.33
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 171595,
+          "description_en": "Sauce, tomato chili sauce, bottled, with salt"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry": {
+            "min": 6,
+            "max": 6,
+            "metric": "Months",
+            "label": "Suhu ruang",
+            "text": "6 bulan",
+            "min_days": 180,
+            "max_days": 180,
+            "tips_en": "Will stay fresher longer if refrigerated."
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 559,
+          "name_en": "Hot sauce",
+          "category_en": "Condiments, Sauces & Canned Goods"
+        }
+      }
+    },
+    {
+      "id": "SAUS_TIRAM",
+      "name": "Saus tiram",
+      "aliases": [
+        "saus tiram",
+        "saos tiram"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "ikan",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.35,
+          "fat_g": 0.25,
+          "carbohydrate_g": 10.92,
+          "energy_kcal": 51,
+          "fiber_g": 0.3,
+          "calcium_mg": 32,
+          "iron_mg": 0.18,
+          "potassium_mg": 54,
+          "sodium_mg": 2733,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 0.1,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.04,
+          "sugar_g": 0
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 174529,
+          "description_en": "Sauce, oyster, ready-to-serve"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 18,
+            "max": 24,
+            "metric": "Months",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "18-24 bulan",
+            "min_days": 540,
+            "max_days": 720
+          },
+          "refrigerate_after_opening": {
+            "min": 3,
+            "max": 6,
+            "metric": "Months",
+            "label": "Kulkas setelah dibuka",
+            "text": "3-6 bulan",
+            "min_days": 90,
+            "max_days": 180
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 434,
+          "name_en": "Oyster sauce",
+          "category_en": "Condiments, Sauces & Canned Goods"
+        }
+      }
+    },
+    {
+      "id": "SAUS_TOMAT",
+      "name": "Saus tomat",
+      "aliases": [
+        "saus tomat",
+        "saos tomat"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.04,
+          "fat_g": 0.1,
+          "carbohydrate_g": 27.4,
+          "energy_kcal": 101,
+          "fiber_g": 0.3,
+          "calcium_mg": 15,
+          "iron_mg": 0.35,
+          "potassium_mg": 281,
+          "sodium_mg": 907,
+          "vitamin_a_rae_ug": 26,
+          "vitamin_c_mg": 4.1,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.01,
+          "sugar_g": 21.27
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 168556,
+          "description_en": "Catsup"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Years",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "1 tahun",
+            "min_days": 365,
+            "max_days": 365
+          },
+          "refrigerate_after_opening": {
+            "min": 6,
+            "max": 6,
+            "metric": "Months",
+            "label": "Kulkas setelah dibuka",
+            "text": "6 bulan",
+            "min_days": 180,
+            "max_days": 180
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 348,
+          "name_en": "Ketchup, cocktail, or chili sauce",
+          "category_en": "Condiments, Sauces & Canned Goods"
+        }
+      }
+    },
+    {
+      "id": "SAWI_HIJAU",
+      "name": "Sawi hijau",
+      "aliases": [
+        "sawi",
+        "caisim",
+        "caisin",
+        "sawi bakso",
+        "sawi ijo"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 2.86,
+          "fat_g": 0.42,
+          "carbohydrate_g": 4.67,
+          "energy_kcal": 27,
+          "fiber_g": 3.2,
+          "calcium_mg": 115,
+          "iron_mg": 1.64,
+          "potassium_mg": 384,
+          "sodium_mg": 20,
+          "vitamin_a_rae_ug": 151,
+          "vitamin_c_mg": 70,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.01,
+          "sugar_g": 1.32
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169256,
+          "description_en": "Mustard greens, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 4,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-4 hari",
+            "min_days": 1,
+            "max_days": 4
+          },
+          "freeze_from_purchase": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 287,
+          "name_en": "Greens",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "SAWI_PUTIH",
+      "name": "Sawi putih",
+      "aliases": [
+        "sawi putih",
+        "napa",
+        "petsai"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.2,
+          "fat_g": 0.2,
+          "carbohydrate_g": 3.23,
+          "energy_kcal": 16,
+          "fiber_g": 1.2,
+          "calcium_mg": 77,
+          "iron_mg": 0.31,
+          "potassium_mg": 238,
+          "sodium_mg": 9,
+          "vitamin_a_rae_ug": 16,
+          "vitamin_c_mg": 27,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.04,
+          "sugar_g": 1.41
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169979,
+          "description_en": "Cabbage, chinese (pe-tsai), raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-2 minggu",
+            "min_days": 7,
+            "max_days": 14
+          },
+          "freeze_from_purchase": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 278,
+          "name_en": "Cabbage",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "SELADA",
+      "name": "Selada",
+      "aliases": [
+        "selada",
+        "lettuce",
+        "selada keriting",
+        "daun selada"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.9,
+          "fat_g": 0.14,
+          "carbohydrate_g": 2.97,
+          "energy_kcal": 14,
+          "fiber_g": 1.2,
+          "calcium_mg": 18,
+          "iron_mg": 0.41,
+          "potassium_mg": 141,
+          "sodium_mg": 10,
+          "vitamin_a_rae_ug": 25,
+          "vitamin_c_mg": 2.8,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.02,
+          "sugar_g": 1.97
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169248,
+          "description_en": "Lettuce, iceberg (includes crisphead types), raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-2 minggu",
+            "min_days": 7,
+            "max_days": 14
+          },
+          "freeze": {
+            "min": null,
+            "max": null,
+            "metric": "Not Recommended",
+            "label": "Freezer",
+            "text": "Tidak disarankan",
+            "min_days": null,
+            "max_days": null
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 290,
+          "name_en": "Lettuce (iceberg, romaine)",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "SEMANGKA",
+      "name": "Semangka",
+      "aliases": [
+        "semangka"
+      ],
+      "category": "BUAH",
+      "category_label": "Buah",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.61,
+          "fat_g": 0.15,
+          "carbohydrate_g": 7.55,
+          "energy_kcal": 30,
+          "fiber_g": 0.4,
+          "calcium_mg": 7,
+          "iron_mg": 0.24,
+          "potassium_mg": 112,
+          "sodium_mg": 1,
+          "vitamin_a_rae_ug": 28,
+          "vitamin_c_mg": 8.1,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.02,
+          "sugar_g": 6.2
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 167765,
+          "description_en": "Watermelon, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Days",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "1-2 hari",
+            "min_days": 1,
+            "max_days": 2,
+            "tips_en": "Or until ripe."
+          },
+          "refrigerate_from_purchase": {
+            "min": 3,
+            "max": 4,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "3-4 hari",
+            "min_days": 3,
+            "max_days": 4
+          },
+          "freeze": {
+            "min": 12,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer",
+            "text": "12 bulan",
+            "min_days": 360,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 495,
+          "name_en": "Watermelon",
+          "category_en": "Produce/Fresh Fruits"
+        }
+      }
+    },
+    {
+      "id": "SERAI",
+      "name": "Serai",
+      "aliases": [
+        "serai",
+        "sereh",
+        "batang serai"
+      ],
+      "category": "BUMBU_REMPAH",
+      "category_label": "Bumbu & rempah",
+      "diet": "nabati",
+      "note": "SR Legacy tidak memuat serai.",
+      "nutrition": null,
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 7,
+            "max": 9,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "7-9 hari",
+            "min_days": 7,
+            "max_days": 9
+          },
+          "freeze_from_purchase": {
+            "min": 6,
+            "max": 6,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "6 bulan",
+            "min_days": 180,
+            "max_days": 180
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 505,
+          "name_en": "Lemongrass",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "SINGKONG",
+      "name": "Singkong",
+      "aliases": [
+        "singkong",
+        "ubi kayu",
+        "ketela pohon",
+        "kaspe"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.36,
+          "fat_g": 0.28,
+          "carbohydrate_g": 38.06,
+          "energy_kcal": 160,
+          "fiber_g": 1.8,
+          "calcium_mg": 16,
+          "iron_mg": 0.27,
+          "potassium_mg": 271,
+          "sodium_mg": 14,
+          "vitamin_a_rae_ug": 1,
+          "vitamin_c_mg": 20.6,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.07,
+          "sugar_g": 1.7
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169985,
+          "description_en": "Cassava, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 7,
+            "max": 7,
+            "metric": "Days",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "7 hari",
+            "min_days": 7,
+            "max_days": 7
+          },
+          "refrigerate_from_purchase": {
+            "min": 3,
+            "max": 3,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "3 hari",
+            "min_days": 3,
+            "max_days": 3
+          },
+          "freeze_from_purchase": {
+            "min": 1,
+            "max": 2,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "1-2 bulan",
+            "min_days": 30,
+            "max_days": 60
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 308,
+          "name_en": "Yuca/cassava",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "SUSU_SAPI",
+      "name": "Susu sapi",
+      "aliases": [
+        "susu",
+        "susu sapi",
+        "susu cair",
+        "susu full cream"
+      ],
+      "category": "PRODUK_SUSU",
+      "category_label": "Produk susu & telur",
+      "diet": "susu",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 3.15,
+          "fat_g": 3.25,
+          "carbohydrate_g": 4.8,
+          "energy_kcal": 61,
+          "fiber_g": 0,
+          "calcium_mg": 113,
+          "iron_mg": 0.03,
+          "potassium_mg": 132,
+          "sodium_mg": 43,
+          "vitamin_a_rae_ug": 46,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 10,
+          "saturated_fat_g": 1.87,
+          "sugar_g": 5.05
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 171265,
+          "description_en": "Milk, whole, 3.25% milkfat, with added vitamin D"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate": {
+            "min": null,
+            "max": null,
+            "metric": "Package use-by date",
+            "label": "Kulkas",
+            "text": "Ikuti tanggal kedaluwarsa kemasan",
+            "min_days": null,
+            "max_days": null
+          },
+          "freeze_from_purchase": {
+            "min": 3,
+            "max": 3,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "3 bulan",
+            "min_days": 90,
+            "max_days": 90
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 27,
+          "name_en": "Milk (plain or flavored)",
+          "category_en": "Dairy Products & Eggs"
+        }
+      }
+    },
+    {
+      "id": "TAHU",
+      "name": "Tahu",
+      "aliases": [
+        "tahu",
+        "tahu putih",
+        "tahu kuning"
+      ],
+      "category": "PROTEIN_NABATI",
+      "category_label": "Protein nabati",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 8.08,
+          "fat_g": 4.78,
+          "carbohydrate_g": 1.87,
+          "energy_kcal": 76,
+          "fiber_g": 0.3,
+          "calcium_mg": 350,
+          "iron_mg": 5.36,
+          "potassium_mg": 121,
+          "sodium_mg": 7,
+          "vitamin_c_mg": 0.1,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.69,
+          "sugar_g": 0.62
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 172476,
+          "description_en": "Tofu, raw, regular, prepared with calcium sulfate"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "1 minggu",
+            "min_days": 7,
+            "max_days": 7
+          },
+          "freeze_from_purchase": {
+            "min": 5,
+            "max": 5,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "5 bulan",
+            "min_days": 150,
+            "max_days": 150
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 168,
+          "name_en": "Tofu",
+          "category_en": "Vegetarian Proteins"
+        }
+      }
+    },
+    {
+      "id": "TAUGE",
+      "name": "Tauge",
+      "aliases": [
+        "tauge",
+        "toge",
+        "taoge",
+        "kecambah"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 3.04,
+          "fat_g": 0.18,
+          "carbohydrate_g": 5.94,
+          "energy_kcal": 30,
+          "fiber_g": 1.8,
+          "calcium_mg": 13,
+          "iron_mg": 0.91,
+          "potassium_mg": 149,
+          "sodium_mg": 6,
+          "vitamin_a_rae_ug": 1,
+          "vitamin_c_mg": 13.2,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.05,
+          "sugar_g": 4.13
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169957,
+          "description_en": "Mung beans, mature seeds, sprouted, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 5,
+            "max": 10,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "5-10 hari",
+            "min_days": 5,
+            "max_days": 10
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 549,
+          "name_en": "Bean sprouts",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "TELUR_AYAM",
+      "name": "Telur ayam",
+      "aliases": [
+        "telur",
+        "telor",
+        "telur ayam",
+        "telur ceplok"
+      ],
+      "category": "PRODUK_SUSU",
+      "category_label": "Produk susu & telur",
+      "diet": "telur",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 12.56,
+          "fat_g": 9.51,
+          "carbohydrate_g": 0.72,
+          "energy_kcal": 143,
+          "fiber_g": 0,
+          "calcium_mg": 56,
+          "iron_mg": 1.75,
+          "potassium_mg": 138,
+          "sodium_mg": 142,
+          "vitamin_a_rae_ug": 160,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 372,
+          "saturated_fat_g": 3.13,
+          "sugar_g": 0.37
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 171287,
+          "description_en": "Egg, whole, raw, fresh"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 3,
+            "max": 5,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "3-5 minggu",
+            "min_days": 21,
+            "max_days": 35
+          },
+          "freeze": {
+            "min": null,
+            "max": null,
+            "metric": "Not Recommended",
+            "label": "Freezer",
+            "text": "Tidak disarankan",
+            "min_days": null,
+            "max_days": null
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 21,
+          "name_en": "Eggs (in shell)",
+          "category_en": "Dairy Products & Eggs"
+        }
+      }
+    },
+    {
+      "id": "TEMPE",
+      "name": "Tempe",
+      "aliases": [
+        "tempe",
+        "tempe kedelai"
+      ],
+      "category": "PROTEIN_NABATI",
+      "category_label": "Protein nabati",
+      "diet": "nabati",
+      "note": "FoodKeeper hanya punya tempe beku; tempe segar pasar biasanya 2-3 hari di kulkas.",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 20.29,
+          "fat_g": 10.8,
+          "carbohydrate_g": 7.64,
+          "energy_kcal": 192,
+          "calcium_mg": 111,
+          "iron_mg": 2.7,
+          "potassium_mg": 412,
+          "sodium_mg": 9,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 2.54
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 174272,
+          "description_en": "Tempeh"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate": {
+            "min": 3,
+            "max": 4,
+            "metric": "Days",
+            "label": "Kulkas",
+            "text": "3-4 hari",
+            "min_days": 3,
+            "max_days": 4,
+            "tips_en": "Recommendation is for storage after cooking."
+          },
+          "freeze_from_purchase": {
+            "min": 6,
+            "max": 6,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "6 bulan",
+            "min_days": 180,
+            "max_days": 180,
+            "tips_en": "Keep frozen. For safety, cook as directed."
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 328,
+          "name_en": "Tempeh",
+          "category_en": "Food Purchased Frozen"
+        }
+      }
+    },
+    {
+      "id": "TEPUNG_TERIGU",
+      "name": "Tepung terigu",
+      "aliases": [
+        "tepung terigu",
+        "terigu",
+        "tepung"
+      ],
+      "category": "BAHAN_POKOK",
+      "category_label": "Bahan pokok",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 10.33,
+          "fat_g": 0.98,
+          "carbohydrate_g": 76.31,
+          "energy_kcal": 364,
+          "fiber_g": 2.7,
+          "calcium_mg": 15,
+          "iron_mg": 4.64,
+          "potassium_mg": 107,
+          "sodium_mg": 2,
+          "vitamin_a_rae_ug": 0,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.16,
+          "sugar_g": 0.27
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 168894,
+          "description_en": "Wheat flour, white, all-purpose, enriched, bleached"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_after_opening": {
+            "min": 6,
+            "max": 8,
+            "metric": "Months",
+            "label": "Suhu ruang setelah dibuka",
+            "text": "6-8 bulan",
+            "min_days": 180,
+            "max_days": 240
+          },
+          "pantry_from_purchase": {
+            "min": 6,
+            "max": 12,
+            "metric": "Months",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "6-12 bulan",
+            "min_days": 180,
+            "max_days": 360
+          },
+          "refrigerate_after_opening": {
+            "min": 1,
+            "max": 1,
+            "metric": "Year",
+            "label": "Kulkas setelah dibuka",
+            "text": "1 tahun",
+            "min_days": 365,
+            "max_days": 365
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 222,
+          "name_en": "Flour (white)",
+          "category_en": "Baked Goods/Baking and Cooking"
+        }
+      }
+    },
+    {
+      "id": "TERONG",
+      "name": "Terong",
+      "aliases": [
+        "terong",
+        "terung",
+        "terong ungu"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.98,
+          "fat_g": 0.18,
+          "carbohydrate_g": 5.88,
+          "energy_kcal": 25,
+          "fiber_g": 3,
+          "calcium_mg": 9,
+          "iron_mg": 0.23,
+          "potassium_mg": 229,
+          "sodium_mg": 2,
+          "vitamin_a_rae_ug": 1,
+          "vitamin_c_mg": 2.2,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.03,
+          "sugar_g": 3.53
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 169228,
+          "description_en": "Eggplant, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 1,
+            "max": 1,
+            "metric": "Days",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "1 hari",
+            "min_days": 1,
+            "max_days": 1
+          },
+          "refrigerate_from_purchase": {
+            "min": 4,
+            "max": 7,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "4-7 hari",
+            "min_days": 4,
+            "max_days": 7
+          },
+          "freeze_from_purchase": {
+            "min": 6,
+            "max": 8,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "6-8 bulan",
+            "min_days": 180,
+            "max_days": 240
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 284,
+          "name_en": "Eggplant",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "TIMUN",
+      "name": "Timun",
+      "aliases": [
+        "timun",
+        "mentimun",
+        "ketimun"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.65,
+          "fat_g": 0.11,
+          "carbohydrate_g": 3.63,
+          "energy_kcal": 15,
+          "fiber_g": 0.5,
+          "calcium_mg": 16,
+          "iron_mg": 0.28,
+          "potassium_mg": 147,
+          "sodium_mg": 2,
+          "vitamin_a_rae_ug": 5,
+          "vitamin_c_mg": 2.8,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.04,
+          "sugar_g": 1.67
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 168409,
+          "description_en": "Cucumber, with peel, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 4,
+            "max": 6,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "4-6 hari",
+            "min_days": 4,
+            "max_days": 6
+          },
+          "freeze": {
+            "min": null,
+            "max": null,
+            "metric": "Not Recommended",
+            "label": "Freezer",
+            "text": "Tidak disarankan",
+            "min_days": null,
+            "max_days": null
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 283,
+          "name_en": "Cucumbers",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "TOMAT",
+      "name": "Tomat",
+      "aliases": [
+        "tomat",
+        "tomat merah"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.88,
+          "fat_g": 0.2,
+          "carbohydrate_g": 3.89,
+          "energy_kcal": 18,
+          "fiber_g": 1.2,
+          "calcium_mg": 10,
+          "iron_mg": 0.27,
+          "potassium_mg": 237,
+          "sodium_mg": 5,
+          "vitamin_a_rae_ug": 42,
+          "vitamin_c_mg": 13.7,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.03,
+          "sugar_g": 2.63
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170457,
+          "description_en": "Tomatoes, red, ripe, raw, year round average"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry": {
+            "min": null,
+            "max": null,
+            "metric": "When Ripe",
+            "label": "Suhu ruang",
+            "text": "Sampai matang",
+            "min_days": null,
+            "max_days": null,
+            "tips_en": "Until Ripe, then 7 days. Ripe is when this item is tender, fully developed and ready to eat. Refrigeration may affect flavor; USDA recommends pantry storage."
+          },
+          "freeze_from_purchase": {
+            "min": 2,
+            "max": 2,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "2 bulan",
+            "min_days": 60,
+            "max_days": 60
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 306,
+          "name_en": "Tomatoes",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "TOMAT_CERI",
+      "name": "Tomat ceri",
+      "aliases": [
+        "tomat ceri",
+        "tomat cherry"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.88,
+          "fat_g": 0.2,
+          "carbohydrate_g": 3.89,
+          "energy_kcal": 18,
+          "fiber_g": 1.2,
+          "calcium_mg": 10,
+          "iron_mg": 0.27,
+          "potassium_mg": 237,
+          "sodium_mg": 5,
+          "vitamin_a_rae_ug": 42,
+          "vitamin_c_mg": 13.7,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.03,
+          "sugar_g": 2.63
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170457,
+          "description_en": "Tomatoes, red, ripe, raw, year round average"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry": {
+            "min": 10,
+            "max": 10,
+            "metric": "Days",
+            "label": "Suhu ruang",
+            "text": "10 hari",
+            "min_days": 10,
+            "max_days": 10
+          },
+          "refrigerate": {
+            "min": 5,
+            "max": 5,
+            "metric": "Days",
+            "label": "Kulkas",
+            "text": "5 hari",
+            "min_days": 5,
+            "max_days": 5
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 600,
+          "name_en": "Cherry tomatoes",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "UBI_JALAR",
+      "name": "Ubi jalar",
+      "aliases": [
+        "ubi",
+        "ubi jalar",
+        "ubi manis",
+        "telo"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 1.57,
+          "fat_g": 0.05,
+          "carbohydrate_g": 20.12,
+          "energy_kcal": 86,
+          "fiber_g": 3,
+          "calcium_mg": 30,
+          "iron_mg": 0.61,
+          "potassium_mg": 337,
+          "sodium_mg": 55,
+          "vitamin_a_rae_ug": 709,
+          "vitamin_c_mg": 2.4,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.02,
+          "sugar_g": 4.18
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 168482,
+          "description_en": "Sweet potato, raw, unprepared (Includes foods for USDA's Food Distribution Program)"
+        }
+      },
+      "storage": {
+        "slots": {
+          "pantry_from_purchase": {
+            "min": 2,
+            "max": 3,
+            "metric": "Weeks",
+            "label": "Suhu ruang sejak dibeli",
+            "text": "2-3 minggu",
+            "min_days": 14,
+            "max_days": 21
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 422,
+          "name_en": "Yams/sweet potatoes",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    },
+    {
+      "id": "UDANG",
+      "name": "Udang",
+      "aliases": [
+        "udang",
+        "udang kupas"
+      ],
+      "category": "PROTEIN_HEWANI",
+      "category_label": "Protein hewani",
+      "diet": "ikan",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 13.61,
+          "fat_g": 1.01,
+          "carbohydrate_g": 0.91,
+          "energy_kcal": 71,
+          "fiber_g": 0,
+          "calcium_mg": 54,
+          "iron_mg": 0.21,
+          "potassium_mg": 113,
+          "sodium_mg": 566,
+          "vitamin_a_rae_ug": 54,
+          "vitamin_c_mg": 0,
+          "cholesterol_mg": 126,
+          "saturated_fat_g": 0.26,
+          "sugar_g": 0
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 174210,
+          "description_en": "Crustaceans, shrimp, mixed species, raw (may contain additives to retain moisture)"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 1,
+            "max": 3,
+            "metric": "Days",
+            "label": "Kulkas sejak dibeli",
+            "text": "1-3 hari",
+            "min_days": 1,
+            "max_days": 3
+          },
+          "freeze_from_purchase": {
+            "min": 6,
+            "max": 18,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "6-18 bulan",
+            "min_days": 180,
+            "max_days": 540
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 151,
+          "name_en": "Shrimp, crayfish",
+          "category_en": "Seafood/Shellfish"
+        }
+      }
+    },
+    {
+      "id": "WORTEL",
+      "name": "Wortel",
+      "aliases": [
+        "wortel",
+        "wortel baby"
+      ],
+      "category": "SAYURAN",
+      "category_label": "Sayuran",
+      "diet": "nabati",
+      "nutrition": {
+        "basis": "per 100 g",
+        "values": {
+          "protein_g": 0.93,
+          "fat_g": 0.24,
+          "carbohydrate_g": 9.58,
+          "energy_kcal": 41,
+          "fiber_g": 2.8,
+          "calcium_mg": 33,
+          "iron_mg": 0.3,
+          "potassium_mg": 320,
+          "sodium_mg": 69,
+          "vitamin_a_rae_ug": 835,
+          "vitamin_c_mg": 5.9,
+          "cholesterol_mg": 0,
+          "saturated_fat_g": 0.03,
+          "sugar_g": 4.74
+        },
+        "labels": {
+          "protein_g": "Protein (g)",
+          "fat_g": "Lemak total (g)",
+          "carbohydrate_g": "Karbohidrat (g)",
+          "energy_kcal": "Energi (kkal)",
+          "fiber_g": "Serat (g)",
+          "calcium_mg": "Kalsium (mg)",
+          "iron_mg": "Zat besi (mg)",
+          "potassium_mg": "Kalium (mg)",
+          "sodium_mg": "Natrium (mg)",
+          "vitamin_a_rae_ug": "Vitamin A (mcg RAE)",
+          "vitamin_c_mg": "Vitamin C (mg)",
+          "cholesterol_mg": "Kolesterol (mg)",
+          "saturated_fat_g": "Lemak jenuh (g)",
+          "sugar_g": "Gula (g)"
+        },
+        "source": {
+          "dataset": "USDA FoodData Central — SR Legacy (2018-04)",
+          "fdc_id": 170393,
+          "description_en": "Carrots, raw"
+        }
+      },
+      "storage": {
+        "slots": {
+          "refrigerate_from_purchase": {
+            "min": 2,
+            "max": 3,
+            "metric": "Weeks",
+            "label": "Kulkas sejak dibeli",
+            "text": "2-3 minggu",
+            "min_days": 14,
+            "max_days": 21
+          },
+          "freeze_from_purchase": {
+            "min": 10,
+            "max": 12,
+            "metric": "Months",
+            "label": "Freezer sejak dibeli",
+            "text": "10-12 bulan",
+            "min_days": 300,
+            "max_days": 360
+          }
+        },
+        "source": {
+          "dataset": "USDA FSIS FoodKeeper (data version 128)",
+          "product_id": 279,
+          "name_en": "Carrots, parsnips",
+          "category_en": "Produce/Fresh Vegetables"
+        }
+      }
+    }
+  ]
+}

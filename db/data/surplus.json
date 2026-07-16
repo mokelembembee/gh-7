@@ -1,0 +1,120 @@
+{
+  "schema_version": 1,
+  "demo_data": true,
+  "note": "Prices and quantities are illustrative demo values — no open dataset publishes regional surplus. shelf_life_days is real, read from FoodKeeper via ingredients.json. Replace with a market feed before relying on the ranking.",
+  "regions": [
+    "BANDUNG",
+    "JAKARTA"
+  ],
+  "count": 12,
+  "surplus": [
+    {
+      "id": "JAKARTA_PAKCOY",
+      "region": "JAKARTA",
+      "ingredient": "PAKCOY",
+      "name": "Pakcoy",
+      "price_idr_per_kg": 5000,
+      "quantity_kg": 750,
+      "shelf_life_days": 3
+    },
+    {
+      "id": "JAKARTA_SAWI_HIJAU",
+      "region": "JAKARTA",
+      "ingredient": "SAWI_HIJAU",
+      "name": "Sawi hijau",
+      "price_idr_per_kg": 3500,
+      "quantity_kg": 900,
+      "shelf_life_days": 4
+    },
+    {
+      "id": "BANDUNG_BUNCIS",
+      "region": "BANDUNG",
+      "ingredient": "BUNCIS",
+      "name": "Buncis",
+      "price_idr_per_kg": 11000,
+      "quantity_kg": 500,
+      "shelf_life_days": 5
+    },
+    {
+      "id": "JAKARTA_DAUN_BAWANG",
+      "region": "JAKARTA",
+      "ingredient": "DAUN_BAWANG",
+      "name": "Daun bawang",
+      "price_idr_per_kg": 12000,
+      "quantity_kg": 300,
+      "shelf_life_days": 7
+    },
+    {
+      "id": "JAKARTA_CABAI_KERITING",
+      "region": "JAKARTA",
+      "ingredient": "CABAI_KERITING",
+      "name": "Cabai keriting",
+      "price_idr_per_kg": 28000,
+      "quantity_kg": 250,
+      "shelf_life_days": 7
+    },
+    {
+      "id": "BANDUNG_KUBIS",
+      "region": "BANDUNG",
+      "ingredient": "KUBIS",
+      "name": "Kubis",
+      "price_idr_per_kg": 3000,
+      "quantity_kg": 2500,
+      "shelf_life_days": 14
+    },
+    {
+      "id": "JAKARTA_KUBIS",
+      "region": "JAKARTA",
+      "ingredient": "KUBIS",
+      "name": "Kubis",
+      "price_idr_per_kg": 4000,
+      "quantity_kg": 1800,
+      "shelf_life_days": 14
+    },
+    {
+      "id": "JAKARTA_SELADA",
+      "region": "JAKARTA",
+      "ingredient": "SELADA",
+      "name": "Selada",
+      "price_idr_per_kg": 9000,
+      "quantity_kg": 400,
+      "shelf_life_days": 14
+    },
+    {
+      "id": "BANDUNG_KENTANG",
+      "region": "BANDUNG",
+      "ingredient": "KENTANG",
+      "name": "Kentang",
+      "price_idr_per_kg": 9000,
+      "quantity_kg": 2000,
+      "shelf_life_days": 14
+    },
+    {
+      "id": "JAKARTA_WORTEL",
+      "region": "JAKARTA",
+      "ingredient": "WORTEL",
+      "name": "Wortel",
+      "price_idr_per_kg": 7000,
+      "quantity_kg": 1200,
+      "shelf_life_days": 21
+    },
+    {
+      "id": "BANDUNG_TOMAT",
+      "region": "BANDUNG",
+      "ingredient": "TOMAT",
+      "name": "Tomat",
+      "price_idr_per_kg": 6000,
+      "quantity_kg": 1500,
+      "shelf_life_days": null
+    },
+    {
+      "id": "JAKARTA_TOMAT",
+      "region": "JAKARTA",
+      "ingredient": "TOMAT",
+      "name": "Tomat",
+      "price_idr_per_kg": 8000,
+      "quantity_kg": 600,
+      "shelf_life_days": null
+    }
+  ]
+}

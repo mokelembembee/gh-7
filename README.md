@@ -1,16 +1,33 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+The API is an [Elysia](https://elysiajs.com) app served through the Next.js
+catch-all route `src/app/api/[[...slugs]]/route.ts`, backed by SurrealDB.
+Authentication (username/password + Google OAuth) is built on SurrealDB's
+native record access — see [docs/auth.md](docs/auth.md).
+
+Groups & messaging (create groups capped at 3 per user, invites, media chat —
+no calls) run on [Stream Chat](https://getstream.io/chat/) as a headless chat
+backend, with system-announcement / auto-moderation placeholders — see
+[docs/chat.md](docs/chat.md).
+
+Ingredient data (Indonesian names + LLM-readable IDs, nutrition, expiry) is
+built from public-domain USDA datasets into `db/data/ingredients.json` — see
+[docs/data.md](docs/data.md).
+
+The vendor side (`role = 'tenant'`) is shops, their stock and their expedition —
+and it is where the recipe ranking comes from: `surplus` is a computed view over
+vendors' listings, so a shop dropping its kubis price changes what cooks nearby
+are told to cook. See [docs/vendor.md](docs/vendor.md).
+
 ## Getting Started
 
-First, run the development server:
+First, start SurrealDB and apply the schema, then run the development server:
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
+cp .env.example .env.local   # fill SURREAL_AUTH_JWT_KEY (openssl rand -hex 64)
+                             # + STREAM_API_KEY / STREAM_API_SECRET for chat
+bun run db:start             # in its own terminal
+bun run db:migrate
 bun dev
 ```
 

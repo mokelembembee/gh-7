@@ -1,0 +1,178 @@
+// Expedition (ekspedisi): which couriers can carry a given ingredient alive.
+//
+// Pure, with no database in sight, so it can be tested directly — the same
+// split as src/lib/search.ts, and for the same reason: the judgement is the
+// part worth pinning down, and src/server/vendor.ts only loads the rows.
+//
+// The rule this file exists for: fresh produce has a clock on it, and a courier
+// takes time. Shipping pakcoy (3 days of fridge life) by JNE Reguler (3 days in
+// transit) does not deliver pakcoy, it delivers compost. An app whose whole
+// purpose is to stop food being wasted should not offer that as an option.
+
+/** Mirrors the literal list on `vendor.couriers` / `listing.couriers`. */
+export type CourierId =
+  | "AMBIL_SENDIRI"
+  | "INSTAN"
+  | "SAMEDAY"
+  | "JNE_REG"
+  | "JNT_REG"
+  | "SICEPAT_REG"
+  | "KARGO";
+
+export type Courier = {
+  id: CourierId;
+  name: string;
+  /**
+   * Worst-case days in transit, door to door. 0 = same day.
+   *
+   * Worst case rather than typical, because this number is used to decide
+   * whether food arrives edible, and being optimistic about that is how a
+   * buyer opens a box of slime. Where a courier advertises a range ("2-3 hari")
+   * this is the top of it.
+   */
+  transitDays: number;
+  /** Why it takes that long — shown next to the option in the vendor UI. */
+  note: string;
+};
+
+/**
+ * The couriers a vendor can offer, slowest last.
+ *
+ * Editorial, like W_SURPLUS in src/lib/search.ts: it is a hand-kept list of the
+ * services Indonesian sellers actually use, not an integration. Nothing here
+ * books a shipment — declaring a courier is a promise the vendor makes, and the
+ * transit figures are what we hold them to.
+ *
+ * Kept in step with the ASSERT on `vendor.couriers` in db/schema.surql by hand,
+ * the same way DIET_ALLOWS mirrors the `diet` list there.
+ */
+export const COURIERS: readonly Courier[] = [
+  {
+    id: "AMBIL_SENDIRI",
+    name: "Ambil sendiri",
+    transitDays: 0,
+    note: "Pembeli datang ke lokasi — tidak ada waktu di jalan.",
+  },
+  {
+    id: "INSTAN",
+    name: "Instan (GoSend / GrabExpress)",
+    transitDays: 0,
+    note: "Motor, dalam kota, beberapa jam.",
+  },
+  {
+    id: "SAMEDAY",
+    name: "Sameday",
+    transitDays: 1,
+    note: "Berangkat dan tiba di hari yang sama, kadang lewat tengah malam.",
+  },
+  { id: "JNE_REG", name: "JNE Reguler", transitDays: 3, note: "2-3 hari antar kota." },
+  { id: "JNT_REG", name: "J&T Reguler", transitDays: 3, note: "2-3 hari antar kota." },
+  { id: "SICEPAT_REG", name: "SiCepat Reguler", transitDays: 3, note: "2-3 hari antar kota." },
+  {
+    id: "KARGO",
+    name: "Kargo",
+    transitDays: 7,
+    note: "Muatan besar, murah per kg, tapi berhari-hari di jalan.",
+  },
+] as const;
+
+export const COURIER_BY_ID: ReadonlyMap<CourierId, Courier> = new Map(
+  COURIERS.map((courier) => [courier.id, courier]),
+);
+
+export const isCourierId = (value: string): value is CourierId => COURIER_BY_ID.has(value as CourierId);
+
+/**
+ * Can this courier deliver the ingredient while it is still worth eating?
+ *
+ * Strictly less than, not "or equal": produce that uses up its last day in
+ * transit arrives on the day it expires, which is not a delivery anyone wants.
+ * Requiring at least a day of life at the door is the least margin that means
+ * anything.
+ *
+ * UNKNOWN SHELF LIFE FAILS OPEN — every courier is allowed, and the caller is
+ * told (see `shelfLifeUnknown` below). This mirrors the way unknown difficulty
+ * does not mean "too hard" in src/lib/search.ts, and it is deliberately the
+ * opposite of the unknown-diet rule there, which fails closed. The difference
+ * is what being wrong costs, and who knows better:
+ *
+ *   • Diet fails closed because feeding meat to a vegan is a harm we would be
+ *     causing, and the user cannot check our work.
+ *   • Shelf life fails open because a missing FoodKeeper row is a gap in a US
+ *     dataset, not a claim that the food is fragile — and the ingredients it
+ *     misses are mostly hardy aromatics (serai, lengkuas, daun salam) that ship
+ *     fine. Blocking a lemongrass seller from using kargo on the strength of a
+ *     dataset that never covered lemongrass would be inventing a rule, and the
+ *     vendor holding the stock knows its condition better than we do.
+ */
+export function canCarry(courier: Courier, shelfLifeDays: number | null): boolean {
+  if (shelfLifeDays === null) return true;
+  return courier.transitDays < shelfLifeDays;
+}
+
+export type CourierOption = {
+  courier: Courier;
+  /** False when this courier would outlast the ingredient. */
+  ok: boolean;
+  /** Populated only when `ok` is false — why it cannot carry this. */
+  reason?: string;
+};
+
+/**
+ * Every courier the vendor offers, each marked shippable or not.
+ *
+ * The UI wants the rejects too — a greyed-out "JNE Reguler — 3 hari di jalan,
+ * pakcoy cuma tahan 3 hari" teaches the vendor the rule, where silently
+ * dropping it just looks broken. Order follows COURIERS (fastest first), not
+ * viability, so the list does not jump around between ingredients.
+ */
+export function courierOptions(
+  vendorCouriers: readonly string[],
+  shelfLifeDays: number | null,
+): CourierOption[] {
+  const offered = new Set(vendorCouriers);
+  return COURIERS.filter((courier) => offered.has(courier.id)).map((courier) => {
+    if (canCarry(courier, shelfLifeDays)) return { courier, ok: true };
+    return {
+      courier,
+      ok: false,
+      reason:
+        `${courier.transitDays} hari di jalan, sedangkan bahan ini hanya ` +
+        `tahan ${shelfLifeDays} hari.`,
+    };
+  });
+}
+
+/**
+ * Which of the vendor's couriers can carry this ingredient — the set stored on
+ * `listing.couriers`.
+ *
+ * Empty is a meaningful answer and the caller must handle it: it means this
+ * shop has no way to get this ingredient to anyone alive, which the schema
+ * turns into a rejected listing rather than a listing nobody can receive.
+ */
+export function shippableCouriers(
+  vendorCouriers: readonly string[],
+  shelfLifeDays: number | null,
+): CourierId[] {
+  return courierOptions(vendorCouriers, shelfLifeDays)
+    .filter((option) => option.ok)
+    .map((option) => option.courier.id);
+}
+
+/**
+ * True when we have no shelf life for this ingredient, so `shippableCouriers`
+ * waved everything through on trust rather than on evidence. The UI says so —
+ * an unexplained "all couriers fine" on a leafy green is exactly the kind of
+ * quiet wrongness that gets someone a box of slime.
+ */
+export const shelfLifeUnknown = (shelfLifeDays: number | null): boolean => shelfLifeDays === null;
+
+/** The fastest courier a vendor offers for this ingredient, or null. */
+export function fastestCourier(
+  vendorCouriers: readonly string[],
+  shelfLifeDays: number | null,
+): Courier | null {
+  const [first] = courierOptions(vendorCouriers, shelfLifeDays).filter((option) => option.ok);
+  return first?.courier ?? null;
+}
