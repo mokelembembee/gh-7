@@ -116,117 +116,6 @@ mostly hardy aromatics that ship fine. Blocking a lemongrass seller from using
 kargo on the strength of a dataset that never covered lemongrass would be
 inventing a rule. The UI says so on the listing rather than pretending to know.
 
-## Drops, and the demand board
-
-Surplus tells cooks what to cook. A **drop** (`offer`) is where that advice turns
-into a quantity someone can harvest against — one region, one date, one pickup
-point. Cooks claim a share (`order` + `order_line`), and the vendor reads the
-total.
-
-```
-order_line ──group by offer+ingredient──> demand (view) ─┐
-order      ──group by offer────────────> offer_headline ─┴─> GET /vendor/demand
-```
-
-That closes the loop `listing → surplus → search` opens: 200 people each wanting
-300g is not a customer, it is 200 problems. Pooled against one date it is 60kg
-and one trip.
-
-### The aggregate is public; the orders are not
-
-`order` and `order_line` are `WHERE user = $auth.id` — **a vendor cannot read a
-single one of them.** What a named person is cooking on Saturday is nobody's
-business, least of all a stranger who sells cabbage.
-
-So the obvious implementation is a trap. `SELECT ... FROM order WHERE offer = $x`,
-run as the vendor, does not error and does not return a small answer — it returns
-**zero, with status OK, forever.**
-
-`demand` and `offer_headline` are what make the screen possible at all: a view's
-rows are materialised by the engine as part of the source write, so reading one
-checks only the **view's** permissions. Verified rather than assumed — a vendor
-reads `[]` from `order_line` and the full aggregate from `demand` in the same
-session. The farmer learns 47 people are cooking their kubis without learning the
-name of one of them.
-
-### Lines are rows, not an array on the order
-
-The tempting shape is `order.box = [{ingredient, qty, price}, ...]`. Aggregating
-an array field means flattening it in **every** query, and nothing stops you
-forgetting:
-
-```surql
--- Returns status:OK. And `total: 0`, and one row per distinct box SHAPE.
-SELECT ingredient, math::sum(qty) AS total
-FROM (SELECT VALUE box FROM order WHERE offer = $offer) GROUP BY ingredient;
-```
-
-Confirmed on 3.2.1. No error, no warning, a plausible-looking answer — the kind
-of bug that ships. As rows, the problem does not exist: `demand` aggregates them
-the way `surplus` aggregates `listing`, natively and incrementally.
-
-### `count()` means people, and only because of two indexes
-
-`order_user_offer UNIQUE` (one order per person per drop) and
-`order_line_order_ingredient UNIQUE` (one line per ingredient per order) are what
-make `count()` a headcount rather than a row count. Drop either and the number is
-the same integer right up until someone orders twice, at which point it is quietly
-a lie on the one screen this app exists to show. Re-ordering **updates**; the ids
-are derived from those same pairs (`src/server/offers.ts`), so a double tap is one
-claim.
-
-### The harvest clock is a `max`, and it is not in the view
-
-Two independent reasons it lives in `src/lib/harvest.ts` and not in SurrealQL:
-
-**It would raise.** Offsets derive from `shelf_life_days`, which is legitimately
-`NONE` for part of the catalog (tomat), and `math::min`/`max` raise on `NONE` —
-and a view's error propagates back to the *source* write. The clock would reject a
-cook's order with a message naming a function they never called. Same trap the
-surplus view documents above.
-
-**The sign is a trap.** "The most fragile item sets the harvest time" is true and
-it means `max`, because offsets are **negative**: kubis at `-26` may be pulled the
-day before and keeps; pakcoy at `-3` must not leave the ground until the morning.
-Each is the *earliest* that item may be cut, so one harvest cannot start before
-the tightest constraint — and `-3` is **later** than `-26`, so the tightest is the
-greatest.
-
-`min` is the natural thing to write and wrong in the worst available way:
-`min(-26, -3) = -26` picks the most *durable* item, schedules the box a day early,
-and wilts the pakcoy it was meant to protect. It never raises, and every box
-holding anything durable returns that same `-26` — so the fragile case, the only
-case the rule exists for, is exactly the one that silently stops mattering.
-
-On the demo drop it earns itself: 1.25kg of pakcoy moves a 57kg cabbage harvest
-from *Jumat 06.00* to **Sabtu 05.00**. The card says why, because otherwise it
-reads as a bug.
-
-> **The bands are ours; the shelf life is FoodKeeper's.** `harvestOffsetHours`
-> maps days→hours in three coarse bands — a judgement, not a measurement, and
-> coarse on purpose because the source has no finer precision to offer. Same class
-> of invented number as the transit column above. The ethylene lists are the same:
-> short and conservative, because a wrong pair costs the card's credibility, and
-> the card is the only thing on the screen telling someone how to do their job.
->
-> Note the folklore trap this avoids: **selada reads as fragile and is 14 days** in
-> FoodKeeper, same as kubis. Any rule that hardcodes a guess per ingredient rather
-> than reading `shelf_life_days` gets it backwards. The genuinely fragile one here
-> is pakcoy, at 3.
-
-### Polled, not live
-
-`GET /vendor/demand?offer=:id`, every 4s. `LIVE SELECT` is unavailable over the
-HTTP `/sql` endpoint the SDK talks (`src/server/db.ts`), and `demand` is
-incrementally maintained, so a poll is one indexed read of a handful of rows.
-Nobody watching can tell.
-
-> **Check the numbers, not the status.** Every failure mode in this subsystem
-> returns `OK`. `bun scripts/demo-drop.ts` exists partly to print the view's
-> answer next to a total counted a different way — that arithmetic check is what
-> caught a `LET` statement silently eating the demand rows, while the headline
-> above it kept rendering 47 orang and the screen looked alive.
-
 ## Buying from a shop
 
 `/market` — pick a region's shop, fill a basket, choose a courier, buy. This is
@@ -242,17 +131,21 @@ listing.quantity_kg ──── minus ───────┴──> what is a
 **One shop per purchase**, because a courier and a pickup point belong to a shop.
 A basket spanning two shops is two deliveries wearing one coat.
 
-### The opposite trade-off to a drop
-
-|  | drop (`offer`/`order`) | purchase |
-| --- | --- | --- |
-| against | a **region** | one **shop** |
-| who reads it | nobody — only the `demand` aggregate | **both parties** |
-| whose stock | undecidable — two shops sell kubis | exact — it names the listing |
+### Both parties read it
 
 A purchase has to name a buyer: somebody hands somebody else a bag. So `purchase`
 is the one table where a vendor may read a row about a cook, and `FOR select
-WHERE user = $auth.id OR vendor.owner = $auth.id` says so out loud.
+WHERE user = $auth.id OR vendor.owner = $auth.id` says so out loud. Everything
+else here is either the vendor's (`listing`) or nobody's business at all.
+
+> There used to be a second way to order — a **drop**: a pooled, regional
+> pre-order aggregated into a headcount for the farmer. It is gone, and the
+> reason is worth keeping. It produced a number and a harvest time and stopped:
+> nobody was assigned to supply it, no stock was committed, no money moved, no
+> status ran. A purchase does all four. Two ways to order food, one of which did
+> nothing, is worse than one that works — and the aggregation it was there to
+> demonstrate survives in `sold`, which answers *whose* stock is spoken for
+> exactly, which a regional drop never could.
 
 ### `qty_committed` had to be a view, not a column
 
@@ -295,7 +188,7 @@ JNE Reguler is refused by the schema, not by a code path someone can skip.
 
 One purchase, one courier, so the courier must beat **every** line's shelf life —
 the intersection of the lines' courier sets, which is the set belonging to the
-most fragile thing in the bag. Exactly the harvest clock's rule, one table over.
+most fragile thing in the bag.
 
 It cannot come back empty, and that is structural rather than lucky: each line's
 set is the vendor's own couriers filtered by shelf life, so the sets are *nested*,
@@ -381,49 +274,6 @@ turning the gate on stops new shops without orphaning the ones already open.
 Password `demo-vendor-1234` (override with `DEMO_VENDOR_PASSWORD`). **These are
 real tenant accounts with a known password — do not seed them anywhere public.**
 
-## The demo drop
-
-`bun scripts/demo-drop.ts [--orders 47] [--region JAKARTA]` stages
-`offer:sabtu_kubis` with a room already in it, so `bun dev` has a harvest board
-worth looking at. Re-runnable (derived ids, and it prunes a previous larger run),
-fixed-seed random so the number on screen is the same number every time.
-
-It reads prices from the `surplus` view rather than hardcoding them, so a demo
-order's rupiah agrees with what `src/server/offers.ts` would have charged — and
-it prints the views' answer next to a hand-counted total, because everything here
-fails with status `OK`.
-
-The box mix is chosen to exercise the three cases that break naive
-implementations, all from real catalog data:
-
-- **pakcoy** (3 days) — drags the clock to `-3h` against kubis's `-26h`
-- **tomat** (`shelf_life_days` = `NONE`) — the case that raises inside a view
-- **tomat + leaves** — a real ethylene pair, so Bu Tini's card gets a real warning
-
-The two Jakarta shops read the same drop differently, which is the vendor-scoping
-working: Pasar Induk supplies all 7 lines; Bu Tini sees only kubis, pakcoy and
-tomat, because `WHERE ingredient IN $mine` is the *shop's own listings*. A Bandung
-shop asking for a Jakarta drop is refused outright — `IN $mine` is an ingredient
-filter and was never a regional one.
-
-Demo cooks are seeded as `user:demo_cook_NNN` with **no password** — they exist to
-be counted, not to log in.
-
-The numbers are chosen so the view reproduces the old seeded surplus *exactly*:
-the market vendors list at the file's prices, so each `min` is that price, and
-Bu Tini prices above them where she overlaps — so she cannot move a floor. She
-exists to make `vendor_count` real, and to give Jakarta a second seller of the
-same ingredient, without changing anything a cook sees. (The ranker reads price
-and shelf life, never quantity, so her stock is free of consequence there.)
-
-That second seller is not decoration: she is why "who commits this stock?" is a
-real question rather than a rhetorical one — see Known gaps.
-
-Re-seeding prunes **only within the demo shops** — scoped by owner, not a
-`NOT IN $keep` over the whole table. This table holds real users' inventory, and
-a prune that reached a live vendor's stock would delete their shop for the crime
-of not being in a JSON file.
-
 ## API
 
 | Route | Method | |
@@ -433,9 +283,6 @@ of not being in a JSON file.
 | `/api/vendor/listings` | GET | this shop's stock |
 | `/api/vendor/listings/:ingredient` | PUT | upsert one line (idempotent) |
 | `/api/vendor/listings/:ingredient` | DELETE | |
-| `/api/vendor/demand` | GET | `?offer=:id` — the harvest board for one drop |
-| `/api/offers` | GET | `?region=X` — open drops |
-| `/api/offers/:id/order` | GET/PUT/DELETE | a cook's own claim on a drop |
 | `/api/market` | GET | `?region=X` — shops and what they have left |
 | `/api/market/purchases` | GET/POST | this cook's purchases; buy a basket |
 | `/api/market/purchases/:id` | DELETE | withdraw, while still pending |
@@ -452,17 +299,17 @@ empty body and no error anywhere.
 curl -c v.jar -H 'content-type: application/json' \
   -d '{"username":"tani_jakarta","password":"demo-vendor-1234"}' \
   http://localhost:3000/api/auth/signin
-curl -b v.jar 'http://localhost:3000/api/vendor/demand?offer=sabtu_kubis'
+curl -b v.jar 'http://localhost:3000/api/market?region=JAKARTA'
 ```
 
 ## Testing
 
 `bun test src/lib` covers the judgement: `expedition.test.ts` pins the shelf-life
 guard (including that unknown fails open, and that `COURIERS` still matches the
-schema's literal list) and `harvest.test.ts` pins the drop clock — most usefully
-that one fragile item drags an otherwise durable box to `-3h`, which is the case
-`math::min` silently gets backwards. Both are pure, which is the half that can be
-pinned down — same split as `search.ts`.
+schema's literal list) and `basket.test.ts` pins the buy — most usefully that one
+fragile item narrows the whole basket's couriers, since a bag travels as one.
+Both are pure, which is the half that can be pinned down — same split as
+`search.ts`.
 
 ## Known gaps
 
@@ -481,15 +328,14 @@ pinned down — same split as `search.ts`.
   quantity, so it misleads nobody today; it would the moment anything did.
 - **Oversell is possible.** The stock check is a read before a write, not a lock —
   see the note above.
-- **Nothing cascades off a deleted user.** `order.user` and `purchase.user` are
-  record links with no cleanup behind them, so a deleted account's orders linger
-  and keep counting as a person in `offer_headline.orang` — the one number this
-  whole screen rests on. Unreachable today (there is no account deletion), but
-  the `AUTHENTICATE` clause does contemplate deleted users, and `SELECT ... FROM
-  order WHERE user.username = $x` cannot find them afterwards to clean up:
-  the link resolves to NONE and the `WHERE` matches nothing. The sweep that works
-  is `DELETE order WHERE user.id = NONE`. Whatever adds account deletion owns
-  this.
+- **Nothing cascades off a deleted user.** `purchase.user` is a record link with
+  no cleanup behind it, so a deleted account's purchases linger — and their lines
+  keep stock committed in `sold` with nothing left pointing at them. Unreachable
+  today (there is no account deletion), but the `AUTHENTICATE` clause does
+  contemplate deleted users, and `SELECT ... WHERE user.username = $x` cannot
+  find them afterwards to clean up: the link resolves to NONE and the `WHERE`
+  matches nothing. The sweep that works is `WHERE user.id = NONE`. Whatever adds
+  account deletion owns this.
 - **`location` is stored and never used.** It is a real `geometry<point>` so
   "shops near me" is a database question when someone wants it, but nothing asks
   yet — the region is doing all the work.

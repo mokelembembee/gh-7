@@ -2,15 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, ChevronLeft, MapPin, Receipt, Store, Truck } from "lucide-react";
+import { ChevronLeft, MapPin, Receipt, Store, Truck } from "lucide-react";
 import { NAV_BACK } from "@/components/route-swap";
 import { Button } from "@/components/ui/button";
 import { COURIER_BY_ID } from "@/lib/expedition";
 import { postJson } from "@/lib/api";
 import type { Purchase, Shop, ShopListing } from "@/server/market";
-import { DropPanel } from "./drop-panel";
 import { useBasket, useMarket } from "./use-market";
-import { useDrops } from "./use-drops";
 
 const rupiah = (value: number) => `Rp${value.toLocaleString("id-ID")}`;
 const kg = (value: number) => `${value.toLocaleString("id-ID", { maximumFractionDigits: 2 })} kg`;
@@ -182,9 +180,8 @@ function ShopDetail({
             ))}
           </div>
 
-          {/* Naming the item that narrowed the list, for the same reason the
-              harvest card names the one that set the clock: "only pickup and
-              instan" looks like a broken shop until you know the pakcoy did it. */}
+          {/* Naming the item that narrowed the list: "only pickup and instan"
+              reads as a broken shop until you know the pakcoy did it. */}
           {verdict.couriers.constrainedBy ? (
             <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
               <Truck className="mt-px size-3 shrink-0" />
@@ -254,11 +251,7 @@ export function MarketApp() {
   const router = useRouter();
   const { region, askedRegion, shops, purchases, loading, error, setError, reload } = useMarket();
   const [openShop, setOpenShop] = useState<string | null>(null);
-  const [tab, setTab] = useState<"shops" | "drops" | "purchases">("shops");
-  // Its own hook, not useMarket's: a drop is a pooled claim at the region's
-  // floor with no shop and no courier; a purchase names a shop. They cannot
-  // share a basket, so they do not share a hook. See use-drops.ts.
-  const drops = useDrops(region);
+  const [tab, setTab] = useState<"shops" | "purchases">("shops");
 
   const withdraw = async (id: string) => {
     try {
@@ -325,23 +318,13 @@ export function MarketApp() {
         </button>
       </header>
 
-      {error ?? (tab === "drops" ? drops.error : null) ? (
+      {error ? (
         <p role="alert" className="border-b border-destructive/20 bg-destructive/5 px-4 py-2 text-xs text-destructive">
-          {error ?? drops.error}
+          {error}
         </p>
       ) : null}
 
-      {tab === "drops" ? (
-        <DropPanel
-          offers={drops.offers}
-          menu={drops.menu}
-          orders={drops.orders}
-          loading={drops.loading}
-          region={region ?? ""}
-          onChanged={drops.reload}
-          onError={setError}
-        />
-      ) : tab === "shops" ? (
+      {tab === "shops" ? (
         shops.length === 0 ? (
           <p className="grid flex-1 place-items-center px-6 text-center text-sm text-muted-foreground">
             Belum ada toko yang jual di {region}.
@@ -369,7 +352,6 @@ export function MarketApp() {
         {(
           [
             { id: "shops", label: "Toko", icon: Store },
-            { id: "drops", label: "Drop", icon: CalendarDays },
             { id: "purchases", label: "Pesanan", icon: Receipt },
           ] as const
         ).map(({ id, label, icon: Icon }) => (

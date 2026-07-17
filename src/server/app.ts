@@ -2,11 +2,9 @@ import { Elysia } from "elysia";
 import { authRoutes } from "./auth";
 import { chatRoutes } from "./chat";
 import { cookRoutes } from "./cook";
-import { demandRoutes } from "./demand";
 import { HttpError } from "./errors";
 import { groupRoutes } from "./groups";
 import { marketRoutes, salesRoutes } from "./market";
-import { offerRoutes } from "./offers";
 import { prefsRoutes } from "./prefs";
 import { searchRoutes } from "./search";
 import { vendorRoutes } from "./vendor";
@@ -42,18 +40,8 @@ export const app = new Elysia({ prefix: "/api" })
   // listings are what the `surplus` view aggregates, so this is where the
   // ranking the client side runs on actually comes from.
   .use(vendorRoutes)
-  // A drop, and a cook's claim on one. The write side of the aggregation below:
-  // scattered orders are worth nothing to a farmer until they are pooled against
-  // a single date.
-  .use(offerRoutes)
-  // ...and the pooled answer, read back by the vendor who has to harvest it.
-  // Kept out of vendorRoutes because it shares nothing with stock management: it
-  // reads only the `demand`/`offer_headline` views, and the reason it can — while
-  // never reading an order — is the whole point (see ./demand.ts).
-  .use(demandRoutes)
-  // Buying from one named shop, which is the opposite trade-off to a drop: no
-  // pooling, no anonymity, and therefore an exact answer to whose stock is
-  // committed. See ./market.ts.
+  // Buying from a named shop: the storefront over `listing`, and the only way
+  // anything is actually bought. See ./market.ts.
   .use(marketRoutes)
   // The same purchases read from behind the counter. Under /vendor rather than
   // /market because it is the shop's worklist, not a storefront.

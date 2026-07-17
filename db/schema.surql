@@ -673,221 +673,32 @@ DEFINE FIELD OVERWRITE vendor_count ON surplus TYPE int;
 DEFINE INDEX OVERWRITE surplus_region ON surplus FIELDS region;
 
 -- ---------------------------------------------------------------------------
--- offer
+-- drops (offer / order / order_line / demand / offer_headline) — REMOVED
 -- ---------------------------------------------------------------------------
--- A drop: one scheduled collective cook, for one region, on one date.
+-- A drop was a pooled, regional pre-order: many cooks claim a share of one
+-- date's harvest, and two views aggregated them into a number for the farmer.
 --
--- This is the other half of the loop `surplus` opens. Surplus says a region has
--- too much kubis and search tells cooks to cook it; an offer is the moment that
--- advice becomes a quantity somebody can harvest against. Scattered orders are
--- worth nothing to a farmer — 200 people each wanting 300g is not a customer,
--- it is 200 problems. Aggregated against one drop, it is 60kg and one trip.
+-- It is gone because it never closed. It produced a headcount and a harvest
+-- time and stopped there: nobody was assigned to supply it, no stock was
+-- committed, no money moved, and no status ran. Meanwhile `purchase` below does
+-- all four against a named shop. Two ways to order food, one of which did
+-- nothing, is worse than one that works — and the one that did nothing was the
+-- one a reader had to have explained to them.
 --
--- Seeded, not user-created: create/update/delete are NONE like the reference
--- tables above, and scripts/seed.ts writes them with root. Who may open a drop
--- (ops? a vendor? a group of cooks?) is a product question nobody has answered,
--- and NONE is the answer that does not have to be walked back — widening a
--- permission later is a migration, narrowing one after people have used it is
--- an incident.
-DEFINE TABLE OVERWRITE offer SCHEMAFULL
-    PERMISSIONS
-        FOR select WHERE $auth.id != NONE
-        FOR create, update, delete NONE;
-
-DEFINE FIELD OVERWRITE title ON offer TYPE string
-    ASSERT string::len(string::trim($value)) > 0;
--- Which region's surplus this drop is against. Shape-asserted exactly like
--- vendor.region and user.prefs.region, and for the same reason: it is a scoping
--- key, so 'Jakarta' and 'JAKARTA' must not name two different markets.
-DEFINE FIELD OVERWRITE region ON offer TYPE string
-    ASSERT string::matches($value, '^[A-Z][A-Z_]{1,31}$');
--- What the room is cooking. option<> because a drop can be "kubis, whatever you
--- do with it" — the recipe is a suggestion, not the contract.
-DEFINE FIELD OVERWRITE recipe ON offer TYPE option<record<recipe>>;
--- When everyone collects. THE reference point for the whole harvest schedule:
--- every offset in src/lib/harvest.ts is hours relative to this instant.
-DEFINE FIELD OVERWRITE drop_at ON offer TYPE datetime;
-DEFINE FIELD OVERWRITE pickup_point ON offer TYPE string DEFAULT '';
--- 'closed' stops new orders without deleting the drop or its history. The
--- fulfillment card must keep rendering after close — that is when the farmer
--- actually reads it.
-DEFINE FIELD OVERWRITE status ON offer TYPE string DEFAULT 'open'
-    ASSERT $value IN ['open', 'closed'];
-DEFINE FIELD OVERWRITE created_at ON offer TYPE datetime DEFAULT time::now() READONLY;
-
-DEFINE INDEX OVERWRITE offer_region ON offer FIELDS region;
-DEFINE INDEX OVERWRITE offer_status ON offer FIELDS status;
-
--- ---------------------------------------------------------------------------
--- order
--- ---------------------------------------------------------------------------
--- One person's claim on one drop. The box itself is `order_line` below.
+-- What the aggregation demonstrated is not lost, it just moved: `sold` groups
+-- purchase_line by listing and answers "whose stock is spoken for" EXACTLY,
+-- which is the question a drop could never answer (an offer was regional, and
+-- two Jakarta shops both sell kubis, so allocation had no rule).
 --
--- AN ORDER IS PRIVATE. select is `user = $auth.id` and stays that way: what a
--- named individual is cooking on Saturday is nobody's business, least of all a
--- stranger who happens to sell cabbage. The vendor never reads this table — they
--- read the `demand` and `offer_headline` views, which are aggregates over rows
--- they cannot see individually. That separation is the entire privacy model and
--- it is VERIFIED, not assumed: a view's rows are materialised by the engine as
--- part of the source write, so reading one checks the VIEW's permissions only.
-DEFINE TABLE OVERWRITE order SCHEMAFULL
-    PERMISSIONS
-        FOR select, create, update, delete WHERE user = $auth.id;
-
-DEFINE FIELD OVERWRITE user ON order TYPE record<user> READONLY;
-DEFINE FIELD OVERWRITE offer ON order TYPE record<offer> READONLY;
--- How many people this cook is feeding. The `porsi` half of the headline.
-DEFINE FIELD OVERWRITE servings ON order TYPE int ASSERT $value > 0;
--- Rupiah, int. Not a float, for the same reason listing.price_idr_per_kg is not:
--- rupiah has no subunit in practice, and a float total renders as 63000.00000001
--- somewhere eventually. Contrast qty_kg on order_line, which is genuinely
--- fractional and where that drift is real and handled — see the view below.
-DEFINE FIELD OVERWRITE total_price ON order TYPE int ASSERT $value >= 0;
-DEFINE FIELD OVERWRITE created_at ON order TYPE datetime DEFAULT time::now() READONLY;
-
--- ONE ORDER PER PERSON PER DROP, and this index is the only reason the headline
--- means what it says. `count()` on offer_headline is reported to a farmer as
--- "47 orang" — 47 PEOPLE, not 47 rows. Drop this index and the number silently
--- becomes a count of orders, which is the same integer right up until someone
--- orders twice and it is quietly a lie on the one screen this app exists to
--- show. Re-ordering updates the existing order; it does not stack a second.
-DEFINE INDEX OVERWRITE order_user_offer ON order FIELDS user, offer UNIQUE;
-DEFINE INDEX OVERWRITE order_offer ON order FIELDS offer;
-
--- ---------------------------------------------------------------------------
--- order_line
--- ---------------------------------------------------------------------------
--- One ingredient in one person's box. Rows, NOT an array field on `order`.
---
--- THIS IS THE WHOLE DESIGN DECISION, so it is worth saying why. The obvious
--- shape is `order.box = [{ingredient, qty, price}, ...]`, and it is a trap:
--- aggregating an array field means flattening it in every query
--- (`(SELECT VALUE box FROM order).flatten()`), and SurrealDB does not stop you
--- forgetting. Grouping the un-flattened version returns `status: OK` with
--- `total: 0` and one row per distinct box SHAPE — a plausible-looking answer,
--- silently wrong, which is exactly the kind of bug that ships. (Confirmed
--- against 3.2.1: the un-flattened GROUP BY really does return zeros and OK.)
---
--- As rows, none of that exists. The `demand` view below aggregates them the same
--- way `surplus` aggregates `listing` — natively, incrementally, no flatten, no
--- footgun — and this table is the one place the box shape is enforced.
-DEFINE TABLE OVERWRITE order_line SCHEMAFULL
-    PERMISSIONS
-        FOR select, update, delete WHERE user = $auth.id
-        -- Three conditions, and each one closes a different hole:
-        --   user = $auth.id    — you may only write your own lines.
-        --   order.user         — ...and only onto your OWN order, so a line
-        --                        cannot be stapled to a stranger's box.
-        --   offer = order.offer — ...and it lands in the drop its order is
-        --                        actually for. `offer` is denormalised (see
-        --                        below), and an unchecked copy is just a lie
-        --                        waiting to be told: without this, a cook could
-        --                        pour qty into a drop they never ordered from
-        --                        and the farmer would harvest against it.
-        FOR create WHERE user = $auth.id
-            AND order.user = $auth.id
-            AND offer = order.offer;
-
-DEFINE FIELD OVERWRITE order ON order_line TYPE record<order> READONLY;
--- Denormalised from order.user, so the permission above is a field comparison
--- rather than a record traversal on every row of every aggregate rebuild.
-DEFINE FIELD OVERWRITE user ON order_line TYPE record<user> READONLY;
--- Denormalised from order.offer, and NOT for speed — the `demand` view groups on
--- it, and a view is only recomputed when its SOURCE table is written. Grouping
--- on `order.offer` would mean the view never notices anything. Same reasoning as
--- listing.region, which copies vendor.region for the surplus view. The create
--- permission above is what keeps the copy honest.
-DEFINE FIELD OVERWRITE offer ON order_line TYPE record<offer> READONLY;
-DEFINE FIELD OVERWRITE ingredient ON order_line TYPE record<ingredient> READONLY;
--- Genuinely fractional — 300g of cabbage is 0.3. Floats sum with drift
--- (0.3 + 1.0 + 1.25 + ... = 3.1999999999999997, observed), which is why the
--- serializer rounds at the boundary rather than pretending otherwise. Same
--- exposure `surplus.quantity_kg` already carries; not a new problem.
-DEFINE FIELD OVERWRITE qty_kg ON order_line TYPE number ASSERT $value > 0;
-DEFINE FIELD OVERWRITE price_idr ON order_line TYPE int ASSERT $value >= 0;
-
--- One line per ingredient per order. This is what makes `count()` on the demand
--- view below equal PEOPLE rather than rows: one line per (order, ingredient),
--- one order per (user, offer), therefore one line per person per ingredient per
--- drop. Ordering more cabbage raises qty_kg on your existing line.
-DEFINE INDEX OVERWRITE order_line_order_ingredient ON order_line FIELDS order, ingredient UNIQUE;
-DEFINE INDEX OVERWRITE order_line_offer_ingredient ON order_line FIELDS offer, ingredient;
-
--- ---------------------------------------------------------------------------
--- demand  (view over order_line)
--- ---------------------------------------------------------------------------
--- 200 scattered orders, one number per ingredient. The output of the engine
--- `surplus` is the fuel for, and the screen a farmer harvests against.
---
--- A view rather than a query for two reasons, and the second is the important
--- one. It is incrementally maintained, so this costs nothing to poll. And it is
--- readable by a vendor who CANNOT read a single underlying order — the aggregate
--- is public, the individuals are not. Doing this as a plain query against
--- `order` (as the vendor) would return an empty set and therefore zeros, with
--- status OK, forever. The view is what lets the farmer see 60kg without ever
--- learning who ordered it.
---
--- ONLY qty and price are aggregated here, and shelf life is deliberately absent
--- for exactly the reason `surplus` gives above: it hangs off `ingredient`, it is
--- legitimately NONE for some (tomat), and math::min/max RAISES on NONE. A view's
--- error propagates back to the source write — so a harvest clock computed in
--- here would reject a cook's ORDER with a message naming a function they never
--- called, on the day of the drop. The clock is computed on read instead, where
--- unknown can be handled as unknown: see src/lib/harvest.ts.
-DEFINE TABLE OVERWRITE demand SCHEMAFULL
-    PERMISSIONS
-        FOR select WHERE $auth.id != NONE
-        -- Derived. Writes go to `order_line`.
-        FOR create, update, delete NONE
-    AS SELECT
-        offer,
-        ingredient,
-        math::sum(qty_kg) AS qty_kg,
-        math::sum(price_idr) AS rupiah,
-        -- PEOPLE, per the unique index on order_line above — how many cooks want
-        -- this ingredient in this drop. Not a row count that happens to match.
-        count() AS orang
-    FROM order_line
-    GROUP BY offer, ingredient;
-
-DEFINE FIELD OVERWRITE offer ON demand TYPE record<offer>;
-DEFINE FIELD OVERWRITE ingredient ON demand TYPE record<ingredient>;
-DEFINE FIELD OVERWRITE qty_kg ON demand TYPE number;
-DEFINE FIELD OVERWRITE rupiah ON demand TYPE int;
-DEFINE FIELD OVERWRITE orang ON demand TYPE int;
-
-DEFINE INDEX OVERWRITE demand_offer ON demand FIELDS offer;
-
--- ---------------------------------------------------------------------------
--- offer_headline  (view over order)
--- ---------------------------------------------------------------------------
--- The line the video ends on: "47 orang — masak kubis Anda hari Sabtu".
---
--- Same privacy trick as `demand`, and it matters more here: this counts a
--- vendor's customers without exposing one of them. `orang` is `count()` and is
--- only people because of order_user_offer UNIQUE — see the note there.
---
--- A farmer who has grown cabbage for eleven years has never met one person who
--- ate it. That number is a count() and costs nothing, and it is the only thing
--- on the screen anyone will feel.
-DEFINE TABLE OVERWRITE offer_headline SCHEMAFULL
-    PERMISSIONS
-        FOR select WHERE $auth.id != NONE
-        FOR create, update, delete NONE
-    AS SELECT
-        offer,
-        count() AS orang,
-        math::sum(servings) AS porsi,
-        math::sum(total_price) AS rupiah
-    FROM order
-    GROUP BY offer;
-
-DEFINE FIELD OVERWRITE offer ON offer_headline TYPE record<offer>;
-DEFINE FIELD OVERWRITE orang ON offer_headline TYPE int;
-DEFINE FIELD OVERWRITE porsi ON offer_headline TYPE int;
-DEFINE FIELD OVERWRITE rupiah ON offer_headline TYPE int;
-
-DEFINE INDEX OVERWRITE offer_headline_offer ON offer_headline FIELDS offer;
+-- REMOVE, not merely deleted from this file: these tables hold rows, and
+-- `DEFINE ... OVERWRITE` is additive (docs/data.md) — dropping the definitions
+-- alone would leave 47 orders, their lines, and two views quietly maintained
+-- underneath. Order matters: the views read order/order_line, so they go first.
+REMOVE TABLE IF EXISTS demand;
+REMOVE TABLE IF EXISTS offer_headline;
+REMOVE TABLE IF EXISTS order_line;
+REMOVE TABLE IF EXISTS order;
+REMOVE TABLE IF EXISTS offer;
 
 -- ---------------------------------------------------------------------------
 -- purchase
