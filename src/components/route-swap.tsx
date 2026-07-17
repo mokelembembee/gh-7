@@ -1,65 +1,44 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
-import { ScreenSwap } from "./screen-transition";
-
-/**
- * How far into the app each segment sits, which is all the swap wants from a
- * route: bigger is deeper, so /login → /chat travels forward and signing out
- * travels back. The numbers are ordinal — only their order is read.
- *
- * The order is the one the app actually walks. The landing hands off to /login
- * (scene-start.tsx); /login sends a brand-new cook to /onboarding, by way of
- * /chat bouncing them there once (chat-app.tsx); /onboarding ends at /chat.
- * /vendor is a *peer* of /chat, not a room beyond it: a tenant's sign-in lands
- * there instead, and nothing in either screen links to the other.
- */
-const DEPTH: Record<string, number> = {
-  "/": 0,
-  "/login": 1,
-  "/onboarding": 2,
-  "/chat": 3,
-  "/vendor": 3,
-};
-
-/**
- * /invite/<token> is a front door like /login — it is a link handed to someone
- * from outside, and it trades places with /login while it works out who they
- * are (invite-landing.tsx). Anything unrecognised is treated as the very front,
- * so an unknown route is somewhere you come *back* from, never deeper in.
- */
-function depthOf(pathname: string) {
-  if (pathname in DEPTH) return DEPTH[pathname];
-  return pathname.startsWith("/invite/") ? 1 : 0;
-}
+import { ViewTransition, type ReactNode } from "react";
 
 /**
  * The app's route segments, slid rather than cut.
  *
- * Lives in the root layout, so `children` is whichever page is mounted and a
- * navigation is the only thing that changes it. Next re-renders the layout's
- * children in place on a client navigation without re-running the layout itself,
- * so this component survives the trip and can hold the outgoing page.
+ * Unlike the other two screen transitions (./screen-transition.tsx), this one
+ * cannot be done in React alone, and the reason is worth writing down
+ * because the obvious attempt looks like it works: hold the previous `children`
+ * and slide it away. But a layout's `children` is not the outgoing page. It is a
+ * router-driven node that renders whatever route is *current*, so a held copy of
+ * it renders the incoming page a second time — two identical screens sliding
+ * past each other. The old page's tree is already gone by the time we know we
+ * left it. Only the browser still has it, as the snapshot the View Transitions
+ * API takes, which is what this hands the job to.
+ *
+ * Direction is not inferred here. It is declared by whoever navigates, as a
+ * `transitionTypes` on the Link or the router call, because only the caller
+ * knows whether a move is progress or retreat — and the ones that are neither
+ * say nothing at all. `default: "none"` is what makes that silence work: an
+ * untagged navigation does not animate, which is exactly right for the app's
+ * several *corrections* (a stale session bouncing to /login, a new cook bounced
+ * to /onboarding, a first paint). Those are not travel. They should not look
+ * like it, and now they don't have to opt out of anything to avoid it.
  */
+export const NAV_FORWARD = ["nav-forward"];
+export const NAV_BACK = ["nav-back"];
+
+const DIRECTIONS = {
+  "nav-forward": "nav-forward",
+  "nav-back": "nav-back",
+  default: "none",
+} as const;
+
 export function RouteSwap({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-
-  // Where we came from, and the answer it produced, both banked in one go.
-  //
-  // The answer has to be banked, not recomputed: adjusting state during render
-  // makes React discard this render and re-run the body, and by then `nav` has
-  // caught up — so a `back` derived from it on the way out would read false
-  // every single time. The comparison is only true once, on the render that
-  // first sees the new path, which is the same render ScreenSwap reads it on.
-  const [nav, setNav] = useState({ pathname, back: false });
-  if (nav.pathname !== pathname) {
-    setNav({ pathname, back: depthOf(pathname) < depthOf(nav.pathname) });
-  }
-
   return (
-    <ScreenSwap id={pathname} back={nav.back} className="min-h-0 flex-1">
+    // No wrapper element: ViewTransition names the DOM node its child already
+    // renders, so `main`'s flex contract and every page's `h-full` are untouched.
+    <ViewTransition enter={DIRECTIONS} exit={DIRECTIONS} default="none">
       {children}
-    </ScreenSwap>
+    </ViewTransition>
   );
 }

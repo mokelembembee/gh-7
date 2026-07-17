@@ -7,8 +7,15 @@
 // (db/schema.surql), so a signed-in token is enough and the server never needs
 // standing credentials.
 import { RecordId, type Surreal } from "surrealdb";
-import type { CatalogIngredient, CookRecipe, UnlockedRecipe } from "@/lib/cook";
-import { reject, type Prefs, type Rejection, type SearchIngredient } from "@/lib/search";
+import type { CatalogIngredient, CookRecipe, RecipeSet, UnlockedRecipe } from "@/lib/cook";
+import {
+  DEFAULT_PREFS,
+  searchRecipes,
+  type Prefs,
+  type Rejection,
+  type SearchIngredient,
+  type SurplusRow,
+} from "@/lib/search";
 import { withDb } from "./db";
 
 type IngredientRow = {
@@ -48,10 +55,15 @@ type RecipeRow = {
   id: RecordId;
   title: string;
   url?: string;
+  author?: { name: string; url?: string };
   image?: string;
   servings?: string;
   base_servings?: number;
   amounts?: AmountRow[];
+  /** Undefined unless the query asked — only the reveal does. See below. */
+  steps?: string[];
+  /** Lines in the original, `ingredients` resolved or not. Same caveat. */
+  ingredient_count?: number;
   ingredients: RecordId[];
   // Only `reject` reads these two, and they stay out of CookRecipe on purpose:
   // a CookRecipe ends up in `session.reveal` on the channel, and the room has
@@ -181,6 +193,17 @@ export type RecipeMatch = {
 const RECIPE_FIELDS =
   "id, title, url, image, servings, base_servings, amounts, ingredients, difficulty, tools";
 
+/**
+ * The above, plus the method and the credit that has to travel with it.
+ *
+ * Kept apart from `RECIPE_FIELDS` because `matchRecipes` loads every candidate
+ * the pantry touches — a few hundred rows — and keeps one. `steps` is the
+ * largest field on the table, and the ranker has no use for a method: pulling
+ * it through would fetch a few hundred of them in order to drop them. The
+ * reveal reads one row by id and wants all of it.
+ */
+const RECIPE_FIELDS_WITH_METHOD = `${RECIPE_FIELDS}, steps, author, ingredient_count`;
+
 export type MatchResult = {
   matches: RecipeMatch[];
   /**
@@ -192,43 +215,56 @@ export type MatchResult = {
 };
 
 /**
- * The dishes a pantry can most nearly make and the room is actually allowed to
- * eat, best first.
+ * The dishes this room can most nearly make, is actually allowed to eat, and
+ * would do the most good by cooking — best first.
  *
  * `WHERE ingredients CONTAINSANY $have` is the query db/schema.surql builds the
  * `recipe_ingredients` index for, and it narrows the candidates. The *ranking*
- * happens here in JS rather than in SurrealQL: it is set arithmetic against the
+ * happens in JS rather than in SurrealQL: it is set arithmetic against the
  * pantry, so it would need array::intersect + an ORDER BY over a computed
  * alias, and the result set is already bounded to "recipes sharing at least one
  * ingredient with this fridge" — a few hundred small rows at this catalog's
  * size. Worth moving into the query if the recipe table ever grows by an order
  * of magnitude.
  *
- * `prefs` is the room, pooled (`pooledPrefs`, src/lib/cook.ts), and it FILTERS
- * rather than ranks — via `reject`, the same function the browse search uses.
- * This is the convergence the note at the top of ./search.ts asks for, and
- * until it existed this function had no idea who it was cooking for: a group
- * with a vegan in it could be handed rendang, and one with a peanut allergy
- * could be handed gado-gado. Defaulting to DEFAULT_PREFS keeps it honest for
- * callers with nothing to say — permissive, filtering nothing.
+ * It does not do that arithmetic itself. It hands the rows to `searchRecipes`
+ * (src/lib/search.ts) — the same ranker the browse search runs — and maps the
+ * result back onto the full recipe rows this caller needs. That is the
+ * convergence the note at the top of ./search.ts asks for, and the reason it
+ * had to happen is that W_SURPLUS/W_PANTRY are the app's entire editorial
+ * policy: a second copy of the formula here would be a second policy, drifting
+ * from the one docs/data.md describes. This function's remaining job is the
+ * half a pure ranker cannot do — loading rows, and turning ids back into
+ * dishes.
  *
- * The filter runs BEFORE the ranking, which is the whole point: a dish someone
- * cannot eat is not a low-scoring match, it is not a match.
+ * `prefs` is the room, pooled (`pooledPrefs`, src/lib/cook.ts). It FILTERS
+ * rather than ranks: until it arrived, this had no idea who it was cooking for,
+ * and a group with a vegan in it could be handed rendang. DEFAULT_PREFS keeps
+ * that honest for a caller with nothing to say — permissive, filtering nothing.
+ *
+ * `surplus` is the room's region, and empty is the ordinary case, not a
+ * failure: a room whose members haven't agreed on a region has no "nearby", so
+ * the surplus term drops to zero and the ranking falls back to pantry coverage.
+ * The caller loads it (see pickDish in ./cook.ts) because ./search.ts reaches
+ * ./prefs.ts, which reaches this file.
+ *
+ * `no_overlap` cannot fire here even though the ranker can raise it: every
+ * candidate came back from CONTAINSANY $have, so every candidate covers at
+ * least one pantry item.
  */
 export async function matchRecipes(
   token: string,
   have: string[],
   limit = 3,
-  prefs?: Prefs,
+  prefs: Prefs = DEFAULT_PREFS,
+  surplus: SurplusRow[] = [],
 ): Promise<MatchResult> {
-  const rejected: Record<Rejection, number> = {
-    too_hard: 0,
-    diet: 0,
-    avoided: 0,
-    missing_tool: 0,
-    no_overlap: 0,
-  };
-  if (have.length === 0) return { matches: [], rejected };
+  if (have.length === 0) {
+    return {
+      matches: [],
+      rejected: { too_hard: 0, diet: 0, avoided: 0, missing_tool: 0, no_overlap: 0 },
+    };
+  }
 
   const [rows, ingredients] = await Promise.all([
     withDb(async (db) => {
@@ -241,51 +277,41 @@ export async function matchRecipes(
     ingredientDiets(token),
   ]);
 
-  const pantry = new Set(have);
-  const matches: RecipeMatch[] = [];
-  for (const row of rows) {
-    if (prefs) {
-      const why = reject(
-        {
-          id: rid(row.id),
-          title: row.title,
-          // NONE -> null: unknown difficulty, which `reject` treats as "cannot
-          // judge", never as "easy".
-          difficulty: row.difficulty ?? null,
-          ingredients: (row.ingredients ?? []).map(rid),
-          tools: (row.tools ?? []).map(rid),
-        },
-        ingredients,
-        prefs,
-      );
-      if (why) {
-        rejected[why]++;
-        continue;
-      }
-    }
-    matches.push(score(toCookRecipe(row), pantry));
-  }
+  // The ranker speaks in ids and hands back ids; the room wants the dish, with
+  // its amounts and its link out.
+  const byId = new Map(rows.map((row) => [rid(row.id), row]));
+
+  const { ranked, rejected } = searchRecipes({
+    recipes: rows.map((row) => ({
+      id: rid(row.id),
+      title: row.title,
+      // NONE -> null: unknown difficulty, which `reject` treats as "cannot
+      // judge", never as "easy".
+      difficulty: row.difficulty ?? null,
+      ingredients: (row.ingredients ?? []).map(rid),
+      tools: (row.tools ?? []).map(rid),
+    })),
+    ingredients,
+    prefs,
+    surplus,
+    pantry: have,
+    limit,
+  });
 
   return {
-    matches: matches
-      // Coverage first — "how little would we have to go buy" is the question
-      // the room is actually asking — then absolute overlap, so a 4-of-4 beats
-      // a 2-of-2. Title only to keep the order stable across identical scores.
-      .sort(
-        (a, b) =>
-          coverage(b) - coverage(a) ||
-          b.covered.length - a.covered.length ||
-          a.recipe.title.localeCompare(b.recipe.title),
-      )
-      .slice(0, limit),
+    matches: ranked.map((entry) => ({
+      recipe: toCookRecipe(byId.get(entry.recipe.id)!),
+      covered: entry.covered,
+      missing: entry.missing,
+    })),
     rejected,
   };
 }
 
-/** One dish by id — the host swapping to something else in the list. */
+/** One dish by id, method and all — the reveal (see ./cook.ts). */
 export async function findRecipe(token: string, id: string): Promise<CookRecipe | null> {
   const row = await withDb(async (db) => {
-    const [rows] = await db.query<[RecipeRow[]]>(`SELECT ${RECIPE_FIELDS} FROM $id`, {
+    const [rows] = await db.query<[RecipeRow[]]>(`SELECT ${RECIPE_FIELDS_WITH_METHOD} FROM $id`, {
       id: new RecordId("recipe", id),
     });
     return rows?.[0];
@@ -298,9 +324,13 @@ function toCookRecipe(row: RecipeRow): CookRecipe {
     id: rid(row.id),
     title: row.title,
     url: row.url,
+    author: row.author,
     image: row.image,
     servings: row.servings,
     baseServings: row.base_servings,
+    // `[]` for the callers that didn't select it (see RECIPE_FIELDS): none of
+    // them show a method, and an empty one renders nothing.
+    steps: row.steps ?? [],
     // snake_case in the database, camelCase across the wire — and NONE comes
     // back undefined, while the scaler wants an explicit null for "no amount
     // stated", which it must not confuse with a zero.
@@ -312,7 +342,71 @@ function toCookRecipe(row: RecipeRow): CookRecipe {
       toTaste: amount.to_taste ?? false,
     })),
     ingredients: (row.ingredients ?? []).map(rid),
+    ingredientCount: row.ingredient_count,
   };
+}
+
+// ---------------------------------------------------------------------------
+// the sets
+// ---------------------------------------------------------------------------
+
+/** A set's member, FETCHed. The whole row arrives; almost none of it leaves. */
+type SetRecipeRow = {
+  id: RecordId;
+  image?: string;
+};
+
+type RecipeSetRow = {
+  id: RecordId;
+  label: string;
+  blurb: string;
+  recipes: SetRecipeRow[];
+  /** Selected because ORDER BY needs it in the projection — see loadSets. */
+  sort: number;
+};
+
+let sets: Promise<RecipeSet[]> | null = null;
+
+/**
+ * The collectible series, in display order.
+ *
+ * Cached for the life of the process, for the same two reasons the ingredient
+ * catalog above is: seed-time is the only writer, and the rows are identical
+ * for every user — a set is a fixed series, and whose shelf is being drawn
+ * against it is decided in the browser (`setProgress`, src/lib/cook.ts), not
+ * here. Three rows, so this is about round trips rather than bytes.
+ */
+export function recipeSets(token: string): Promise<RecipeSet[]> {
+  sets ??= loadSets(token).catch((err) => {
+    sets = null;
+    throw err;
+  });
+  return sets;
+}
+
+async function loadSets(token: string): Promise<RecipeSet[]> {
+  return withDb(async (db) => {
+    // `sort` is in the projection because SurrealDB requires an ORDER BY idiom
+    // to be selected — omitting it is a parse error at runtime, not a silently
+    // unsorted result. Same rule the catalog's ORDER BY name follows above.
+    //
+    // FETCH pulls each member's whole row, method and all. The map below is
+    // where that stops: a locked slot may show a photo and nothing else, so
+    // `id` and `image` are all that leave this function. Widen it and you have
+    // published the titles of dishes nobody has earned — see SetMember.
+    const [rows] = await db.query<[RecipeSetRow[]]>(
+      "SELECT id, label, blurb, recipes, sort FROM recipe_set ORDER BY sort FETCH recipes",
+    );
+    return (rows ?? []).map((row) => ({
+      id: rid(row.id),
+      label: row.label,
+      blurb: row.blurb,
+      recipes: (row.recipes ?? []).map((recipe) => ({
+        id: rid(recipe.id),
+        image: recipe.image,
+      })),
+    }));
+  }, token);
 }
 
 // ---------------------------------------------------------------------------
@@ -404,26 +498,4 @@ export async function unlockedRecipes(token: string): Promise<UnlockedRecipe[]> 
       groupName: row.group_name,
     }));
   }, token);
-}
-
-export function score(recipe: CookRecipe, pantry: Set<string>): RecipeMatch {
-  return {
-    recipe,
-    covered: recipe.ingredients.filter((id) => pantry.has(id)),
-    missing: recipe.ingredients.filter((id) => !pantry.has(id)),
-  };
-}
-
-// Over the ingredients we actually resolved, not the source's line count.
-//
-// `recipe.ingredient_count` looks like the natural denominator and is not one:
-// it counts *lines* in the original, while `ingredients` holds catalog
-// ingredients, and one line ("bawang merah dan bawang putih") can yield two. In
-// the seeded data matched_count/ingredient_count runs as high as 2.33, so it is
-// not a fraction and cannot rank anything. What it does mean is that a dish may
-// call for things outside our catalog entirely — which is why the checklist is
-// never the last word and the card always links out to `url`.
-function coverage(match: RecipeMatch): number {
-  const total = match.recipe.ingredients.length;
-  return total === 0 ? 0 : match.covered.length / total;
 }

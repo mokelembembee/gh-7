@@ -255,6 +255,16 @@ export function searchRecipes({
       totalUrgency > 0
         ? usesSurplus.reduce((sum, id) => sum + (weights.get(id) ?? 0), 0) / totalUrgency
         : 0;
+    // Over the ingredients we actually resolved, not the source's line count.
+    //
+    // A recipe row's `ingredient_count` looks like the natural denominator and
+    // is not one: it counts *lines* in the original, while `ingredients` holds
+    // catalog ingredients, and one line ("bawang merah dan bawang putih") can
+    // yield two. In the seeded data matched_count/ingredient_count runs as high
+    // as 2.33 — not a fraction, and it cannot rank anything. What it does mean
+    // is that a dish may call for things outside our catalog entirely, which is
+    // why a covered/missing checklist is never the last word and the card
+    // always links out to the original.
     const pantryScore = recipe.ingredients.length
       ? covered.length / recipe.ingredients.length
       : 0;

@@ -151,11 +151,18 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
     clearCookie(jar, STATE_COOKIE);
     clearCookie(jar, VERIFIER_COOKIE);
 
-    // Browser-facing endpoint: report failures via a query param on the
-    // homepage instead of a JSON body. Elysia's redirect() is
-    // Response.redirect(), which only accepts absolute URLs.
-    const home = (path: string) => new URL(path, env().appUrl).toString();
-    const fail = (reason: string) => redirect(home(`/?auth_error=${encodeURIComponent(reason)}`), 302);
+    // Browser-facing endpoint: report failures on the login form instead of in
+    // a JSON body. Both exits name a real screen rather than leaving `/` to work
+    // it out, because `/` is the landing (src/app/page.tsx) — it is the pitch,
+    // not a router. It has nowhere to show an OAuth error, and forwarding a
+    // signed-in reader off it would cost everyone else the page. /login already
+    // reads `auth_error` and has the wording for each reason.
+    //
+    // Elysia's redirect() is Response.redirect(), which only accepts absolute
+    // URLs.
+    const at = (path: string) => new URL(path, env().appUrl).toString();
+    const fail = (reason: string) =>
+      redirect(at(`/login?auth_error=${encodeURIComponent(reason)}`), 302);
 
     const google = googleClient();
     if (!google) return fail("google_not_configured");
@@ -182,7 +189,10 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
 
       const session = await mintSessionToken(user.id.toString());
       setCookie(jar, SESSION_COOKIE, session, SESSION_MAX_AGE);
-      return redirect(home("/"), 302);
+      // Straight to the chat, not through the role fork the login form runs: a
+      // Google identity is frozen as `client` (db/schema.surql), so there is no
+      // tenant to route anywhere else.
+      return redirect(at("/chat"), 302);
     } catch (error) {
       console.error("Google OAuth callback failed:", error);
       return fail("oauth_failed");

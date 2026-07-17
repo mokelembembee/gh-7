@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { NAV_FORWARD } from "@/components/route-swap";
 import { Button } from "@/components/ui/button";
 import { apiFetch, postJson } from "@/lib/api";
 import type { SessionUser } from "@/server/db";
@@ -55,6 +56,9 @@ export function LoginForm({
   );
 
   // Already signed in (e.g. back button)? Skip straight through.
+  //
+  // Untagged, so it cuts: this fires before the screen has been read, and
+  // sliding it would animate a form the person never chose to look at.
   useEffect(() => {
     let cancelled = false;
     apiFetch<{ user: SessionUser }>("/api/auth/me")
@@ -85,7 +89,7 @@ export function LoginForm({
         username,
         password,
       });
-      router.replace(landing(user));
+      router.replace(landing(user), { transitionTypes: NAV_FORWARD });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
       setBusy(false);

@@ -22,6 +22,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, Search, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIngredientCatalog } from "@/components/chat/use-cook";
+import { NAV_FORWARD } from "@/components/route-swap";
 import { ScreenSwap } from "@/components/screen-transition";
 import { DEFAULT_PREFS, type Diet, type Prefs } from "@/lib/search";
 import { cn } from "@/lib/utils";
@@ -63,7 +64,9 @@ export function Onboarding() {
   const set = (patch: Partial<Prefs>) =>
     setDraft({ ...(prefs ?? DEFAULT_PREFS), ...patch });
 
-  const leave = () => router.replace("/chat");
+  // Forward on both doors. Skip is not a retreat — it answers the question and
+  // moves on into the app, same as Done.
+  const leave = () => router.replace("/chat", { transitionTypes: NAV_FORWARD });
 
   const finish = async () => {
     if (busy || !prefs) return;

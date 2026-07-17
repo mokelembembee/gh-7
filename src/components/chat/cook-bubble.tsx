@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Check, ExternalLink, Loader2 } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, ExternalLink, Loader2 } from "lucide-react";
 import { useChannelStateContext, useChatContext } from "stream-chat-react";
 import { Button } from "@/components/ui/button";
 import { useMyConstraints } from "@/components/prefs/use-prefs";
@@ -23,8 +23,9 @@ import {
 import { isSiMas } from "@/lib/si-mas";
 import { formatQty, scaleAmount, scaleFactor } from "@/lib/quantity";
 import { cn } from "@/lib/utils";
+import { UserAvatar } from "./avatar";
 import { IngredientPicker } from "./ingredient-picker";
-import { PatunganDialog } from "./patungan-dialog";
+import { PatunganForm } from "./patungan-form";
 import { nameOf, useCookSession, useIngredientCatalog } from "./use-cook";
 import { useClaimUnlock } from "./use-unlocked-recipes";
 
@@ -96,6 +97,7 @@ export function CookBubble({ bubble }: { bubble: RichBubble }) {
 
   const name = (id: string) => nameOf(catalog, id);
   const memberName = (uid: string) => memberMap[uid]?.user?.name ?? "someone";
+  const memberImage = (uid: string) => memberMap[uid]?.user?.image;
   const shared = { session, live, canDrive, busy, post, name, meId, memberName };
   // The picker states this member's diet back to them and sends whatever is on
   // screen, so it must not open before we know what that is — see
@@ -106,13 +108,24 @@ export function CookBubble({ bubble }: { bubble: RichBubble }) {
 
   return (
     <>
-      {/* ps-10 clears the avatar column the SDK reserves beside an incoming
-          bubble — a 32px avatar and its 8px gap — so this lines up with the
-          real bubbles above and below it rather than hanging off the side. */}
-      <div className="ps-10 pb-1">
+      {/* px-4 is the SDK's own `padding-inline: spacing-md` restated by value.
+          Every spoken message gets that from `.str-chat__message`, which a rich
+          message never renders — it replaces MessageUI outright
+          (message-with-sender.tsx) — so without this Si Mas's cards would be
+          the one thing in the room running flush to both bezels. Restating it
+          is what keeps them in the same column as the bubbles around them; the
+          old `ps-10` cleared an avatar column that no longer exists, now that
+          the face sits at the head of the run instead of beside it. */}
+      <div className="px-4 pb-1">
+        {/* Uncapped, and the one bubble in the room that is: these are the
+            room's controls rather than a line of talk, and a checklist, a
+            shopping list and a recipe reveal each want the phone's full width.
+            The SDK's own 400px message cap is no help and no obstacle here —
+            it rides on `.str-chat__message-inner`, which a rich message never
+            renders either. So the padding above is all that insets this. */}
         <div
           className={cn(
-            "max-w-[85%] space-y-2 rounded-2xl rounded-tl-md border border-border bg-card p-3",
+            "space-y-2 rounded-2xl rounded-tl-md border border-border bg-card p-3",
             !live && "opacity-60",
           )}
         >
@@ -120,11 +133,16 @@ export function CookBubble({ bubble }: { bubble: RichBubble }) {
             <PantryBubble
               {...shared}
               joined={joined}
+              memberImage={memberImage}
               ready={ready}
               onPick={() => setPicking(true)}
             />
           ) : bubble.kind === "shopping" ? (
-            <ShoppingBubble {...shared} onSplit={() => setSplitting(true)} />
+            <ShoppingBubble
+              {...shared}
+              eaters={joined.length}
+              onSplit={() => setSplitting(true)}
+            />
           ) : bubble.kind === "cooking" ? (
             <CookingBubble {...shared} />
           ) : bubble.kind === "patungan" ? (
@@ -142,6 +160,29 @@ export function CookBubble({ bubble }: { bubble: RichBubble }) {
         </div>
       </div>
 
+      {/* Its own bubble, directly under the one that opened it — the shopping
+          list you're costing, or the bill you're replacing. Same px-4 column,
+          so composing a patungan reads as the next thing said in the room
+          rather than a screen the room went away to. */}
+      {splitting ? (
+        <div className="px-4 pb-1">
+          <PatunganForm
+            channelId={channel.id}
+            shopping={missingIngredients(session)}
+            // Their own claims aren't a conflict — opening replaces their bill
+            // rather than adding a second (see `claimedItems`).
+            claimed={claimedItems(session, meId)}
+            memberName={memberName}
+            name={name}
+            initial={session.patungan?.[meId] ?? null}
+            onClose={() => setSplitting(false)}
+            onSubmit={(items, split, total) =>
+              postJson(`/api/groups/${channel.id}/cook/patungan`, { items, split, total })
+            }
+          />
+        </div>
+      ) : null}
+
       {picking && profile ? (
         <IngredientPicker
           catalog={catalog}
@@ -158,22 +199,6 @@ export function CookBubble({ bubble }: { bubble: RichBubble }) {
               diet: constraints.diet,
               avoid: constraints.avoid,
             })
-          }
-        />
-      ) : null}
-
-      {splitting ? (
-        <PatunganDialog
-          shopping={missingIngredients(session)}
-          // Their own claims aren't a conflict — opening replaces their bill
-          // rather than adding a second (see `claimedItems`).
-          claimed={claimedItems(session, meId)}
-          memberName={memberName}
-          name={name}
-          initial={session.patungan?.[meId] ?? null}
-          onClose={() => setSplitting(false)}
-          onSubmit={(items, split, total) =>
-            postJson(`/api/groups/${channel.id}/cook/patungan`, { items, split, total })
           }
         />
       ) : null}
@@ -206,11 +231,14 @@ function PantryBubble({
   name,
   meId,
   memberName,
+  memberImage,
   joined,
   ready,
   onPick,
 }: BubbleProps & {
   joined: string[];
+  /** A member's photo, if their account carries one — password accounts don't. */
+  memberImage: (uid: string) => string | undefined;
   /** Their stored prefs have loaded, so the picker can state them accurately. */
   ready: boolean;
   onPick: () => void;
@@ -223,24 +251,61 @@ function PantryBubble({
 
   return (
     <>
-      <p className="text-sm font-medium">What&rsquo;s in your fridge?</p>
+      <div className="relative h-32 bg-gradient-to-b from-sky-500 via-sky-200 to transparent">
+        {/* The room filling up, as faces rather than a sentence. Who we're
+            waiting on is the only thing anyone read that line for, and a greyed
+            face says it without spending a paragraph on it — so the bubble's
+            words stay about the fridge. Ringed like the group card's stack, so
+            overlapping faces stay separable.
+
+            Not drawn on a spent bubble: `session.pantry` outlives the step, so
+            this would show last game's roster, lit, forever. */}
+        {live ? (
+          <span aria-hidden className="absolute end-0 top-0 flex items-center -space-x-1.5">
+            {joined.map((uid) => {
+              const isIn = hasSubmitted(session, uid);
+              const who = memberName(uid);
+              return (
+                <span
+                  key={uid}
+                  className="shrink-0"
+                  title={isIn ? `${who} answered` : `Waiting on ${who}`}
+                >
+                  <UserAvatar
+                    name={who}
+                    image={memberImage(uid)}
+                    className={cn(
+                      "size-7 text-[10px] ring-2 ring-card",
+                      !isIn && "opacity-40 grayscale",
+                    )}
+                  />
+                </span>
+              );
+            })}
+          </span>
+        ) : null}
+      </div>
+      <p className="text-sm font-medium text-center">What&rsquo;s in your fridge?</p>
       <p className="text-xs text-muted-foreground">
         Tell me what you&rsquo;ve already got and I&rsquo;ll set you a challenge from it.
       </p>
 
-      {!live ? null : waitingOn.length > 0 ? (
-        <p className="text-xs text-muted-foreground">
-          <span className="text-foreground">
-            {answered.length} of {joined.length}
-          </span>{" "}
-          answered — waiting on {listOf(waitingOn)}.
+      {/* The faces say this silently; a screen reader gets the sentence, because
+          `alt=""` photos and initials read aloud as nothing and as gibberish. */}
+      {live ? (
+        <p className="sr-only">
+          {waitingOn.length > 0
+            ? `${answered.length} of ${joined.length} answered — waiting on ${listOf(waitingOn)}.`
+            : "Everyone's in."}
         </p>
-      ) : (
+      ) : null}
+
+      {live && waitingOn.length === 0 ? (
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
           <Loader2 aria-hidden className="size-3 animate-spin" />
-          Everyone&rsquo;s in — finding you something to make.
+          Finding you something to make.
         </p>
-      )}
+      ) : null}
 
       {mine ? (
         <p className="text-xs text-muted-foreground">
@@ -250,23 +315,31 @@ function PantryBubble({
 
       {live ? (
         <Actions>
-          <Button
+          <Button className = {mine ? 'w-full' : 'w-1/2'}
             size="xs"
             variant={mine ? "outline" : "default"}
             disabled={!ready}
             onClick={onPick}
           >
-            {mine ? "Change my list" : "Add what I have"}
+            {mine ? "Change Items" : "Add Items"}
           </Button>
+
+          {!mine && (
+            <Button className = "w-1/2">
+              Add From Picture
+            </Button>
+          )}
+
+          {/*
           {canDrive ? (
             <>
-              {/* The gate waits on people, and people wander off. */}
               <Button size="xs" variant="outline" disabled={busy} onClick={() => post("advance")}>
                 Go with what we have
               </Button>
               <Cancel busy={busy} post={post} />
             </>
           ) : null}
+           */}
         </Actions>
       ) : null}
     </>
@@ -277,6 +350,17 @@ function PantryBubble({
 // waiting_ingredients — the challenge
 // ---------------------------------------------------------------------------
 
+/**
+ * How many items a page of the shopping list holds.
+ *
+ * A bubble sits in a scrolling room, so this is not about fitting the screen —
+ * it is about the list not burying the buttons under it. A 15-ingredient dish
+ * (MAX_ITEMS in ingredient-picker.tsx is the pantry's cap, and a recipe can
+ * ask for more) pushed "Patungan" and "Different challenge" off the bottom of
+ * the phone, which is where the room's next move lives.
+ */
+const SHOPPING_PAGE_SIZE = 5;
+
 function ShoppingBubble({
   session,
   live,
@@ -285,11 +369,39 @@ function ShoppingBubble({
   post,
   name,
   meId,
+  eaters,
   onSplit,
-}: BubbleProps & { onSplit: () => void }) {
+}: BubbleProps & {
+  /** Joined members minus Si Mas — the headcount `amounts` are scaled to. */
+  eaters: number;
+  onSplit: () => void;
+}) {
   const missing = missingIngredients(session);
   const got = new Set(session.got);
   const myBill = session.patungan?.[meId];
+  const [page, setPage] = useState(0);
+
+  // The same scaling the reveal does (ScaledAmounts), against the same divisor.
+  // `null` when the author's serving text was never a headcount, and then every
+  // quantity below falls back to their own wording — the amounts are scaled,
+  // never invented.
+  const factor = scaleFactor(session.dish?.baseServings ?? null, eaters);
+  const amounts = new Map((session.dish?.amounts ?? []).map((a) => [a.ingredient, a]));
+  const qtyOf = (id: string): string | null => {
+    const amount = amounts.get(id);
+    if (!amount) return null;
+    const text = formatQty(factor === null ? amount : scaleAmount(amount, factor));
+    return text.length > 0 ? text : null;
+  };
+
+  const pageCount = Math.max(1, Math.ceil(missing.length / SHOPPING_PAGE_SIZE));
+  // Clamped on read rather than reset from an effect: a reroll swaps the dish
+  // under this bubble and can leave `page` past the end of a shorter list, and
+  // an effect would render one blank frame before correcting it. Ticking is
+  // safe either way — `got` is a separate field, so the list a page slices
+  // never shrinks under the reader as they check things off.
+  const current = Math.min(page, pageCount - 1);
+  const shown = missing.slice(current * SHOPPING_PAGE_SIZE, (current + 1) * SHOPPING_PAGE_SIZE);
 
   return (
     <>
@@ -300,8 +412,9 @@ function ShoppingBubble({
       </p>
 
       <ul className="space-y-0.5">
-        {missing.map((id) => {
+        {shown.map((id) => {
           const ticked = got.has(id);
+          const qty = qtyOf(id);
           return (
             <li key={id}>
               <button
@@ -319,7 +432,26 @@ function ShoppingBubble({
                 >
                   {ticked ? <Check aria-hidden className="size-2.5" /> : null}
                 </span>
-                <span className={cn("min-w-0 truncate", ticked && "text-muted-foreground line-through")}>
+                {/* Ahead of the name, like the reveal's own amounts list, and
+                    absent rather than "?" when the recipe's line carried no
+                    number — a shopping list that invents a quantity is worse
+                    than one that admits it doesn't know. */}
+                {qty ? (
+                  <span
+                    className={cn(
+                      "shrink-0 tabular-nums text-muted-foreground",
+                      ticked && "line-through",
+                    )}
+                  >
+                    {qty}
+                  </span>
+                ) : null}
+                <span
+                  className={cn(
+                    "min-w-0 flex-1 truncate",
+                    ticked && "text-muted-foreground line-through",
+                  )}
+                >
                   {name(id)}
                 </span>
               </button>
@@ -327,6 +459,38 @@ function ShoppingBubble({
           );
         })}
       </ul>
+
+      {/* Navigation, not a move of the room — so unlike everything in Actions
+          this is not behind `live` or `busy`: a spent bubble is the record of
+          what the room gathered, and a record you can only read the first five
+          lines of is not one. The count beside it stays the whole list's, not
+          the page's: "3 of 12 got" is the question people are actually asking,
+          and answering it per-page would make it drift as they turned them. */}
+      {pageCount > 1 ? (
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={current === 0}
+            onClick={() => setPage(current - 1)}
+          >
+            <ChevronLeft aria-hidden className="size-3" />
+            Back
+          </Button>
+          <span aria-live="polite" className="text-[11px] text-muted-foreground tabular-nums">
+            {current + 1} / {pageCount}
+          </span>
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={current === pageCount - 1}
+            onClick={() => setPage(current + 1)}
+          >
+            Next
+            <ChevronRight aria-hidden className="size-3" />
+          </Button>
+        </div>
+      ) : null}
 
       {live ? (
         <>
@@ -417,7 +581,20 @@ function PatunganBubble({
   bubble: Extract<RichBubble, { kind: "patungan" }>;
   onEdit: () => void;
 }) {
-  const bill = session.patungan?.[bubble.by];
+  // THIS bubble's bill, or none — never merely "whatever `by` has open now".
+  //
+  // `session.patungan` is keyed by buyer alone, so a member who replaces their
+  // bill leaves the old bubble pointing at the new one's money: the Apel bubble
+  // kept its own items and total (they're snapshotted — see RichBubble) but drew
+  // the Wortel bill's shares underneath them, and confidently. `live` is exactly
+  // the test that separates the two (`isBubbleLive`: same buyer AND same `at`),
+  // so gating on it here is what makes "the bill this bubble is about" and "the
+  // bill this buyer has open" stop being the same lookup.
+  //
+  // Everything below inherits the fix rather than each needing its own guard —
+  // `shares`, `iAmIn`, `covered` all read `bill`, and a spent bubble now gets
+  // the same `undefined` it would if the bill had simply been called off.
+  const bill = live ? session.patungan?.[bubble.by] : undefined;
   const mine = bubble.by === meId;
   const equal = bubble.split === "equal";
 
@@ -616,8 +793,42 @@ function ScaledAmounts({
         ))}
       </ul>
       <p className="mt-1 text-[10px] text-muted-foreground">
-        Dihitung dari {dish.servings} punya penulisnya. Cara masaknya tetap di resep aslinya.
+        Dihitung dari {dish.servings} punya penulisnya.
       </p>
+    </details>
+  );
+}
+
+/**
+ * How it was actually done, in the author's words.
+ *
+ * Folded away like the amounts above it, and for the same reason: this bubble
+ * lands in a chat log that people scroll past for weeks afterwards, and an
+ * eight-step method left open would bury the reveal it belongs to. Open is one
+ * tap, and the room has just spent an evening earning it.
+ *
+ * Renders nothing when the source page had no readable method — an ordinary
+ * outcome (scripts/scraper/cookpad.ts), and the link below still stands.
+ */
+function Method({ dish }: { dish: CookRecipe }) {
+  const steps = dish.steps ?? [];
+  if (steps.length === 0) return null;
+
+  return (
+    <details className="pt-1">
+      <summary className="cursor-pointer list-none text-[11px] text-primary hover:underline">
+        Cara masaknya — {steps.length} langkah
+      </summary>
+      <ol className="mt-1 space-y-1">
+        {steps.map((step, i) => (
+          // Index keys: a method is a fixed ordered list that never reorders,
+          // and step text is not unique ("Aduk rata" twice is normal).
+          <li key={i} className="flex gap-1.5 text-[11px]">
+            <span className="shrink-0 tabular-nums text-muted-foreground">{i + 1}.</span>
+            <span className="min-w-0 flex-1">{step}</span>
+          </li>
+        ))}
+      </ol>
     </details>
   );
 }
@@ -662,21 +873,43 @@ function RevealBubble({
         ) : null}
         <div className="min-w-0 flex-1 space-y-0.5">
           <p className="text-sm font-semibold">{dish.title}</p>
+          {dish.author ? (
+            // Beside the title rather than tucked under the method: the method
+            // below is this person's own writing, and their name is the
+            // condition on showing it (docs/data.md), not a footnote to it.
+            <p className="text-[11px] text-muted-foreground">
+              Resep{" "}
+              {dish.author.url ? (
+                <a
+                  href={dish.author.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-primary hover:underline"
+                >
+                  {dish.author.name}
+                </a>
+              ) : (
+                dish.author.name
+              )}
+            </p>
+          ) : null}
           {dish.servings ? (
             <p className="text-[11px] text-muted-foreground">{dish.servings}</p>
           ) : null}
           <ScaledAmounts dish={dish} eaters={eaters} name={name} />
+          <Method dish={dish} />
           {dish.url ? (
-            // We index recipes; we don't store the method (docs/data.md). This
-            // link is the only place the real thing lives — and now that the
-            // game is over, the fun is comparing.
+            // The steps above are the method and nothing else. The author's
+            // page has the photos, the notes, and the ingredient lines we
+            // couldn't resolve — and now that the game is over, the fun is
+            // comparing.
             <a
               href={dish.url}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
             >
-              How it was meant to go
+              See the original
               <ExternalLink aria-hidden className="size-2.5" />
             </a>
           ) : null}
@@ -699,7 +932,7 @@ function RevealBubble({
 // ---------------------------------------------------------------------------
 
 function Actions({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-wrap gap-1.5 pt-0.5">{children}</div>;
+  return <div className="flex gap-1 pt-0.5 w-full">{children}</div>;
 }
 
 function Cancel({ busy, post }: Pick<BubbleProps, "busy" | "post">) {

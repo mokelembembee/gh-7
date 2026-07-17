@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, ChefHat } from "lucide-react";
+import { NAV_FORWARD } from "@/components/route-swap";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +25,7 @@ export function StartScene() {
       <div className="w-full space-y-3">
         <Link
           href="/login"
+          transitionTypes={NAV_FORWARD}
           className={cn(
             buttonVariants({ size: "lg" }),
             "h-12 w-full gap-2 rounded-xl bg-amber-500 text-base text-white hover:bg-amber-600",

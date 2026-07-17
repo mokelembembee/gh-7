@@ -2,15 +2,25 @@
 //
 //   bun run data:recipes [--pages N]  ->  db/data/recipes.json
 //
-// INDEX ONLY, BY DESIGN. We record what a search engine records — canonical
-// URL, title, author credit, thumbnail URL — plus the catalog ingredient IDs a
-// recipe matched. Recipe steps and ingredient lines are read in order to
-// compute those matches and then dropped; they are never written to disk.
-// Recipes are user-generated content owned by the cooks who wrote them, and
-// cookpad.com/robots.txt refuses LLM dataset crawlers (anthropic-ai, CCBot,
-// PerplexityBot, Diffbot, ...) while allowing ordinary indexing under `*`.
-// Consuming this file therefore means linking back to the original, not
-// re-serving it. Keep it that way.
+// We record what a search engine records — canonical URL, title, author
+// credit, thumbnail URL — plus the catalog ingredient IDs a recipe matched,
+// plus `steps`: the method, in the author's own words.
+//
+// `steps` IS A COPY. Everything else in this file is a fact derived from
+// someone's recipe; that field is the recipe. It is held under two conditions,
+// and they are conditions, not preferences:
+//
+//   • The cooks own what they wrote. Whatever renders `steps` renders
+//     `author.name` and links to `url` — the credit travels with the text or
+//     the text does not go. See docs/data.md.
+//   • cookpad.com/robots.txt refuses LLM dataset crawlers (anthropic-ai,
+//     CCBot, PerplexityBot, Diffbot, ...) while allowing ordinary indexing
+//     under `*`. This crawler is the latter: it identifies honestly, stays on
+//     paths `*` permits, and runs serially. It is not a corpus builder and
+//     must not become one.
+//
+// Ingredient *lines* are still read only to resolve catalog IDs and amounts,
+// and are still dropped.
 import { join } from "node:path";
 import { CATALOG } from "./catalog";
 import { toIngredientId } from "./slug";
@@ -113,10 +123,18 @@ type Recipe = {
    *
    * Numbers, not prose: "2 butir telur" is kept as {qty: 2, unit: butir} and
    * the line's own wording, qualifiers ("cincang halus") and order are dropped
-   * — the same rule as the rest of this index. Still useless without the
-   * method, which we do not hold and link out for instead.
+   * — the same rule as every other derived field here.
    */
   amounts: RecipeAmount[];
+  /**
+   * The method, in order, verbatim. The one field on this record that is the
+   * author's writing rather than a fact about it — `author` and `url` are what
+   * make holding it legitimate, so they travel with it wherever it is shown.
+   *
+   * Empty when the page's markup carried no readable method. That is a normal
+   * outcome, not a failure: the recipe is still indexed and still links out.
+   */
+  steps: string[];
   ingredient_count: number;
   matched_count: number;
   matched_queries: string[];
@@ -137,6 +155,7 @@ type JsonLdRecipe = {
   datePublished?: unknown;
   recipeYield?: unknown;
   recipeIngredient?: unknown;
+  recipeInstructions?: unknown;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -173,6 +192,39 @@ export function firstString(value: unknown): string | null {
   if (Array.isArray(value)) return firstString(value[0]);
   if (isRecord(value) && "url" in value) return firstString(value.url);
   return null;
+}
+
+/**
+ * The method, one entry per step, in order.
+ *
+ * `recipeInstructions` is the loosest field in schema.org Recipe and this is
+ * third-party markup, so every shape it permits turns up: one blob of text
+ * with the breaks left in, an array of plain strings, HowToStep nodes, or
+ * HowToSections wrapping more of the same. A section's own heading ("Bumbu")
+ * is dropped — it titles the steps, it isn't one.
+ *
+ * Anything unrecognised contributes nothing rather than a guess. Half a method
+ * is worse than none: a recipe that stops after step 3 reads as complete and
+ * `url` is right there.
+ */
+export function parseInstructions(value: unknown): string[] {
+  const steps: string[] = [];
+  const walk = (node: unknown): void => {
+    if (typeof node === "string") {
+      for (const line of node.split("\n")) {
+        const text = line.trim();
+        if (text) steps.push(text);
+      }
+    } else if (Array.isArray(node)) {
+      for (const item of node) walk(item);
+    } else if (isRecord(node)) {
+      // A section — or a step someone wrote as one — nests the real steps.
+      if ("itemListElement" in node) walk(node.itemListElement);
+      else walk(node.text ?? node.name);
+    }
+  };
+  walk(value);
+  return steps;
 }
 
 async function getText(url: string): Promise<string | null> {
@@ -266,6 +318,7 @@ for (const [recipeId, queries] of candidates) {
     base_servings: parseServings(typeof ld.recipeYield === "string" ? ld.recipeYield : null),
     ingredient_ids: [...matched].sort(),
     amounts: [...amounts.values()].sort((a, b) => a.ingredient.localeCompare(b.ingredient)),
+    steps: parseInstructions(ld.recipeInstructions),
     ingredient_count: lines.length,
     matched_count: matched.size,
     matched_queries: [...queries].sort(),
@@ -279,14 +332,17 @@ recipes.sort((a, b) => Number(a.id) - Number(b.id));
 ensureDir(DATA_DIR);
 const out = join(DATA_DIR, "recipes.json");
 await writeJson(out, {
-  schema_version: 1,
+  // 2: added `steps`. A consumer written against 1 may assume no method text
+  // is here, which is exactly the assumption that no longer holds.
+  schema_version: 2,
   generated_at: new Date().toISOString(),
   source: {
     site: "Cookpad Indonesia",
     url: `${ORIGIN}/id`,
     scope:
-      "Index only. Titles, author credit, thumbnail URL and derived ingredient IDs. Recipe steps and ingredient text are NOT stored — link to `url` for the recipe itself.",
-    attribution: "Each recipe is owned by its author; display `author.name` and link to `url`.",
+      "Titles, author credit, thumbnail URL, derived ingredient IDs and amounts, and `steps` — the method as the author wrote it. Ingredient lines are read for matching and not kept.",
+    attribution:
+      "Each recipe is owned by its author. `steps` is their writing: show `author.name` and link to `url` anywhere it is displayed.",
   },
   queries: QUERIES.map((q) => q.query),
   pages_per_query: PAGES,
@@ -295,6 +351,7 @@ await writeJson(out, {
 });
 
 const withMatch = recipes.filter((r) => r.matched_count > 0).length;
+const withSteps = recipes.filter((r) => r.steps.length > 0).length;
 const scalable = recipes.filter((r) => r.base_servings !== null).length;
 const allAmounts = recipes.flatMap((r) => r.amounts);
 const numeric = allAmounts.filter((a) => a.qty !== null).length;
@@ -302,6 +359,9 @@ const toTaste = allAmounts.filter((a) => a.toTaste).length;
 console.log(
   `\nWrote ${recipes.length} recipes -> ${out}` +
     `\n  matched >=1 catalog ingredient: ${withMatch}/${recipes.length}` +
+    // How much of the index can actually show a method, rather than leaving
+    // that to be discovered one reveal at a time.
+    `\n  method captured:                ${withSteps}/${recipes.length}` +
     // Says how much of the index can actually be scaled to a headcount, rather
     // than leaving that to be discovered in the UI.
     `\n  readable servings (scalable):   ${scalable}/${recipes.length}` +

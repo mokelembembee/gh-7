@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { NAV_FORWARD } from "@/components/route-swap";
 import { Button } from "@/components/ui/button";
 import { ApiError, apiFetch, postJson } from "@/lib/api";
 
@@ -21,9 +22,19 @@ export function InviteLanding({ token }: { token: string }) {
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Untagged, so it cuts: this is a detour the visitor did not ask for, and it
+  // is taken before there is anything on this screen worth sliding away.
   const toLogin = useCallback(() => {
     router.replace(`/login?next=${encodeURIComponent(`/invite/${token}`)}`);
   }, [router, token]);
+
+  // Every other way off this screen is a button someone pressed — joining,
+  // opening a group they were already in, or giving up on a dead invite — and
+  // all three carry on into the app rather than back out of it.
+  const toChat = useCallback(
+    () => router.replace("/chat", { transitionTypes: NAV_FORWARD }),
+    [router],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +64,7 @@ export function InviteLanding({ token }: { token: string }) {
     setError(null);
     try {
       await postJson(`/api/groups/join/${token}`);
-      router.replace("/chat");
+      toChat();
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         toLogin();
@@ -73,7 +84,7 @@ export function InviteLanding({ token }: { token: string }) {
           <>
             <h1 className="text-base font-semibold">Invite unavailable</h1>
             <p className="text-sm text-muted-foreground">{state.message}</p>
-            <Button variant="outline" className="w-full" onClick={() => router.replace("/chat")}>
+            <Button variant="outline" className="w-full" onClick={toChat}>
               Go to my groups
             </Button>
           </>
@@ -93,7 +104,7 @@ export function InviteLanding({ token }: { token: string }) {
             {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
             {state.preview.alreadyJoined ? (
-              <Button className="w-full" onClick={() => router.replace("/chat")}>
+              <Button className="w-full" onClick={toChat}>
                 You’re already in — open chat
               </Button>
             ) : (

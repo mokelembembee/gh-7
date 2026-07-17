@@ -4,12 +4,12 @@
 // Parsed at index time (scripts/scraper/cookpad.ts) and scaled at render time,
 // so both halves live here. Nothing in this file may reach for a database.
 //
-// WHAT WE STORE, AND WHY IT IS STILL AN INDEX. The recipe index deliberately
-// keeps no method text (docs/data.md). Amounts are different in kind: "2 butir
-// telur" parsed to {qty: 2, unit: butir, ingredient: TELUR_AYAM} is a
-// normalised fact, not the author's prose, and it is useless without the steps
-// — which we still do not hold and still link out for. The line's own wording,
-// its qualifiers ("cincang halus", "untuk menumis") and its order are dropped.
+// WHAT WE STORE. The index holds the method now (docs/data.md), but amounts
+// are still different in kind from it: "2 butir telur" parsed to {qty: 2,
+// unit: butir, ingredient: TELUR_AYAM} is a normalised fact rather than the
+// author's prose, which is exactly why it can be scaled to a headcount and
+// `steps` cannot. The line's own wording, its qualifiers ("cincang halus",
+// "untuk menumis") and its order are still dropped.
 
 /** A quantity off one ingredient line. */
 export type Amount = {

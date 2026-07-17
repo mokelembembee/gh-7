@@ -5,7 +5,14 @@
 // "kol" (kubis) is a substring of brokoli, cokelat, kolak and kembang kol, so
 // a naive contains() silently mislabels a chunk of the recipe index.
 import { expect, test } from "bun:test";
-import { buildAliasIndex, extractRecipeIds, firstString, matchLine, parseRecipeLd } from "./cookpad";
+import {
+  buildAliasIndex,
+  extractRecipeIds,
+  firstString,
+  matchLine,
+  parseInstructions,
+  parseRecipeLd,
+} from "./cookpad";
 
 const index = buildAliasIndex();
 const match = (line: string) => [...matchLine(line, index)].sort();
@@ -59,8 +66,9 @@ test("an alias string maps to exactly one ingredient", () => {
 });
 
 // --- JSON-LD parsing -------------------------------------------------------
-// Synthetic markup on purpose: committing a real Cookpad page as a fixture
-// would store the recipe text this pipeline deliberately does not keep.
+// Synthetic markup on purpose. The pipeline keeps method text now, but a
+// fixture is still no place for a real cook's recipe: these assert on shape,
+// and shape is cheaper to read invented than quoted.
 
 const ld = (payload: unknown) =>
   `<html><head><script type="application/ld+json">${JSON.stringify(payload)}</script></head></html>`;
@@ -93,6 +101,50 @@ test("firstString unwraps the shapes schema.org actually uses", () => {
   expect(firstString({ url: "https://x/c.jpg" })).toBe("https://x/c.jpg");
   expect(firstString(undefined)).toBeNull();
   expect(firstString({})).toBeNull();
+});
+
+// --- the method ------------------------------------------------------------
+// `recipeInstructions` is the loosest field in schema.org Recipe, and a shape
+// this misses is a recipe that silently reveals with no method.
+
+test("reads the HowToStep array Cookpad serves", () => {
+  expect(
+    parseInstructions([
+      { "@type": "HowToStep", text: "Iris kol tipis-tipis." },
+      { "@type": "HowToStep", text: "Tumis bawang sampai harum." },
+    ]),
+  ).toEqual(["Iris kol tipis-tipis.", "Tumis bawang sampai harum."]);
+});
+
+test("reads the other shapes schema.org permits", () => {
+  expect(parseInstructions(["Iris kol.", "Tumis."])).toEqual(["Iris kol.", "Tumis."]);
+  // One blob, the author's line breaks left in it.
+  expect(parseInstructions("Iris kol.\nTumis.\n")).toEqual(["Iris kol.", "Tumis."]);
+  expect(parseInstructions({ "@type": "HowToStep", text: "Iris kol." })).toEqual(["Iris kol."]);
+});
+
+test("flattens sections and drops their headings", () => {
+  // "Bumbu" titles the steps under it; it is not itself a step.
+  expect(
+    parseInstructions([
+      {
+        "@type": "HowToSection",
+        name: "Bumbu",
+        itemListElement: [
+          { "@type": "HowToStep", text: "Ulek cabai." },
+          { "@type": "HowToStep", text: "Tambah garam." },
+        ],
+      },
+      { "@type": "HowToStep", text: "Tumis sampai matang." },
+    ]),
+  ).toEqual(["Ulek cabai.", "Tambah garam.", "Tumis sampai matang."]);
+});
+
+test("yields nothing rather than a guess", () => {
+  expect(parseInstructions(undefined)).toEqual([]);
+  expect(parseInstructions({})).toEqual([]);
+  expect(parseInstructions(42)).toEqual([]);
+  expect(parseInstructions([{ "@type": "HowToStep", text: "   " }])).toEqual([]);
 });
 
 test("extracts and dedupes recipe ids from search markup", () => {

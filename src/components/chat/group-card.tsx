@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChannelMemberResponse } from "stream-chat";
+import type { ChannelMemberResponse, LocalMessage } from "stream-chat";
 import { useChatContext, type ChannelListItemUIProps } from "stream-chat-react";
 import { COOK_BADGE_LABEL } from "@/lib/cook";
 import { isSiMas } from "@/lib/si-mas";
@@ -24,7 +24,7 @@ const MAX_FACES = 4;
 export function GroupCard(props: ChannelListItemUIProps) {
   const { channel, active, displayTitle, latestMessagePreview, unread, lastMessage, onSelect } =
     props;
-  const { setActiveChannel } = useChatContext();
+  const { client, setActiveChannel } = useChatContext();
   // Live: the server writes transitions to `channel.data.cook`, and the list
   // already watches every group it draws, so a room moving on arrives here as a
   // `channel.updated` on a socket that's open regardless. The card re-renders
@@ -45,6 +45,7 @@ export function GroupCard(props: ChannelListItemUIProps) {
   const faces = members.slice(0, MAX_FACES);
   const overflow = memberCount - faces.length;
   const hasUnread = (unread ?? 0) > 0;
+  const sender = senderLabel(lastMessage, client.userID);
 
   const open = (event: React.MouseEvent) => {
     if (onSelect) {
@@ -62,7 +63,7 @@ export function GroupCard(props: ChannelListItemUIProps) {
     step && COOK_BADGE_LABEL[step],
     hasUnread && `${unread} unread ${unread === 1 ? "message" : "messages"}`,
     `${memberCount} ${memberCount === 1 ? "member" : "members"}`,
-    lastMessage?.text && `Last message: ${lastMessage.text}`,
+    lastMessage?.text && `Last message${sender ? ` from ${sender}` : ""}: ${lastMessage.text}`,
   ]
     .filter(Boolean)
     .join(". ");
@@ -110,14 +111,22 @@ export function GroupCard(props: ChannelListItemUIProps) {
           </div>
 
           {latestMessagePreview && (
-            <div className = "flex items-center rounded-lg py-2 px-3 w-full justify-between bg-secondary">              
+            <div className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2">
               <div
                 className={cn(
-                  "truncate text-sm [&_p]:truncate flex gap-1",
+                  // One line, one ellipsis, and the time keeps its width:
+                  // `min-w-0` is what lets this box shrink past its text (a flex
+                  // item's floor is its content otherwise, which is what shoved
+                  // the clock off the card), and the preview arrives from
+                  // stream-chat-react as rendered markdown — a block `<p>` —
+                  // which is pulled inline so it truncates with the name in one
+                  // run instead of laying out as a block that ignores nowrap.
+                  "min-w-0 flex-1 truncate text-sm [&_p]:inline",
                   hasUnread ? "font-medium text-foreground" : "text-muted-foreground",
                 )}
               >
-                <span className = "font-medium">You: {' '}</span> <span>{latestMessagePreview}</span>
+                {sender ? <span className="font-medium">{`${sender}: `}</span> : null}
+                {latestMessagePreview}
               </div>
 
               {lastMessage?.created_at ? (
@@ -134,6 +143,24 @@ export function GroupCard(props: ChannelListItemUIProps) {
       </div>
     </button>
   );
+}
+
+// Who to name on the preview line — "You" for your own, otherwise the sender.
+//
+// The `system` case is the one that isn't cosmetic. Si Mas posts the group's
+// lifecycle record (created, invited, joined, left) from the same bot account he
+// talks from, so naming by author alone would put his voice on facts nobody
+// said — the exact confusion src/server/moderation.ts splits `isSystem` from
+// `isAutomod` to prevent. Unauthored on the card too, then; the text already
+// reads as a whole sentence ("Andi joined the group").
+function senderLabel(message: LocalMessage | undefined, meId: string | undefined): string | null {
+  if (!message || message.type === "system") return null;
+  const user = message.user;
+  // No id means no one to compare against `meId`, and guarding the compare
+  // matters: two undefineds are equal, and that would sign every message "You".
+  if (!user?.id) return null;
+  if (meId && user.id === meId) return "You";
+  return user.name ?? user.id;
 }
 
 // One member's face in the stack, ringed so overlapping faces stay separable.

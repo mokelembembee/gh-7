@@ -1,8 +1,14 @@
 // Cooking skills and tools — two separate entities, curated like catalog.ts.
 //
-// Nothing upstream provides this: USDA has no notion of technique, and the
-// Cookpad index deliberately keeps no method text (see docs/data.md). So the
-// taxonomy is hand-written, and a recipe's skills are inferred from its title.
+// Nothing upstream provides this: USDA has no notion of technique, and Cookpad
+// publishes no taxonomy of its own. So the taxonomy is hand-written, and a
+// recipe's skills are inferred from its title.
+//
+// From the TITLE, not from `steps` — the index does hold the method now (see
+// docs/data.md), and this still doesn't read it. Titles are the better signal
+// and the cheaper one; free prose would have to be parsed to say the same
+// thing worse. Worth revisiting only if the ~2/3 coverage below stops being
+// enough.
 //
 // That inference is only viable because Indonesian recipe titles are unusually
 // method-forward — "Tumis Kubis", "Nasi Goreng Pakcoy". `tumis` alone appears

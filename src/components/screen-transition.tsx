@@ -8,16 +8,21 @@
 // than a move — you cannot tell whether you went somewhere or the page reloaded
 // under you. Sliding says which, and says it in the direction you travelled.
 //
-// The two shapes here are not variations on one thing, and the difference is
-// about what has to stay alive:
+// The two shapes here are not variations on one thing. The difference is what
+// has to be kept alive long enough to leave:
 //
-//   ScreenSwap    the screens are alternatives; only one exists at a time, so
-//                 the old one must be *held* to be slid away. Routes, wizards.
-//   useDeparting  the new screen is a layer over one that never left, so
-//                 there's nothing to hold but the layer's own subject.
+//   ScreenSwap    the screens are alternatives — only one exists at a time, so
+//                 the outgoing one must be *held* to be slid away. The
+//                 onboarding wizard (../prefs/onboarding.tsx).
+//   useDeparting  the new screen is a layer over one that never left, so there
+//                 is nothing to hold but the layer's own subject. The chat's
+//                 conversation over its group list (../chat/chat-app.tsx).
 //
-// Both are CSS animations (tw-animate-css, same vocabulary the landing's
-// feature cards already use) with JS only deciding when a screen is done.
+// Both are CSS animations (tw-animate-css, the same vocabulary the landing's
+// feature cards already use) with JS deciding only when a screen is done.
+//
+// Route segments are a third shape and are NOT here: their outgoing screen
+// cannot be held at all, so they belong to the browser instead (../route-swap.tsx).
 
 import { useEffect, useState, type ReactNode } from "react";
 import { prefersReducedMotion } from "@/lib/reduced-motion";
@@ -40,26 +45,60 @@ export const SCREEN_MS = 300;
 /**
  * A screen's travel, as the edge it moves against.
  *
- * `[100%]` rather than the `-100` percentage shorthand: that shorthand is also a
- * valid match for the utilities' `--value(integer)` spacing branch, and which
- * one wins is a question about declaration order inside tw-animate-css. A
- * bracketed percentage only matches the one branch.
+ * The keyframes are ours (globals.css) rather than tw-animate-css's `animate-in`
+ * / `animate-out`, and that is a performance fix, not a preference: those drive
+ * `filter` and `opacity` alongside the transform on every slide, and an animated
+ * `filter` costs the element a render surface and a full re-raster of its
+ * subtree each frame. Ours move `translate` alone, which composites. See the
+ * long note in globals.css.
  *
- * `fill-mode-forwards` on the way out is what keeps a leaving screen gone once
- * it arrives offscreen. Without it the animation ends, the element snaps back to
- * its natural place — dead centre, over the new screen — and sits there until
- * the timer catches up.
+ * `both` (fill mode) on the way out is what keeps a leaving screen gone once it
+ * reaches offscreen. Without it the animation ends, the element snaps back to
+ * its natural place — dead centre, over the screen you wanted — and sits there
+ * until the timer unmounts it.
+ *
+ * Easing is ONE curve for every travel — Tailwind's `ease-in-out`,
+ * cubic-bezier(0.4, 0, 0.2, 1) — with one deliberate exception on the way out.
+ * The route slide (globals.css, the ::view-transition rules) restates the same
+ * curve by value; change either without the other and two kinds of sideways
+ * travel in one app go back to feeling like different apps.
+ *
+ * An earlier cut keyed the curve on whether a screen travelled alone: a pair
+ * glued edge to edge got `ease-out`, on the theory that two screens moving as
+ * one object have no fixed reference behind them, so its violently
+ * front-loaded start (84% of the distance in the first half) had nothing to be
+ * measured against. But the travelling screens are never the whole picture —
+ * the wizard slides between a progress bar and its own footer, and on desktop
+ * everything travels inside the phone frame's bezel. Against that chrome,
+ * `ease-out` reads as what "springloaded" means: first control point on the
+ * origin, full speed out of a standstill, then a long decelerating settle.
+ * Fired, not pushed. And with the chat's conversation already tuned off that
+ * curve, every lurching screen sat next to a gliding one. `ease-in-out`
+ * everywhere instead: a gentle start, a sustained middle, a soft landing — a
+ * card being slid rather than let go of. What survives of the old rule is its
+ * constraint: ScreenSwap's two halves MUST still share one curve, or they
+ * drift apart mid-slide and open a gap between them.
+ *
+ * Leaving `alone` — `ease-in`, the exception. A lone layer departs across a
+ * group list that never budges, so the tail of its curve is fully legible
+ * against it: any decelerating finish uncovers the list quickly and then drags
+ * a ~60px sliver across it for the whole back half of the animation. `ease-in`
+ * keeps the house curve's gentle start and then accelerates away; nothing
+ * lingers. A pair's exit has no tail to hide — the arriving half covers it —
+ * which is why only a screen leaving alone takes the exception, and no arrival
+ * ever does.
  */
 export const slideIn = (from: "left" | "right") =>
   cn(
-    "animate-in duration-300 ease-out motion-reduce:animate-none",
-    from === "left" ? "slide-in-from-left-[100%]" : "slide-in-from-right-[100%]",
+    "duration-300 ease-in-out motion-reduce:animate-none",
+    from === "left" ? "animate-screen-in-left" : "animate-screen-in-right",
   );
 
-export const slideOut = (to: "left" | "right") =>
+export const slideOut = (to: "left" | "right", { alone = false } = {}) =>
   cn(
-    "animate-out fill-mode-forwards duration-300 ease-out motion-reduce:animate-none",
-    to === "left" ? "slide-out-to-left-[100%]" : "slide-out-to-right-[100%]",
+    "duration-300 motion-reduce:animate-none",
+    alone ? "ease-in" : "ease-in-out",
+    to === "left" ? "animate-screen-out-left" : "animate-screen-out-right",
   );
 
 /**

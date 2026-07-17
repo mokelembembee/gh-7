@@ -156,8 +156,6 @@ export function IngredientPicker({
     );
 
   return (
-    // `absolute`, like every overlay here: the app lives inside the phone frame
-    // in the root layout, and `fixed` would dim the whole desktop.
     <div
       role="dialog"
       aria-modal="true"
@@ -171,10 +169,6 @@ export function IngredientPicker({
       >
         <div className="space-y-1">
           <h2 className="text-base font-semibold">What&rsquo;s in your fridge?</h2>
-          <p className="text-sm text-muted-foreground">
-            Everything you&rsquo;ve already got. Si Mas pools it with everyone else&rsquo;s and finds
-            something you can make between you.
-          </p>
         </div>
 
         <div className="relative">

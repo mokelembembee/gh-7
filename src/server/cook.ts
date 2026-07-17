@@ -62,10 +62,12 @@ import {
   ingredientCatalog,
   ingredientNames,
   matchRecipes,
+  recipeSets,
   unlockedRecipes,
   unlockRecipe,
   validIngredientIds,
 } from "./recipes";
+import { regionSurplus } from "./search";
 import { GROUP_CHANNEL_TYPE, streamServer } from "./stream";
 
 // One fridge's worth. Also the thing that keeps a session inside Stream's cap on
@@ -513,6 +515,58 @@ export async function closePatungan(user: CurrentUser, channelId: string): Promi
   // which says it in the place people are already looking.
 }
 
+/**
+ * What the room's shopping list goes for, per kilo, where the room is.
+ *
+ * A QUOTE, NOT A PRICE, and the distinction is the whole design. `surplus` is
+ * the regional MIN across active listings (db/schema.surql) — what someone
+ * *could* pay a vendor near them today, not what this buyer was charged at
+ * whatever warung they actually walked into. So this does not feed `total`:
+ * `openPatungan` still takes the buyer's own typed number, because the total is
+ * a fact about their trip and they are the only one who was there. All this buys
+ * is that they type it next to the going rate instead of into a vacuum.
+ *
+ * Per kilo, and said so on screen, because that is the only unit this can be
+ * honest in. The recipe's amounts are the author's own words — "2 buah",
+ * "secukupnya" (src/lib/quantity.ts) — and nothing in the app converts those to
+ * kilograms, so multiplying a quote out into a line total would invent exactly
+ * the number this exists to stop inventing. Contrast `placeOrder`
+ * (src/server/offers.ts), which CAN be exact for the same reason it is allowed
+ * to be: the cook names the kilograms themselves.
+ *
+ * The region is the room's, resolved exactly as `pickDish` resolves it, because
+ * it is the same question — a room that ranked its dish on Bandung's glut must
+ * not price the shopping for it in Jakarta. A room with no agreed region (a tie,
+ * or nobody said — see `pooledRegion`) gets nothing, and the form stays quiet
+ * rather than quoting a city nobody is standing in.
+ */
+export async function shoppingQuotes(
+  user: CurrentUser,
+  token: string,
+  channelId: string,
+): Promise<{ region: string | null; quotes: Record<string, number> }> {
+  const channel = await groupChannelFor(user.uid, channelId);
+  const session = readSession(channel.data);
+
+  const shopping = new Set(missingIngredients(session));
+  if (shopping.size === 0) return { region: null, quotes: {} };
+
+  const prefs = await roomPrefs(channel, token, session);
+  if (!prefs.region) return { region: null, quotes: {} };
+
+  // Only the shopping list. The region's surplus is every ingredient its
+  // vendors are holding, and the rest of it is none of this form's business.
+  const surplus = await regionSurplus(token, prefs.region);
+  return {
+    region: prefs.region,
+    quotes: Object.fromEntries(
+      surplus
+        .filter((row) => shopping.has(row.ingredient))
+        .map((row) => [row.ingredient, row.priceIdrPerKg]),
+    ),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // picking the dish
 // ---------------------------------------------------------------------------
@@ -544,7 +598,10 @@ async function roomPrefs(channel: Channel, token: string, session: CookSession):
   return pooledPrefs(
     session,
     Object.fromEntries(
-      [...profiles].map(([uid, prefs]) => [uid, { skillLevel: prefs.skillLevel, tools: prefs.tools }]),
+      [...profiles].map(([uid, prefs]) => [
+        uid,
+        { skillLevel: prefs.skillLevel, tools: prefs.tools, region: prefs.region },
+      ]),
     ),
   );
 }
@@ -571,7 +628,19 @@ async function pickDish(
   }
 
   const prefs = await roomPrefs(channel, token, session);
-  const { matches: found, rejected } = await matchRecipes(token, pooled, RECIPE_CANDIDATES, prefs);
+  // What the room's region is holding too much of, which outranks the pantry
+  // once it is here (W_SURPLUS/W_PANTRY, src/lib/search.ts). Fetched here rather
+  // than inside matchRecipes because ./search.ts reaches ./prefs.ts, which
+  // reaches ./recipes.ts — a cycle if the matcher loaded its own surplus. A room
+  // with no agreed region gets [], and ranks on the pantry exactly as before.
+  const surplus = prefs.region ? await regionSurplus(token, prefs.region) : [];
+  const { matches: found, rejected } = await matchRecipes(
+    token,
+    pooled,
+    RECIPE_CANDIDATES,
+    prefs,
+    surplus,
+  );
   const matches = found.filter((match) => match.recipe.id !== notId);
 
   if (matches.length === 0) {
@@ -623,11 +692,15 @@ function deadEnd(rejected: Record<Rejection, number>, notId?: string): string {
 /**
  * Commit to a dish, and go wherever that leaves the room.
  *
- * Only the ingredients survive onto the session — the title, the photo and the
- * link are dropped on the floor here and looked up again at the reveal. That
- * is the game (see CookDish in src/lib/cook.ts), and dropping them at the one
- * point where a dish becomes room state is what makes it true everywhere
+ * Only the shopping list survives onto the session — the title, the photo and
+ * the link are dropped on the floor here and looked up again at the reveal.
+ * That is the game (see CookDish in src/lib/cook.ts), and dropping them at the
+ * one point where a dish becomes room state is what makes it true everywhere
  * downstream rather than a rule each caller has to remember.
+ *
+ * `amounts` and `baseServings` ride along because a shopping list without
+ * quantities sends people to the market guessing — see CookDish for why that
+ * trade is worth making and where the line still is.
  */
 async function settleOnDish(
   channel: Channel,
@@ -640,7 +713,12 @@ async function settleOnDish(
   // and leaving it up would have people settling a tab for the wrong dinner.
   const next: CookSession = {
     ...session,
-    dish: { id: recipe.id, ingredients: recipe.ingredients },
+    dish: {
+      id: recipe.id,
+      ingredients: recipe.ingredients,
+      amounts: recipe.amounts,
+      baseServings: recipe.baseServings,
+    },
     got: [],
     patungan: {},
   };
@@ -791,7 +869,12 @@ export const cookRoutes = new Elysia()
   // to a channel would lose exactly the trophies the design is protecting.
   .get("/cook/unlocked", async ({ cookie }) => {
     const { token } = await currentUser(cookie);
-    return { unlocked: await unlockedRecipes(token) };
+    // Both halves in one trip: the sets are the shelf's structure and the edges
+    // are what fills it, and the panel can draw neither on its own. Which of a
+    // set's dishes are yours is worked out in the browser (`setProgress`) — the
+    // sets themselves are the same three rows for everyone, and cached as such.
+    const [unlocked, sets] = await Promise.all([unlockedRecipes(token), recipeSets(token)]);
+    return { unlocked, sets };
   })
   // No body — the dish is read from the room's session, never accepted from the
   // caller. See claimUnlock.
@@ -908,6 +991,18 @@ export const cookRoutes = new Elysia()
         amount: t.Nullable(t.Integer({ minimum: 0, maximum: MAX_PATUNGAN_TOTAL })),
       }),
     },
+  )
+  // Read-only, and the one cook route that reads SurrealDB rather than the
+  // channel: the going rate is a fact about the region's vendors right now, so
+  // it cannot be snapshotted into the session without going stale the moment a
+  // shop reprices. Fetched when the form opens, not held on the bubble.
+  .get(
+    "/groups/:id/cook/quotes",
+    async ({ params, cookie }) => {
+      const { user, token } = await currentUser(cookie);
+      return await shoppingQuotes(user, token, params.id);
+    },
+    { params: groupParams },
   )
   // No body — you can only ever call off your own, so there's nothing to name.
   .post(

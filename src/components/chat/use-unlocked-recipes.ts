@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { apiFetch, postJson } from "@/lib/api";
-import type { UnlockedRecipe } from "@/lib/cook";
+import type { RecipeSet, UnlockedRecipe } from "@/lib/cook";
 
 // ---------------------------------------------------------------------------
 // The shelf, client side
@@ -11,7 +11,8 @@ import type { UnlockedRecipe } from "@/lib/cook";
 // one idea, and the second only makes sense next to the first.
 
 /**
- * What this user has unlocked. `null` while it's in flight.
+ * The shelf: what this user has unlocked, and the sets it's counted against.
+ * `unlocked` is `null` while it's in flight.
  *
  * Deliberately uncached, unlike the ingredient catalog next door: that is 84
  * rows of reference data identical for every user, whereas this is yours and it
@@ -19,16 +20,30 @@ import type { UnlockedRecipe } from "@/lib/cook";
  * (see chat-app.tsx), so this refetches every time the tab is opened — which is
  * the cheap way to be right, since the trophy you just won is the whole reason
  * you tapped Recipes.
+ *
+ * The sets ride along in the same response. They are reference data and the
+ * server caches them, so the extra cost here is bytes rather than a round trip
+ * — and they arrive together because a set with nothing counted against it is
+ * only half of what the panel draws.
  */
-export function useUnlockedRecipes(): { unlocked: UnlockedRecipe[] | null; failed: boolean } {
+export function useUnlockedRecipes(): {
+  unlocked: UnlockedRecipe[] | null;
+  sets: RecipeSet[];
+  failed: boolean;
+} {
   const [unlocked, setUnlocked] = useState<UnlockedRecipe[] | null>(null);
+  const [sets, setSets] = useState<RecipeSet[]>([]);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
-    apiFetch<{ unlocked: UnlockedRecipe[] }>("/api/cook/unlocked")
+    apiFetch<{ unlocked: UnlockedRecipe[]; sets: RecipeSet[] }>("/api/cook/unlocked")
       .then((data) => {
-        if (!cancelled) setUnlocked(data.unlocked);
+        if (cancelled) return;
+        setUnlocked(data.unlocked);
+        // `?? []` rather than trusting the field: a shelf whose sets failed to
+        // arrive should fall back to the flat grid, not throw away the dishes.
+        setSets(data.sets ?? []);
       })
       // Unlike the catalog, this cannot be swallowed: there is no fallback to
       // degrade to, and a shelf that never resolves would sit on "Loading…"
@@ -41,7 +56,7 @@ export function useUnlockedRecipes(): { unlocked: UnlockedRecipe[] | null; faile
     };
   }, []);
 
-  return { unlocked, failed };
+  return { unlocked, sets, failed };
 }
 
 /**

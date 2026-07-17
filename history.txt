@@ -70,3 +70,14 @@ SELECT title, base_servings, amounts FROM recipe WHERE base_servings != NONE LIM
 DELETE user WHERE string::starts_with(username ?? '', 'scale_') OR string::starts_with(username ?? '', 'uji_picker');
 SELECT count() FROM recipe WHERE base_servings != NONE GROUP ALL;
 SELECT count() FROM recipe WHERE array::len(amounts) > 0 GROUP ALL;
+SELECT count() FROM ingredient GROUP ALL;
+SELECT count() FROM recipe GROUP ALL;
+SELECT count() FROM listing GROUP ALL;
+SELECT region, count() FROM surplus GROUP BY region;
+SELECT count() FROM ingredient GROUP ALL;
+SELECT count() FROM recipe GROUP ALL;
+SELECT count() FROM listing GROUP ALL;
+SELECT region, count() FROM surplus GROUP BY region;
+SELECT username FROM user WHERE string::starts_with(username ?? '', 'vcheck_');
+DELETE user WHERE string::starts_with(username ?? '', 'vcheck_');
+SELECT count() FROM user GROUP ALL;

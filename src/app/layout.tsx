@@ -1,12 +1,20 @@
 import type { Metadata } from 'next'
 import Script from "next/script";
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Bricolage_Grotesque, Geist_Mono, Plus_Jakarta_Sans } from 'next/font/google'
 import { PhoneFrame } from '@/components/phone-frame'
-import { RouteSwap } from '@/components/route-swap'
 import './globals.css'
 
-const geistSans = Geist({
-  variable: '--font-geist-sans',
+// `opsz` is requested so the browser's default `font-optical-sizing: auto` can
+// track it off font-size — Bricolage is drawn tighter as it grows, and headings
+// here run from 16px to 24px.
+const bricolageGrotesque = Bricolage_Grotesque({
+  variable: '--font-bricolage-grotesque',
+  subsets: ['latin'],
+  axes: ['opsz'],
+})
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  variable: '--font-plus-jakarta-sans',
   subsets: ['latin'],
 })
 
@@ -32,11 +40,10 @@ export const metadata: Metadata = {
 // `dvh`. `main` flexes rather than `h-full` because the frame puts a status bar
 // above it — `h-full` would overflow by exactly that bar's height.
 //
-// RouteSwap inherits that contract rather than bending it: it takes `main`'s
-// height as its own and lays each page out absolutely inside, which is what lets
-// two of them share the box mid-slide. A page still measures itself against a
-// fixed-height parent and still can't tell which one, so `h-full` means what it
-// has always meant here.
+// The route slide (template.tsx) leaves all of that alone by construction: it
+// animates the browser's *snapshots* of the two pages, which are pseudo-elements
+// outside the document, so nothing here has to make room for a screen on its way
+// out. `main` still holds exactly one page, sized exactly as before.
 //
 // Desktop centring is `margin: auto` on the frame (globals.css) rather than
 // `items-center`, so a window shorter than the phone's 864px scrolls to reach
@@ -49,7 +56,7 @@ export default function RootLayout({
   return (
     <html
       lang='en'
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${bricolageGrotesque.variable} ${plusJakartaSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
         {process.env.NODE_ENV === "development" && (
@@ -63,7 +70,7 @@ export default function RootLayout({
       <body className='h-full bg-zinc-100 sm:flex sm:overflow-auto sm:p-4'>
         <PhoneFrame>
           <main className='flex min-h-0 w-full flex-1 flex-col overflow-hidden bg-white'>
-            <RouteSwap>{children}</RouteSwap>
+            {children}
           </main>
         </PhoneFrame>
       </body>

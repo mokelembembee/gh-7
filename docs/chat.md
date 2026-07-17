@@ -140,7 +140,8 @@ Two honest limits:
   counts *lines* in the source and `ingredients` holds resolved catalog
   ingredients, and one line ("bawang merah dan bawang putih") can yield two, so
   the two aren't a fraction. The checklist covers what we can name; the reveal
-  links out to the real method, which we don't store ([data.md](data.md)).
+  shows the method and links out to the author's page for everything around it
+  ([data.md](data.md)).
 - Matching is only as good as what's seeded. `bun run db:seed` defaults to
   **10** recipes of the 408 indexed; seed the lot (`--recipes 408`) or most
   fridges match nothing. Concretely, for a fridge of kubis + bawang putih +
@@ -613,11 +614,23 @@ Every bubble also carries plain `text` saying the same thing, because that's
 what every reader outside our own `MessageUI` sees: the group card's
 last-message preview, a push notification, an export.
 
-**Starting a cook is the one control that isn't a bubble** — `StartCookButton`
-(`start-cook-button.tsx`), in the conversation header. Not taste: an idle room
-has had nothing happen in it, so there's no bubble to hang it on, and posting
-one at group creation wouldn't help the groups that predate the feature. It
-renders nothing once a cook is running.
+**Starting a cook is the one control that isn't a bubble** — `StartCookBar`
+(`start-cook-bar.tsx`), a strip riding directly on top of the composer. Not
+taste: an idle room has had nothing happen in it, so there's no bubble to hang
+it on, and posting one at group creation wouldn't help the groups that predate
+the feature. It sits on the composer rather than in the header because an idle
+room has exactly one move and that belongs under the thumb, not at the far end
+of the screen wearing the same weight as *back*; and it's open by default,
+because a menu you must find first to discover the only thing you can do is a
+puzzle rather than an interface. It renders nothing once a cook is running, and
+the composer closes the gap.
+
+**Composing a patungan is a bubble too.** `patungan-form.tsx` renders as its own
+card under whichever bubble opened it — the shopping list you're costing, or the
+bill you're replacing — rather than the full-screen modal it used to be. The
+money was the one part of this app that stepped outside the conversation to
+happen, and the modal covered up the very list you'd opened it to price. The
+room's answer lands as a `patungan` bubble two taps later either way.
 
 Nothing in the browser writes channel data, and nothing could
 (see [Grants](#grants-what-the-browser-may-not-do)). `ingredient-picker.tsx`

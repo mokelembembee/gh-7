@@ -123,8 +123,10 @@ export type CookRecipe = {
   /** Record-id part, e.g. `cookpad_9558600`. */
   id: string;
   title: string;
-  /** Where the actual method lives. We index recipes; we don't store steps. */
+  /** The original — the whole recipe, and where `steps` was read from. */
   url?: string;
+  /** Who wrote it. Shown wherever `steps` is; see the note there. */
+  author?: { name: string; url?: string };
   image?: string;
   /** The author's own words: "4 porsi", "35 pcs". Display only. */
   servings?: string;
@@ -140,16 +142,102 @@ export type CookRecipe = {
    */
   amounts?: RecipeAmount[];
   /**
+   * The method, in order, in the author's own words.
+   *
+   * Reaches a member only at the reveal, and not because a component withholds
+   * it: `settleOnDish` (src/server/cook.ts) builds the room's `CookDish` field
+   * by field and this is not one of them, so the answer never rides on the
+   * channel the room can read.
+   *
+   * Not ours. It is shown with `author` and `url` or it is not shown at all —
+   * see docs/data.md. Empty when the source page had no readable method, which
+   * is ordinary: the dish still reveals, and the link still stands.
+   */
+  steps?: string[];
+  /**
    * Ingredient ids the recipe calls for *that are in our catalog*. A recipe
-   * usually lists more lines than this (`ingredient_count` in db/schema.surql
-   * counts the original); those we couldn't resolve aren't checkable here,
-   * which is part of why the reveal always links out to `url`.
+   * usually lists more lines than this (see `ingredientCount`), so the reveal
+   * still links out to `url` for the lines we couldn't resolve — `steps` is
+   * the author's method, not their whole page.
    */
   ingredients: string[];
+  /**
+   * How many ingredient lines the original has, `ingredients` resolved or not.
+   *
+   * The honest denominator, and the reason it is worth carrying: `ingredients`
+   * is a SUBSET, so a card that lists it alone reads as the full shopping list
+   * and is short by however many lines we couldn't name. Anything drawing that
+   * list needs to be able to say "5 of 8" and point at `url` for the rest.
+   * Absent on a row read without it — then say nothing rather than guess.
+   */
+  ingredientCount?: number;
 };
 
 /** One ingredient's amount. Mirrors `recipe.amounts[*]` in db/schema.surql. */
 export type RecipeAmount = Amount & { ingredient: string };
+
+/**
+ * One member of a set, as much of it as a shelf may know before it's earned.
+ *
+ * THE PHOTO IS HERE AND THE TITLE IS NOT, and the split is deliberate. A locked
+ * slot shows the dish blurred — enough to want it, not enough to name it — so
+ * the photo has to reach the browser and the name must not. Leaving the title
+ * out of the payload is the only thing that actually withholds it: a set rides
+ * to the client whole, so "the component doesn't draw it" is no protection, for
+ * the same reason CookDish above carries no title.
+ *
+ * The blur itself is cosmetic — it is a CSS filter over the real photo, and
+ * anyone who opens devtools can lift it. That is the accepted trade: what is
+ * protected here is the *name*, and a blurred photo of a dish nobody has named
+ * is a tease rather than an answer. If a slot ever needs to be genuinely
+ * unknowable, this is the field to stop sending — not the filter to make
+ * heavier.
+ */
+export type SetMember = {
+  /** Record-id part, e.g. `cookpad_9558600`. */
+  id: string;
+  image?: string;
+};
+
+/**
+ * A collectible series of dishes (db/schema.surql, scripts/scraper/sets.ts).
+ *
+ * A LABEL, NOT A RULE. Nothing in a cook reads this: Si Mas picks from every
+ * seeded recipe and has never heard of a set. It is the shelf's structure —
+ * what turns nine unrelated trophies into "two away from finishing Nusantara".
+ *
+ * Its members carry a photo and an id, and nothing else — see SetMember. The
+ * shelf shows what you *earned*, so a dish you haven't cooked stays nameless:
+ * naming it would both spoil the card and dangle something you cannot go and
+ * get, since Si Mas picks from your fridge and there is no way to chase one
+ * dish on purpose.
+ */
+export type RecipeSet = {
+  /** Record-id part, e.g. `nusantara`. */
+  id: string;
+  label: string;
+  blurb: string;
+  /** 5-7 of them, in curated order — the slot order the shelf draws. */
+  recipes: SetMember[];
+};
+
+/**
+ * How far along a set is, for one cook's shelf.
+ *
+ * `unlocked` is every `unlocked` edge they hold, which can name the same recipe
+ * more than once — two groups can cook their way to the same dish, and one
+ * group can cook it twice. So membership is counted over a set of ids, not a
+ * count of edges: a set is finished when you have made each of its dishes, not
+ * when you have made one of them six times.
+ */
+export function setProgress(
+  set: RecipeSet,
+  unlocked: UnlockedRecipe[],
+): { have: string[]; total: number; done: boolean } {
+  const mine = new Set(unlocked.map((entry) => entry.recipe.id));
+  const have = set.recipes.filter((member) => mine.has(member.id)).map((member) => member.id);
+  return { have, total: set.recipes.length, done: have.length === set.recipes.length };
+}
 
 /**
  * A dish on your shelf — one `unlocked` edge (db/schema.surql), named.
@@ -184,6 +272,15 @@ export type UnlockedRecipe = {
  * model that can see the answer will eventually give it away, so Si Mas is
  * built not to know it.
  *
+ * `amounts` is here on purpose and is the one line of that rule worth being
+ * explicit about, because it *is* a widening: how much narrows a guess further
+ * than what does — a list with 200ml of santan and a stalk of lemongrass on it
+ * is a shorter way to Opor than the bare names were. It buys the thing the
+ * shopping list is for. "Get chicken" is not a shopping list; somebody standing
+ * in a market needs to know whether that is one bird or three, and a room that
+ * has to guess the quantity buys the wrong amount and finds out at the reveal.
+ * The dish's *name* is still the secret, and that is still not here.
+ *
  * One thing does leak, and it's worth naming rather than pretending otherwise:
  * `id` has to survive until the reveal (that's how the server looks the dish
  * back up), and `cookpad_9558600` is a decodable thing to find in devtools.
@@ -194,6 +291,26 @@ export type CookDish = {
   id: string;
   /** What it calls for. The shopping list is this minus the pantry. */
   ingredients: string[];
+  /**
+   * How much of each, so the shopping list can say what to actually buy.
+   *
+   * Carries every line the recipe has, not just the missing ones: the shopping
+   * list is `ingredients` minus a pantry that changes as people submit, so
+   * filtering here would have to be redone on every pantry write to stay
+   * correct. Optional because a session written before this field existed has
+   * none — the list falls back to bare names rather than breaking, which is
+   * exactly what a room mid-cook when this shipped should see.
+   */
+  amounts?: RecipeAmount[];
+  /**
+   * The divisor for scaling `amounts` to the room — `recipe.baseServings`.
+   *
+   * Absent when the author's serving text wasn't a headcount ("35 pcs" is a
+   * batch, not five people), and then nothing scales and the author's own
+   * wording stands. A headcount is not a hint: it says nothing about the dish
+   * that the list of ingredients hasn't already said louder.
+   */
+  baseServings?: number;
 };
 
 /**
@@ -493,8 +610,9 @@ export function pooledIngredients(session: CookSession): string[] {
  *     Getting that backwards would delete every steamed dish from a room
  *     containing one new account.
  *
- * `region` is left off: it weighs surplus for the browse search, and a cook
- * ranks on the pooled pantry alone.
+ *   • `region` — PLURALITY, and a tie is nowhere (`pooledRegion`). This is what
+ *     tells the cook which glut is "nearby", so it has to be one place or none.
+ *
  *
  * Standing prefs arrive through `profiles` rather than off the session because
  * skill and tools aren't things a member restates per meal (see
@@ -509,9 +627,44 @@ export function pooledIngredients(session: CookSession): string[] {
  * An empty map is the honest exception: a room nobody has profiles for gets
  * DEFAULT_PREFS and filters on nothing, which is exactly today's behaviour.
  */
+/**
+ * Where the room is, for the purpose of "what is going to waste near you".
+ *
+ * Region has neither a strictest nor a union to borrow from the rules above. It
+ * is a fact about where people are standing, and the only two honest answers
+ * are "there" and "nowhere in particular": a room split evenly is not in either
+ * region, and picking one half's glut for everyone would invent a nearby that
+ * nobody has. So a tie returns undefined, the surplus term drops out, and the
+ * cook ranks on the pooled pantry alone — which is what every cook did before
+ * the surplus reached this path at all. A silence degrades to the same place.
+ *
+ * Members who haven't set a region abstain rather than block: one fresh account
+ * should not cost four Jakartans their kubis.
+ */
+function pooledRegion(regions: (string | undefined)[]): string | undefined {
+  const votes = new Map<string, number>();
+  for (const region of regions) {
+    if (region) votes.set(region, (votes.get(region) ?? 0) + 1);
+  }
+
+  let winner: string | undefined;
+  let top = 0;
+  let tied = false;
+  for (const [region, count] of votes) {
+    if (count > top) {
+      winner = region;
+      top = count;
+      tied = false;
+    } else if (count === top) {
+      tied = true;
+    }
+  }
+  return tied ? undefined : winner;
+}
+
 export function pooledPrefs(
   session: CookSession,
-  profiles: Record<string, Pick<Prefs, "skillLevel" | "tools">> = {},
+  profiles: Record<string, Pick<Prefs, "skillLevel" | "tools" | "region">> = {},
 ): Prefs {
   const members = Object.values(session.constraints ?? {});
   const skills = Object.values(profiles).map((profile) => profile.skillLevel);
@@ -525,6 +678,7 @@ export function pooledPrefs(
       declared.length > 0 && declared.every((tools) => tools !== null)
         ? [...new Set(declared.flat() as string[])]
         : DEFAULT_PREFS.tools,
+    region: pooledRegion(Object.values(profiles).map((profile) => profile.region)),
   };
 }
 

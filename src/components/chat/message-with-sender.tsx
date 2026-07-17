@@ -1,6 +1,7 @@
 "use client";
 
 import { MessageUI, useMessageContext } from "stream-chat-react";
+import { UserAvatar } from "./avatar";
 import { CookBubble } from "./cook-bubble";
 import { SwipeToReply } from "./swipe-to-reply";
 
@@ -29,12 +30,26 @@ export function MessageWithSender() {
   return (
     <>
       {startsRun && sender && !isMyMessage() ? (
-        // ps-10 clears the avatar column the SDK's grid reserves to the left of
-        // an incoming bubble: a 32px `md` avatar plus its 8px gap. Without it
-        // the name would hang off the side of the run it names.
-        <p className="ps-10 pb-0.5 truncate text-xs font-medium text-muted-foreground">
-          {sender.name ?? sender.id}
-        </p>
+        // The face and the name, once, at the head of the run — the SDK's own
+        // copy beside the bubble is hidden in globals.css, which collapses the
+        // grid column it sat in and hands every incoming bubble that width
+        // back. 32px matches the avatar it replaces, so a run is the same
+        // height it always was.
+        //
+        // px-4 is `.str-chat__message`'s `padding-inline` restated by value:
+        // this <p> is a sibling of that element, not a child, so it inherits
+        // none of the SDK's own insets and would otherwise hang off the side of
+        // the run it names.
+        <div className="flex items-center gap-2 px-4 pb-1">
+          <UserAvatar
+            name={sender.name ?? sender.id}
+            image={sender.image}
+            className="size-8 text-[11px]"
+          />
+          <p className="min-w-0 truncate text-xs font-medium text-muted-foreground">
+            {sender.name ?? sender.id}
+          </p>
+        </div>
       ) : null}
       {message.rich ? (
         // Si Mas holding out the room's controls rather than talking. Replaces

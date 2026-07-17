@@ -11,6 +11,7 @@
 // app: `ingredient`, `recipe`, `skill`, `tool` and `surplus` are all
 // `FOR select WHERE $auth.id != NONE` (db/schema.surql), so a signed-in token
 // is enough and the server holds no standing credentials.
+import { Elysia, t } from "elysia";
 import { RecordId } from "surrealdb";
 import {
   searchRecipes,
@@ -21,7 +22,9 @@ import {
   type SurplusRow,
 } from "@/lib/search";
 import { withDb } from "./db";
+import { currentUser } from "./group-channel";
 import { userPrefs } from "./prefs";
+import { validIngredientIds } from "./recipes";
 
 type IngredientRow = { id: RecordId; diet: SearchIngredient["diet"] };
 
@@ -134,3 +137,41 @@ export async function search(token: string, options: SearchOptions = {}) {
 
   return { ...result, prefs, surplus };
 }
+
+// ---------------------------------------------------------------------------
+// the route
+// ---------------------------------------------------------------------------
+
+const MAX_LIMIT = 50;
+
+const searchQuery = t.Object({
+  /** Ingredient ids already in the kitchen, comma-separated. */
+  pantry: t.Optional(t.String({ maxLength: 1024 })),
+  limit: t.Optional(t.Number({ minimum: 1, maximum: MAX_LIMIT })),
+});
+
+/**
+ * Browse/discovery search — the one ranking that weighs the region's glut.
+ *
+ * `prefs` deliberately stays off the wire. `SearchOptions` takes overrides for
+ * the "what if" controls a browse screen would want, but no screen asks yet,
+ * and a query-string shape guessed ahead of the UI would be a contract nobody
+ * checked. The stored preferences govern until something needs to argue.
+ */
+export const searchRoutes = new Elysia().get(
+  "/search",
+  async ({ cookie, query }) => {
+    const { token } = await currentUser(cookie);
+    // Ids the catalog doesn't know are dropped rather than refused: this is a
+    // browse screen, and a stale link should still come back with dishes.
+    const pantry = await validIngredientIds(
+      token,
+      (query.pantry ?? "")
+        .split(",")
+        .map((id) => id.trim())
+        .filter(Boolean),
+    );
+    return search(token, { pantry, limit: query.limit });
+  },
+  { query: searchQuery },
+);

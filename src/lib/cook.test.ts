@@ -15,9 +15,12 @@ import {
   pooledPrefs,
   rupiahDigits,
   readSession,
+  setProgress,
   type CookSession,
   type MemberConstraints,
   type Patungan,
+  type RecipeSet,
+  type UnlockedRecipe,
 } from "./cook";
 import { DEFAULT_PREFS, reject, type Prefs, type SearchIngredient } from "./search";
 
@@ -27,7 +30,7 @@ const session = (constraints: Record<string, MemberConstraints>): CookSession =>
   constraints,
 });
 
-const profile = (over: Partial<Pick<Prefs, "skillLevel" | "tools">> = {}) => ({
+const profile = (over: Partial<Pick<Prefs, "skillLevel" | "tools" | "region">> = {}) => ({
   skillLevel: DEFAULT_PREFS.skillLevel,
   tools: DEFAULT_PREFS.tools,
   ...over,
@@ -142,6 +145,64 @@ test("a room that owns no tools is not the same as a room that hasn't said", () 
     budi: profile({ tools: [] }),
   });
   expect(pooled.tools).toEqual([]);
+});
+
+// --- region: plurality, and a tie is nowhere -------------------------------
+//
+// This is what decides whether the cook ranks on the region's glut at all, so
+// "no answer" and "a wrong answer" are very different failures: the first drops
+// the surplus term and ranks on the pantry, the second sends a Jakarta kitchen
+// Bandung's surplus.
+
+test("a room that agrees where it is gets that region", () => {
+  const pooled = pooledPrefs(session({}), {
+    ana: profile({ region: "JAKARTA" }),
+    budi: profile({ region: "JAKARTA" }),
+  });
+  expect(pooled.region).toBe("JAKARTA");
+});
+
+test("the room is where most of it is", () => {
+  const pooled = pooledPrefs(session({}), {
+    ana: profile({ region: "JAKARTA" }),
+    budi: profile({ region: "JAKARTA" }),
+    citra: profile({ region: "BANDUNG" }),
+  });
+  expect(pooled.region).toBe("JAKARTA");
+});
+
+test("an evenly split room is nowhere", () => {
+  // Not "pick one" — there is no dish that is near both, and weighing Jakarta's
+  // glut for a room half in Bandung would be inventing a nearby nobody has.
+  const pooled = pooledPrefs(session({}), {
+    ana: profile({ region: "JAKARTA" }),
+    budi: profile({ region: "BANDUNG" }),
+  });
+  expect(pooled.region).toBeUndefined();
+});
+
+test("a later region overtaking a tie still wins", () => {
+  const pooled = pooledPrefs(session({}), {
+    ana: profile({ region: "JAKARTA" }),
+    budi: profile({ region: "BANDUNG" }),
+    citra: profile({ region: "SURABAYA" }),
+    dewi: profile({ region: "SURABAYA" }),
+  });
+  expect(pooled.region).toBe("SURABAYA");
+});
+
+test("members who haven't set a region abstain rather than block", () => {
+  const pooled = pooledPrefs(session({}), {
+    ana: profile({ region: "JAKARTA" }),
+    budi: profile(),
+    citra: profile(),
+  });
+  expect(pooled.region).toBe("JAKARTA");
+});
+
+test("a room nobody has placed is nowhere", () => {
+  const pooled = pooledPrefs(session({}), { ana: profile(), budi: profile() });
+  expect(pooled.region).toBeUndefined();
 });
 
 // --- the point of all of it ------------------------------------------------
@@ -399,4 +460,53 @@ test("a rupiah field reads what people actually type into it", () => {
   expect(rupiahDigits("Rp 60.000")).toBe("60000");
   expect(rupiahDigits("12e9")).toBe("129");
   expect(rupiahDigits("1".repeat(30))).toBe("111111111");
+});
+
+// --- sets ------------------------------------------------------------------
+// A set is a label, not a rule (db/schema.surql) — so all there is to get wrong
+// is the count, and the count is what the shelf shows.
+
+const SET: RecipeSet = {
+  id: "nusantara",
+  label: "Set Makanan Lokal Nusantara",
+  blurb: "...",
+  recipes: [
+    { id: "cookpad_1", image: "https://img/1.jpg" },
+    { id: "cookpad_2" },
+    { id: "cookpad_3", image: "https://img/3.jpg" },
+  ],
+};
+
+const unlocked = (...ids: string[]): UnlockedRecipe[] =>
+  ids.map((id, i) => ({
+    recipe: { id, title: id, ingredients: [] },
+    unlockedAt: `2026-07-1${i}T00:00:00.000Z`,
+    groupName: "anak kontrakan",
+  }));
+
+test("counts only a set's own members", () => {
+  const p = setProgress(SET, unlocked("cookpad_1", "cookpad_99"));
+  expect(p.have).toEqual(["cookpad_1"]);
+  expect(p.total).toBe(3);
+  expect(p.done).toBe(false);
+});
+
+test("cooking one dish twice does not fill two slots", () => {
+  // Two groups can cook their way to the same dish, and one group can cook it
+  // twice — three edges, one slot. Counting edges would report 3 of 3 and call
+  // a set finished that is two dishes short.
+  const p = setProgress(SET, unlocked("cookpad_1", "cookpad_1", "cookpad_1"));
+  expect(p.have).toEqual(["cookpad_1"]);
+  expect(p.done).toBe(false);
+});
+
+test("a set is done only when every dish is made", () => {
+  expect(setProgress(SET, unlocked("cookpad_1", "cookpad_2")).done).toBe(false);
+  expect(setProgress(SET, unlocked("cookpad_3", "cookpad_1", "cookpad_2")).done).toBe(true);
+});
+
+test("an empty shelf finishes nothing", () => {
+  const p = setProgress(SET, []);
+  expect(p.have).toEqual([]);
+  expect(p.done).toBe(false);
 });

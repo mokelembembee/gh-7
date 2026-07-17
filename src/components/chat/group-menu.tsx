@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { EllipsisVertical, Info, LogOut } from "lucide-react";
+import { EllipsisVertical, Info, LogOut, Megaphone, UserPlus } from "lucide-react";
 import { useChannelStateContext, useChatContext } from "stream-chat-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +12,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { postJson } from "@/lib/api";
+import { FormDialog } from "./form-dialog";
 import { GroupInfoDialog } from "./group-info-dialog";
+import { InviteDialog } from "./invite-dialog";
 
 // The room's own menu, mirroring the account menu on the groups screen: the two
 // "⋮ / avatar" corners of this app are both a dropdown, so the top-right of a
@@ -22,13 +24,23 @@ import { GroupInfoDialog } from "./group-info-dialog";
 // here. Starting a cook sits out on the bar next door (an idle room has no
 // bubble to hang it on) and everything else the room does is Si Mas's own
 // messages.
+//
+// Invite and Announce are here because this menu is the room's only door, and
+// they had no other one: they used to sit on a bar below the header that this
+// dropdown replaced, and the bar stopped being rendered without them moving —
+// so the group's own empty state offered an invite nothing could open. Announce
+// is the host speaking *as* the room rather than in it, which is why it belongs
+// beside Group info and not in the composer.
+type DialogKind = "info" | "invite" | "announce" | null;
+
 export function GroupMenu({ meId, onLeft }: { meId: string; onLeft: () => void }) {
   const { channel } = useChannelStateContext();
   const { setActiveChannel } = useChatContext();
-  const [info, setInfo] = useState(false);
+  const [dialog, setDialog] = useState<DialogKind>(null);
   const [leaving, setLeaving] = useState(false);
 
   const groupName = channel.data?.name ?? "this group";
+  const isOwner = channel.data?.created_by?.id === meId;
 
   const leave = async () => {
     if (leaving || !window.confirm(`Leave ${groupName}? A slot frees up right away.`)) return;
@@ -61,10 +73,20 @@ export function GroupMenu({ meId, onLeft }: { meId: string; onLeft: () => void }
         </DropdownMenuTrigger>
 
         <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem onClick={() => setInfo(true)}>
+          <DropdownMenuItem onClick={() => setDialog("info")}>
             <Info aria-hidden />
             Group info
           </DropdownMenuItem>
+          <DropdownMenuItem onClick={() => setDialog("invite")}>
+            <UserPlus aria-hidden />
+            Invite
+          </DropdownMenuItem>
+          {isOwner ? (
+            <DropdownMenuItem onClick={() => setDialog("announce")}>
+              <Megaphone aria-hidden />
+              Announce
+            </DropdownMenuItem>
+          ) : null}
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" disabled={leaving} onClick={leave}>
             <LogOut aria-hidden />
@@ -73,7 +95,34 @@ export function GroupMenu({ meId, onLeft }: { meId: string; onLeft: () => void }
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {info ? <GroupInfoDialog meId={meId} onClose={() => setInfo(false)} /> : null}
+      {dialog === "info" ? (
+        <GroupInfoDialog meId={meId} onClose={() => setDialog(null)} />
+      ) : null}
+
+      {/* channel.id is set for any room we could be looking at; the guard is
+          what makes that a type rather than an assertion. */}
+      {dialog === "invite" && channel.id ? (
+        <InviteDialog
+          channelId={channel.id}
+          groupName={groupName}
+          onClose={() => setDialog(null)}
+        />
+      ) : null}
+
+      {dialog === "announce" ? (
+        <FormDialog
+          title="Announcement from Si Mas"
+          description="Si Mas posts this to the group in his own voice."
+          label="Message"
+          placeholder="Heads up, everyone…"
+          submitLabel="Send announcement"
+          multiline
+          onClose={() => setDialog(null)}
+          onSubmit={async (text) => {
+            await postJson(`/api/groups/${channel.id}/announce`, { text });
+          }}
+        />
+      ) : null}
     </>
   );
 }
