@@ -281,10 +281,11 @@ DEFINE INDEX OVERWRITE skill_difficulty ON skill FIELDS difficulty;
 -- recipe
 -- ---------------------------------------------------------------------------
 -- `origin` distinguishes the two kinds of recipe this app holds:
---   'cookpad_index' — indexed from Cookpad. `steps` is EMPTY by design: we
---                     store no method text and link to `url` instead
---                     (docs/data.md). `skills` are inferred from the title and
---                     `tools` from those skills.
+--   'cookpad_index' — indexed from Cookpad, `steps` included (docs/data.md).
+--                     `url` and `author` are what make holding the method
+--                     legitimate, so both are shown wherever it is. `skills`
+--                     are inferred from the title and `tools` from those
+--                     skills.
 --   'user'          — written in-app. Carries its own steps, and would declare
 --                     its own skills/tools rather than inferring them.
 DEFINE TABLE OVERWRITE recipe SCHEMAFULL
@@ -306,7 +307,11 @@ DEFINE FIELD OVERWRITE image ON recipe TYPE option<string>;
 DEFINE FIELD OVERWRITE servings ON recipe TYPE option<string>;
 DEFINE FIELD OVERWRITE published ON recipe TYPE option<datetime>;
 
--- Empty for origin = 'cookpad_index'. See the note above before populating it.
+-- The method, in order, as the author wrote it. Empty when the source page had
+-- no readable method — an ordinary outcome, not a failure.
+--
+-- The one field on this table that is a copy rather than a fact derived from
+-- someone's recipe. Read `author` and `url` alongside it and show them with it.
 DEFINE FIELD OVERWRITE steps ON recipe TYPE array<string> DEFAULT [];
 
 DEFINE FIELD OVERWRITE ingredients ON recipe TYPE array<record<ingredient>> DEFAULT [];
@@ -325,11 +330,11 @@ DEFINE FIELD OVERWRITE base_servings ON recipe TYPE option<int>
 
 -- How much of each ingredient, so a dish can be scaled to the room.
 --
--- Numbers, not prose. The index holds no method text (docs/data.md) and this
--- does not change that: "2 butir telur" is kept as {qty: 2, unit: 'butir'} and
+-- Numbers, not prose: "2 butir telur" is kept as {qty: 2, unit: 'butir'} and
 -- the line's wording, its qualifiers ("cincang halus") and its order are
--- dropped. Amounts without steps are still not a recipe — `url` remains the
--- only place the real thing lives.
+-- dropped. That is what lets them scale to a headcount, and what keeps them a
+-- fact *about* a recipe — where `steps` above is the recipe, and is held on
+-- the terms docs/data.md sets out.
 --
 -- Parallel to `ingredients` rather than folded into it, because that field is
 -- an array<record> carrying the `recipe_ingredients` index that every "what
@@ -373,6 +378,37 @@ DEFINE FIELD OVERWRITE matched_count ON recipe TYPE number DEFAULT 0;
 DEFINE INDEX OVERWRITE recipe_ingredients ON recipe FIELDS ingredients;
 DEFINE INDEX OVERWRITE recipe_origin ON recipe FIELDS origin;
 DEFINE INDEX OVERWRITE recipe_difficulty ON recipe FIELDS difficulty;
+
+-- ---------------------------------------------------------------------------
+-- recipe_set
+-- ---------------------------------------------------------------------------
+-- A curated series of dishes to collect. Reference data, hand-written in
+-- scripts/scraper/sets.ts and seeded like `skill` and `tool`.
+--
+-- A LABEL, NOT A RULE. Nothing in a cook reads this table: `matchRecipes` does
+-- not join it, the ranker never sees it, and a dish in a set is no likelier to
+-- be picked. It exists so the shelf can say "4 of 6" — which is a reason to
+-- cook again, not a constraint on what. If this ever filters what may be
+-- cooked, a room's shopping list starts being decided by curation instead of
+-- by their fridge; docs/data.md has the number that costs.
+--
+-- Named `recipe_set` rather than `set`: SET is SurrealQL syntax (UPDATE ... SET)
+-- and a table by that name is a trap laid for whoever writes the next query.
+DEFINE TABLE OVERWRITE recipe_set SCHEMAFULL
+    PERMISSIONS
+        FOR select WHERE $auth.id != NONE
+        FOR create, update, delete NONE;
+
+DEFINE FIELD OVERWRITE label ON recipe_set TYPE string;
+DEFINE FIELD OVERWRITE blurb ON recipe_set TYPE string;
+-- 5-7 members. Record links, so a recipe this points at is guaranteed to exist:
+-- the seed pins every set member in regardless of --recipes N, because a set
+-- missing two of its six is not a smaller collection, it is a broken one.
+DEFINE FIELD OVERWRITE recipes ON recipe_set TYPE array<record<recipe>>
+    ASSERT array::len($value) > 0;
+-- Display order. The shelf shows sets in a fixed order rather than by id, so
+-- the first thing a new cook sees is chosen rather than alphabetical.
+DEFINE FIELD OVERWRITE sort ON recipe_set TYPE int DEFAULT 0;
 
 -- ---------------------------------------------------------------------------
 -- unlocked  (user -> recipe)
@@ -635,6 +671,406 @@ DEFINE FIELD OVERWRITE quantity_kg ON surplus TYPE number;
 DEFINE FIELD OVERWRITE vendor_count ON surplus TYPE int;
 
 DEFINE INDEX OVERWRITE surplus_region ON surplus FIELDS region;
+
+-- ---------------------------------------------------------------------------
+-- offer
+-- ---------------------------------------------------------------------------
+-- A drop: one scheduled collective cook, for one region, on one date.
+--
+-- This is the other half of the loop `surplus` opens. Surplus says a region has
+-- too much kubis and search tells cooks to cook it; an offer is the moment that
+-- advice becomes a quantity somebody can harvest against. Scattered orders are
+-- worth nothing to a farmer — 200 people each wanting 300g is not a customer,
+-- it is 200 problems. Aggregated against one drop, it is 60kg and one trip.
+--
+-- Seeded, not user-created: create/update/delete are NONE like the reference
+-- tables above, and scripts/seed.ts writes them with root. Who may open a drop
+-- (ops? a vendor? a group of cooks?) is a product question nobody has answered,
+-- and NONE is the answer that does not have to be walked back — widening a
+-- permission later is a migration, narrowing one after people have used it is
+-- an incident.
+DEFINE TABLE OVERWRITE offer SCHEMAFULL
+    PERMISSIONS
+        FOR select WHERE $auth.id != NONE
+        FOR create, update, delete NONE;
+
+DEFINE FIELD OVERWRITE title ON offer TYPE string
+    ASSERT string::len(string::trim($value)) > 0;
+-- Which region's surplus this drop is against. Shape-asserted exactly like
+-- vendor.region and user.prefs.region, and for the same reason: it is a scoping
+-- key, so 'Jakarta' and 'JAKARTA' must not name two different markets.
+DEFINE FIELD OVERWRITE region ON offer TYPE string
+    ASSERT string::matches($value, '^[A-Z][A-Z_]{1,31}$');
+-- What the room is cooking. option<> because a drop can be "kubis, whatever you
+-- do with it" — the recipe is a suggestion, not the contract.
+DEFINE FIELD OVERWRITE recipe ON offer TYPE option<record<recipe>>;
+-- When everyone collects. THE reference point for the whole harvest schedule:
+-- every offset in src/lib/harvest.ts is hours relative to this instant.
+DEFINE FIELD OVERWRITE drop_at ON offer TYPE datetime;
+DEFINE FIELD OVERWRITE pickup_point ON offer TYPE string DEFAULT '';
+-- 'closed' stops new orders without deleting the drop or its history. The
+-- fulfillment card must keep rendering after close — that is when the farmer
+-- actually reads it.
+DEFINE FIELD OVERWRITE status ON offer TYPE string DEFAULT 'open'
+    ASSERT $value IN ['open', 'closed'];
+DEFINE FIELD OVERWRITE created_at ON offer TYPE datetime DEFAULT time::now() READONLY;
+
+DEFINE INDEX OVERWRITE offer_region ON offer FIELDS region;
+DEFINE INDEX OVERWRITE offer_status ON offer FIELDS status;
+
+-- ---------------------------------------------------------------------------
+-- order
+-- ---------------------------------------------------------------------------
+-- One person's claim on one drop. The box itself is `order_line` below.
+--
+-- AN ORDER IS PRIVATE. select is `user = $auth.id` and stays that way: what a
+-- named individual is cooking on Saturday is nobody's business, least of all a
+-- stranger who happens to sell cabbage. The vendor never reads this table — they
+-- read the `demand` and `offer_headline` views, which are aggregates over rows
+-- they cannot see individually. That separation is the entire privacy model and
+-- it is VERIFIED, not assumed: a view's rows are materialised by the engine as
+-- part of the source write, so reading one checks the VIEW's permissions only.
+DEFINE TABLE OVERWRITE order SCHEMAFULL
+    PERMISSIONS
+        FOR select, create, update, delete WHERE user = $auth.id;
+
+DEFINE FIELD OVERWRITE user ON order TYPE record<user> READONLY;
+DEFINE FIELD OVERWRITE offer ON order TYPE record<offer> READONLY;
+-- How many people this cook is feeding. The `porsi` half of the headline.
+DEFINE FIELD OVERWRITE servings ON order TYPE int ASSERT $value > 0;
+-- Rupiah, int. Not a float, for the same reason listing.price_idr_per_kg is not:
+-- rupiah has no subunit in practice, and a float total renders as 63000.00000001
+-- somewhere eventually. Contrast qty_kg on order_line, which is genuinely
+-- fractional and where that drift is real and handled — see the view below.
+DEFINE FIELD OVERWRITE total_price ON order TYPE int ASSERT $value >= 0;
+DEFINE FIELD OVERWRITE created_at ON order TYPE datetime DEFAULT time::now() READONLY;
+
+-- ONE ORDER PER PERSON PER DROP, and this index is the only reason the headline
+-- means what it says. `count()` on offer_headline is reported to a farmer as
+-- "47 orang" — 47 PEOPLE, not 47 rows. Drop this index and the number silently
+-- becomes a count of orders, which is the same integer right up until someone
+-- orders twice and it is quietly a lie on the one screen this app exists to
+-- show. Re-ordering updates the existing order; it does not stack a second.
+DEFINE INDEX OVERWRITE order_user_offer ON order FIELDS user, offer UNIQUE;
+DEFINE INDEX OVERWRITE order_offer ON order FIELDS offer;
+
+-- ---------------------------------------------------------------------------
+-- order_line
+-- ---------------------------------------------------------------------------
+-- One ingredient in one person's box. Rows, NOT an array field on `order`.
+--
+-- THIS IS THE WHOLE DESIGN DECISION, so it is worth saying why. The obvious
+-- shape is `order.box = [{ingredient, qty, price}, ...]`, and it is a trap:
+-- aggregating an array field means flattening it in every query
+-- (`(SELECT VALUE box FROM order).flatten()`), and SurrealDB does not stop you
+-- forgetting. Grouping the un-flattened version returns `status: OK` with
+-- `total: 0` and one row per distinct box SHAPE — a plausible-looking answer,
+-- silently wrong, which is exactly the kind of bug that ships. (Confirmed
+-- against 3.2.1: the un-flattened GROUP BY really does return zeros and OK.)
+--
+-- As rows, none of that exists. The `demand` view below aggregates them the same
+-- way `surplus` aggregates `listing` — natively, incrementally, no flatten, no
+-- footgun — and this table is the one place the box shape is enforced.
+DEFINE TABLE OVERWRITE order_line SCHEMAFULL
+    PERMISSIONS
+        FOR select, update, delete WHERE user = $auth.id
+        -- Three conditions, and each one closes a different hole:
+        --   user = $auth.id    — you may only write your own lines.
+        --   order.user         — ...and only onto your OWN order, so a line
+        --                        cannot be stapled to a stranger's box.
+        --   offer = order.offer — ...and it lands in the drop its order is
+        --                        actually for. `offer` is denormalised (see
+        --                        below), and an unchecked copy is just a lie
+        --                        waiting to be told: without this, a cook could
+        --                        pour qty into a drop they never ordered from
+        --                        and the farmer would harvest against it.
+        FOR create WHERE user = $auth.id
+            AND order.user = $auth.id
+            AND offer = order.offer;
+
+DEFINE FIELD OVERWRITE order ON order_line TYPE record<order> READONLY;
+-- Denormalised from order.user, so the permission above is a field comparison
+-- rather than a record traversal on every row of every aggregate rebuild.
+DEFINE FIELD OVERWRITE user ON order_line TYPE record<user> READONLY;
+-- Denormalised from order.offer, and NOT for speed — the `demand` view groups on
+-- it, and a view is only recomputed when its SOURCE table is written. Grouping
+-- on `order.offer` would mean the view never notices anything. Same reasoning as
+-- listing.region, which copies vendor.region for the surplus view. The create
+-- permission above is what keeps the copy honest.
+DEFINE FIELD OVERWRITE offer ON order_line TYPE record<offer> READONLY;
+DEFINE FIELD OVERWRITE ingredient ON order_line TYPE record<ingredient> READONLY;
+-- Genuinely fractional — 300g of cabbage is 0.3. Floats sum with drift
+-- (0.3 + 1.0 + 1.25 + ... = 3.1999999999999997, observed), which is why the
+-- serializer rounds at the boundary rather than pretending otherwise. Same
+-- exposure `surplus.quantity_kg` already carries; not a new problem.
+DEFINE FIELD OVERWRITE qty_kg ON order_line TYPE number ASSERT $value > 0;
+DEFINE FIELD OVERWRITE price_idr ON order_line TYPE int ASSERT $value >= 0;
+
+-- One line per ingredient per order. This is what makes `count()` on the demand
+-- view below equal PEOPLE rather than rows: one line per (order, ingredient),
+-- one order per (user, offer), therefore one line per person per ingredient per
+-- drop. Ordering more cabbage raises qty_kg on your existing line.
+DEFINE INDEX OVERWRITE order_line_order_ingredient ON order_line FIELDS order, ingredient UNIQUE;
+DEFINE INDEX OVERWRITE order_line_offer_ingredient ON order_line FIELDS offer, ingredient;
+
+-- ---------------------------------------------------------------------------
+-- demand  (view over order_line)
+-- ---------------------------------------------------------------------------
+-- 200 scattered orders, one number per ingredient. The output of the engine
+-- `surplus` is the fuel for, and the screen a farmer harvests against.
+--
+-- A view rather than a query for two reasons, and the second is the important
+-- one. It is incrementally maintained, so this costs nothing to poll. And it is
+-- readable by a vendor who CANNOT read a single underlying order — the aggregate
+-- is public, the individuals are not. Doing this as a plain query against
+-- `order` (as the vendor) would return an empty set and therefore zeros, with
+-- status OK, forever. The view is what lets the farmer see 60kg without ever
+-- learning who ordered it.
+--
+-- ONLY qty and price are aggregated here, and shelf life is deliberately absent
+-- for exactly the reason `surplus` gives above: it hangs off `ingredient`, it is
+-- legitimately NONE for some (tomat), and math::min/max RAISES on NONE. A view's
+-- error propagates back to the source write — so a harvest clock computed in
+-- here would reject a cook's ORDER with a message naming a function they never
+-- called, on the day of the drop. The clock is computed on read instead, where
+-- unknown can be handled as unknown: see src/lib/harvest.ts.
+DEFINE TABLE OVERWRITE demand SCHEMAFULL
+    PERMISSIONS
+        FOR select WHERE $auth.id != NONE
+        -- Derived. Writes go to `order_line`.
+        FOR create, update, delete NONE
+    AS SELECT
+        offer,
+        ingredient,
+        math::sum(qty_kg) AS qty_kg,
+        math::sum(price_idr) AS rupiah,
+        -- PEOPLE, per the unique index on order_line above — how many cooks want
+        -- this ingredient in this drop. Not a row count that happens to match.
+        count() AS orang
+    FROM order_line
+    GROUP BY offer, ingredient;
+
+DEFINE FIELD OVERWRITE offer ON demand TYPE record<offer>;
+DEFINE FIELD OVERWRITE ingredient ON demand TYPE record<ingredient>;
+DEFINE FIELD OVERWRITE qty_kg ON demand TYPE number;
+DEFINE FIELD OVERWRITE rupiah ON demand TYPE int;
+DEFINE FIELD OVERWRITE orang ON demand TYPE int;
+
+DEFINE INDEX OVERWRITE demand_offer ON demand FIELDS offer;
+
+-- ---------------------------------------------------------------------------
+-- offer_headline  (view over order)
+-- ---------------------------------------------------------------------------
+-- The line the video ends on: "47 orang — masak kubis Anda hari Sabtu".
+--
+-- Same privacy trick as `demand`, and it matters more here: this counts a
+-- vendor's customers without exposing one of them. `orang` is `count()` and is
+-- only people because of order_user_offer UNIQUE — see the note there.
+--
+-- A farmer who has grown cabbage for eleven years has never met one person who
+-- ate it. That number is a count() and costs nothing, and it is the only thing
+-- on the screen anyone will feel.
+DEFINE TABLE OVERWRITE offer_headline SCHEMAFULL
+    PERMISSIONS
+        FOR select WHERE $auth.id != NONE
+        FOR create, update, delete NONE
+    AS SELECT
+        offer,
+        count() AS orang,
+        math::sum(servings) AS porsi,
+        math::sum(total_price) AS rupiah
+    FROM order
+    GROUP BY offer;
+
+DEFINE FIELD OVERWRITE offer ON offer_headline TYPE record<offer>;
+DEFINE FIELD OVERWRITE orang ON offer_headline TYPE int;
+DEFINE FIELD OVERWRITE porsi ON offer_headline TYPE int;
+DEFINE FIELD OVERWRITE rupiah ON offer_headline TYPE int;
+
+DEFINE INDEX OVERWRITE offer_headline_offer ON offer_headline FIELDS offer;
+
+-- ---------------------------------------------------------------------------
+-- purchase
+-- ---------------------------------------------------------------------------
+-- A cook buying stock from ONE shop. The storefront half of `listing`, which
+-- until now was an availability signal nobody could act on.
+--
+-- Deliberately not the same thing as `order` above, and the difference is the
+-- point. An order is a pooled, anonymous claim against a REGION's drop — the
+-- farmer sees 60kg and never learns who wanted it. A purchase is a named
+-- transaction with a named shop: somebody has to hand somebody else a bag of
+-- cabbage, so both parties can read it. `FOR select` says so out loud, and it is
+-- the one table in this file where a vendor may read a row about a cook.
+--
+-- ONE SHOP PER PURCHASE, because a courier and a pickup point belong to a shop.
+-- A basket spanning two shops is two deliveries wearing one coat.
+DEFINE TABLE OVERWRITE purchase SCHEMAFULL
+    PERMISSIONS
+        -- Both sides. The cook needs to know what they bought; the vendor needs
+        -- to know what to pick, and for whom.
+        FOR select WHERE user = $auth.id OR vendor.owner = $auth.id
+        FOR create WHERE user = $auth.id
+        -- The vendor moves it along the status track and nothing else — every
+        -- other field is READONLY, so this permission cannot be used to reprice
+        -- a sale after the fact.
+        FOR update WHERE vendor.owner = $auth.id
+        -- The cook may withdraw, but only before the vendor has acted on it. A
+        -- confirmed sale is not unilaterally undoable — that is a conversation,
+        -- not a DELETE.
+        FOR delete WHERE user = $auth.id AND status = 'pending';
+
+DEFINE FIELD OVERWRITE user ON purchase TYPE record<user> READONLY;
+DEFINE FIELD OVERWRITE vendor ON purchase TYPE record<vendor> READONLY;
+
+-- How it travels. READONLY: the courier decides which lines are even legal
+-- (see purchase_line.listing below), so letting it change after the fact would
+-- retro-authorise a pakcoy delivery that the shelf-life guard refused.
+DEFINE FIELD OVERWRITE courier ON purchase TYPE string READONLY
+    ASSERT $value IN ['AMBIL_SENDIRI', 'INSTAN', 'SAMEDAY', 'JNE_REG',
+                      'JNT_REG', 'SICEPAT_REG', 'KARGO'];
+
+-- 'pending' — the cook has asked. 'confirmed' — the vendor has agreed to pick
+-- it. 'delivered' — it is gone. There is no 'cancelled': a withdrawn purchase is
+-- DELETEd, lines and all, which is what keeps the `sold` view below honest
+-- without denormalising status onto every line (see the note there).
+DEFINE FIELD OVERWRITE status ON purchase TYPE string DEFAULT 'pending'
+    ASSERT $value IN ['pending', 'confirmed', 'delivered'];
+DEFINE FIELD OVERWRITE created_at ON purchase TYPE datetime DEFAULT time::now() READONLY;
+
+DEFINE INDEX OVERWRITE purchase_user ON purchase FIELDS user;
+DEFINE INDEX OVERWRITE purchase_vendor ON purchase FIELDS vendor;
+
+-- NO `total_price` FIELD, and that is deliberate. A total the client sends is a
+-- total the client chose; a total the server writes is one nobody can audit
+-- against the lines. The lines below are individually price-asserted against the
+-- listing, so the only trustworthy total is their sum — computed on read
+-- (src/server/market.ts), where it cannot drift from what was actually bought.
+
+-- ---------------------------------------------------------------------------
+-- purchase_line
+-- ---------------------------------------------------------------------------
+-- One ingredient in one purchase, at the price the shop was asking WHEN IT WAS
+-- BOUGHT.
+--
+-- ---------------------------------------------------------------------------
+-- THE PRICE IS ENFORCED HERE, NOT IN THE API
+-- ---------------------------------------------------------------------------
+-- src/server/market.ts computes the price too, and that is a courtesy — the
+-- user's own record-access token is what talks to this database (docs/auth.md),
+-- so anyone holding one can POST whatever body they like straight past the API.
+-- Without the ASSERTs below, "100kg of kubis for Rp1" is a valid write.
+--
+-- `ASSERT $value = math::round(qty_kg * listing.price_idr_per_kg)` traverses to
+-- the listing and recomputes. Verified against 3.2.1: an honest line lands, a
+-- Rp1 line is rejected by the DATABASE, and — because these are READONLY and an
+-- ASSERT only runs on write — a vendor raising their price afterwards does NOT
+-- rewrite what someone already paid. A sale is what it was on the day.
+DEFINE TABLE OVERWRITE purchase_line SCHEMAFULL
+    PERMISSIONS
+        FOR select WHERE user = $auth.id OR vendor.owner = $auth.id
+        -- Four conditions, each closing a hole the others leave open:
+        --   user = $auth.id        — only your own lines,
+        --   purchase.user          — ...onto your own purchase,
+        --   vendor = purchase.vendor — ...with the denormalised copy honest,
+        --   listing.vendor         — ...and buying only what THIS shop sells.
+        --                            Without the last one a cook could attach Bu
+        --                            Tini's cheap listing to a purchase from
+        --                            Pasar Induk and have it picked by the wrong
+        --                            farmer at the wrong price.
+        FOR create WHERE user = $auth.id
+            AND purchase.user = $auth.id
+            AND vendor = purchase.vendor
+            AND listing.vendor = purchase.vendor
+        -- Immutable. Changing a line means deleting it and buying again, which
+        -- is also what stops the price ASSERT being bypassed by writing an
+        -- honest line and then editing qty_kg underneath it.
+        FOR update NONE
+        FOR delete WHERE user = $auth.id AND purchase.status = 'pending';
+
+DEFINE FIELD OVERWRITE purchase ON purchase_line TYPE record<purchase> READONLY;
+-- Denormalised from purchase.user / purchase.vendor so the permissions above are
+-- field comparisons rather than a traversal per row. The create rule checks both
+-- copies against the parent, which is what keeps a copy from becoming a lie.
+DEFINE FIELD OVERWRITE user ON purchase_line TYPE record<user> READONLY;
+DEFINE FIELD OVERWRITE vendor ON purchase_line TYPE record<vendor> READONLY;
+
+-- WHAT was bought — the shop's specific stock, not merely the ingredient. This
+-- is the link that makes commitment unambiguous: a purchase names its listing,
+-- so `sold` below can say exactly whose cabbage is spoken for. (The pooled
+-- `demand` view cannot: an offer is regional, and two Jakarta shops both sell
+-- kubis, so "who commits it?" has no answer there without an allocation policy.)
+--
+-- The courier that carries the whole purchase must be able to carry THIS line
+-- alive. That is the shelf-life guard from src/lib/expedition.ts, applied to the
+-- buy rather than only to the listing: `listing.couriers` is already the subset
+-- that beats this ingredient's shelf life, so a purchase whose courier is not in
+-- it would arrive dead. Asserted here because the API is not the boundary.
+DEFINE FIELD OVERWRITE listing ON purchase_line TYPE record<listing> READONLY
+    ASSERT purchase.courier IN listing.couriers;
+-- Denormalised from listing.ingredient, asserted equal to it, because every
+-- read of a purchase wants the ingredient and none of them should have to
+-- traverse two links to get it.
+DEFINE FIELD OVERWRITE ingredient ON purchase_line TYPE record<ingredient> READONLY
+    ASSERT $value = listing.ingredient;
+
+DEFINE FIELD OVERWRITE qty_kg ON purchase_line TYPE number READONLY ASSERT $value > 0;
+-- The unit price ON THE DAY. Snapshotted rather than traversed at read time:
+-- traversal would mean a vendor raising their price silently rewrites what every
+-- past buyer paid.
+DEFINE FIELD OVERWRITE price_idr_per_kg ON purchase_line TYPE int READONLY
+    ASSERT $value = listing.price_idr_per_kg;
+DEFINE FIELD OVERWRITE price_idr ON purchase_line TYPE int READONLY
+    ASSERT $value = math::round(qty_kg * listing.price_idr_per_kg);
+DEFINE FIELD OVERWRITE created_at ON purchase_line TYPE datetime DEFAULT time::now() READONLY;
+
+-- One line per listing per purchase. Buying more of the same cabbage is one
+-- bigger line, not two — same reason as order_line, and it is what lets `sold`
+-- report a purchase count that means purchases.
+DEFINE INDEX OVERWRITE purchase_line_purchase_listing ON purchase_line FIELDS purchase, listing UNIQUE;
+DEFINE INDEX OVERWRITE purchase_line_listing ON purchase_line FIELDS listing;
+
+-- ---------------------------------------------------------------------------
+-- sold  (view over purchase_line)
+-- ---------------------------------------------------------------------------
+-- How much of each shop's stock is spoken for. `listing.quantity_kg` minus this
+-- is what is actually still buyable.
+--
+-- A VIEW, AND IT HAD TO BE. The obvious design is a `qty_committed` column on
+-- `listing` that the buy endpoint increments — and it is unimplementable here,
+-- because `listing` is `FOR update WHERE vendor.owner = $auth.id` and the buyer
+-- is not the vendor. The write would be silently denied (an empty result, status
+-- OK) and stock would never move. The app holds no service credential to do it
+-- with either (docs/auth.md), which is the architecture working: there is no
+-- back door, so the number has to be derived rather than maintained.
+--
+-- It also cannot drift, which the column could. And `qty_remaining` is therefore
+-- never written by anyone — the property the original spec asked for, arrived at
+-- by making it unrepresentable rather than by remembering not to.
+--
+-- EVERY LINE COUNTS, including delivered ones — delivered produce is gone, so it
+-- is not available. Withdrawn purchases delete their lines, so they leave on
+-- their own; that is why `purchase.status` has no 'cancelled' and why status is
+-- NOT denormalised here. It could not be usefully anyway: this view is rebuilt
+-- when a LINE is written, so filtering on `purchase.status` would mean a
+-- confirmation never reached it.
+DEFINE TABLE OVERWRITE sold SCHEMAFULL
+    PERMISSIONS
+        -- Any signed-in user: a cook has to see what is left before they buy,
+        -- and this says nothing about who bought it.
+        FOR select WHERE $auth.id != NONE
+        FOR create, update, delete NONE
+    AS SELECT
+        listing,
+        math::sum(qty_kg) AS qty_kg,
+        count() AS purchases
+    FROM purchase_line
+    GROUP BY listing;
+
+DEFINE FIELD OVERWRITE listing ON sold TYPE record<listing>;
+DEFINE FIELD OVERWRITE qty_kg ON sold TYPE number;
+DEFINE FIELD OVERWRITE purchases ON sold TYPE int;
+
+DEFINE INDEX OVERWRITE sold_listing ON sold FIELDS listing;
 
 -- ---------------------------------------------------------------------------
 -- record access

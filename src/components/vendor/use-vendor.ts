@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { CourierId } from "@/lib/expedition";
-import type { Trends } from "@/lib/trends";
 import { apiFetch } from "@/lib/api";
 import type { VendorListing, VendorProfile } from "@/server/vendor";
 
@@ -22,7 +21,6 @@ type VendorState = {
   canOpenShop: boolean;
   profile: VendorProfile | null;
   listings: VendorListing[];
-  trends: Trends | null;
   catalog: CatalogIngredient[];
 };
 
@@ -41,15 +39,14 @@ async function fetchVendorState(): Promise<VendorState> {
   const me = await apiFetch<MeResponse>("/api/vendor/me");
   const base = { role: me.role, canOpenShop: me.canOpenShop };
 
-  // No shop yet: there is no stock to list and no region to have trends in.
-  // Asking for either would just 400 — the shop form is the whole screen.
+  // No shop yet: there is no stock to list, and asking would just 400 — the
+  // shop form is the whole screen.
   if (!me.vendor) {
-    return { ...base, profile: null, listings: [], trends: null, catalog: [] };
+    return { ...base, profile: null, listings: [], catalog: [] };
   }
 
-  const [stock, market, items] = await Promise.all([
+  const [stock, items] = await Promise.all([
     apiFetch<{ listings: VendorListing[] }>("/api/vendor/listings"),
-    apiFetch<Trends>("/api/vendor/trends"),
     apiFetch<{ ingredients: CatalogIngredient[] }>("/api/cook/ingredients"),
   ]);
 
@@ -57,19 +54,21 @@ async function fetchVendorState(): Promise<VendorState> {
     ...base,
     profile: me.vendor,
     listings: stock.listings,
-    trends: market,
     catalog: items.ingredients,
   };
 }
 
 /**
- * The shop, its stock, and the market — loaded together and refetched together.
+ * The shop and its stock, loaded together and refetched together.
  *
- * One `reload` rather than per-panel fetching, because these three are not
- * independent: pricing a listing changes the region's surplus, which changes
- * trends, which changes whether this shop is being undercut. Refreshing only the
- * panel you touched is how a vendor drops their price and watches the trends tab
- * insist they are still the expensive one.
+ * One `reload` rather than per-panel fetching: the shop's region and couriers
+ * fan out onto every listing (see setVendor), so a profile save changes the
+ * stock list underneath it. Refreshing only the panel you touched is how a
+ * vendor moves to Bandung and watches their stock insist it is still in Jakarta.
+ *
+ * The harvest board is deliberately NOT in here — it polls on its own clock
+ * (useDemand), because it changes when a stranger orders, not when this vendor
+ * touches something.
  */
 export function useVendor() {
   const [state, setState] = useState<VendorState | null>(null);
@@ -121,7 +120,6 @@ export function useVendor() {
     // form to someone who may not have one.
     canOpenShop: state?.canOpenShop ?? false,
     listings: state?.listings ?? [],
-    trends: state?.trends ?? null,
     catalog: state?.catalog ?? [],
     loading,
     error,

@@ -22,7 +22,6 @@
 import { Elysia, t } from "elysia";
 import { GeometryPoint, RecordId, type Surreal } from "surrealdb";
 import { shippableCouriers, type CourierId } from "@/lib/expedition";
-import { buildTrends, type ElsewhereRow, type MarketRow, type OwnListing, type Trends } from "@/lib/trends";
 import { currentUser } from "./group-channel";
 import { withDb } from "./db";
 import { vendorRequiresTenantRole } from "./env";
@@ -89,7 +88,7 @@ const rid = (record: RecordId): string => String(record.id);
  * an upsert is naturally idempotent. Nothing secret is exposed — both halves
  * are opaque SurrealDB ids, and the owner link is readable anyway.
  */
-const vendorId = (user: CurrentUser) => new RecordId("vendor", user.uid);
+export const vendorId = (user: CurrentUser) => new RecordId("vendor", user.uid);
 const listingId = (user: CurrentUser, ingredient: string) =>
   new RecordId("listing", `${user.uid}_${ingredient}`);
 
@@ -129,7 +128,7 @@ function serializeListing(row: ListingRow): VendorListing {
  * cheerful 200. `message` should say what the caller lacked, since by
  * definition we cannot ask the database why it said no.
  */
-function wrote<T>(result: T | undefined | null, message: string): T {
+export function wrote<T>(result: T | undefined | null, message: string): T {
   if (result === undefined || result === null || (Array.isArray(result) && result.length === 0)) {
     throw forbidden(message);
   }
@@ -385,75 +384,6 @@ export async function deleteListing(
 }
 
 // ---------------------------------------------------------------------------
-// trends
-// ---------------------------------------------------------------------------
-
-/**
- * How this shop's region is moving, and where the shop sits in it.
- *
- * Reads the same `surplus` view the cooks' search reads, so the ordering the
- * vendor sees IS the ordering driving recommendations — not a parallel
- * estimate of it. Ranking and shaping live in src/lib/trends.ts.
- */
-export async function vendorTrends(user: CurrentUser, token: string): Promise<Trends> {
-  const vendor = await getVendor(user, token);
-  if (!vendor) throw badRequest("Open your shop first — trends are regional.");
-
-  return withDb(async (db) => {
-    const [marketRows, listingRows, elsewhereRows] = await db.query<
-      [
-        (MarketDbRow & { name: string })[],
-        ListingRow[],
-        { region: string; ingredient: RecordId; price_idr_per_kg: number }[],
-      ]
-    >(
-      `SELECT ingredient, ingredient.name AS name, ingredient.shelf_life_days AS shelf_life_days,
-              price_idr_per_kg, quantity_kg, vendor_count
-       FROM surplus WHERE region = $region;
-
-       SELECT ingredient, ingredient.name AS name, ingredient.shelf_life_days AS shelf_life_days,
-              price_idr_per_kg, quantity_kg, status, couriers, updated_at
-       FROM listing WHERE vendor = $vendor;
-
-       SELECT region, ingredient, price_idr_per_kg FROM surplus WHERE region != $region;`,
-      { region: vendor.region, vendor: vendorId(user) },
-    );
-
-    const market: MarketRow[] = (marketRows ?? []).map((row) => ({
-      ingredient: rid(row.ingredient),
-      name: row.name,
-      priceIdrPerKg: row.price_idr_per_kg,
-      quantityKg: row.quantity_kg,
-      vendorCount: row.vendor_count,
-      shelfLifeDays: row.shelf_life_days ?? null,
-    }));
-
-    const listings: OwnListing[] = (listingRows ?? []).map((row) => ({
-      ingredient: rid(row.ingredient),
-      priceIdrPerKg: row.price_idr_per_kg,
-      quantityKg: row.quantity_kg,
-      status: row.status,
-    }));
-
-    const elsewhere: ElsewhereRow[] = (elsewhereRows ?? []).map((row) => ({
-      region: row.region,
-      ingredient: rid(row.ingredient),
-      priceIdrPerKg: row.price_idr_per_kg,
-    }));
-
-    return buildTrends({ region: vendor.region, market, listings, elsewhere });
-  }, token);
-}
-
-type MarketDbRow = {
-  ingredient: RecordId;
-  price_idr_per_kg: number;
-  quantity_kg: number;
-  vendor_count: number;
-  shelf_life_days?: number;
-};
-
-// ---------------------------------------------------------------------------
 // routes
 // ---------------------------------------------------------------------------
 
@@ -534,8 +464,4 @@ export const vendorRoutes = new Elysia({ prefix: "/vendor" })
       return { ok: true };
     },
     { params: ingredientParams },
-  )
-  .get("/trends", async ({ cookie }) => {
-    const { user, token } = await currentUser(cookie);
-    return await vendorTrends(user, token);
-  });
+  );

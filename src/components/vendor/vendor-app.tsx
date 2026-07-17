@@ -2,25 +2,41 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Package, Store, TrendingUp } from "lucide-react";
+import { Package, Receipt, Scissors, Store } from "lucide-react";
+import { NAV_BACK } from "@/components/route-swap";
+import { HarvestPanel } from "./harvest-panel";
+import { SalesPanel } from "./sales-panel";
 import { ShopForm } from "./shop-form";
 import { StockPanel } from "./stock-panel";
-import { TrendsPanel } from "./trends-panel";
+import { useDemand } from "./use-demand";
+import { useSales } from "./use-sales";
 import { useVendor } from "./use-vendor";
 
-type Tab = "stock" | "trends" | "shop";
+type Tab = "harvest" | "sales" | "stock" | "shop";
 
 const TABS: { id: Tab; label: string; icon: typeof Package }[] = [
+  // First, and the default below, because it is the only tab that tells this
+  // vendor to do something today. Stock is what they maintain; this is what
+  // maintaining it was for.
+  { id: "harvest", label: "Panen", icon: Scissors },
+  // Second: a sale is someone waiting on this vendor to act, where the
+  // harvest board is a number that is still growing.
+  { id: "sales", label: "Pesanan", icon: Receipt },
   { id: "stock", label: "Stock", icon: Package },
-  { id: "trends", label: "Trends", icon: TrendingUp },
   { id: "shop", label: "Shop", icon: Store },
 ];
 
 export function VendorApp() {
   const router = useRouter();
-  const { profile, role, canOpenShop, listings, trends, catalog, loading, error, reload, setError } =
+  const { profile, role, canOpenShop, listings, catalog, loading, error, reload, setError } =
     useVendor();
-  const [tab, setTab] = useState<Tab>("stock");
+  const [tab, setTab] = useState<Tab>("harvest");
+  // Polls on its own clock and only while it has a region — a shop that does not
+  // exist yet has no drops, and the hooks below must not fire against `null`.
+  const demand = useDemand(profile?.region ?? null);
+  // Its own clock too, and a slower one — a sale is a discrete event, not a
+  // number climbing. Gated on having a shop: there is nothing to sell from.
+  const sales = useSales(Boolean(profile));
 
   if (loading) {
     return <p className="grid flex-1 place-items-center text-sm text-muted-foreground">Loading…</p>;
@@ -34,7 +50,7 @@ export function VendorApp() {
           <p className="text-sm text-muted-foreground">{error}</p>
           <button
             className="text-sm font-medium underline underline-offset-4"
-            onClick={() => router.replace("/login?next=/vendor")}
+            onClick={() => router.replace("/login?next=/vendor", { transitionTypes: NAV_BACK })}
           >
             Sign in
           </button>
@@ -61,7 +77,7 @@ export function VendorApp() {
           </p>
           <button
             className="text-sm font-medium underline underline-offset-4"
-            onClick={() => router.replace("/chat")}
+            onClick={() => router.replace("/chat", { transitionTypes: NAV_BACK })}
           >
             Back to cooking
           </button>
@@ -71,7 +87,7 @@ export function VendorApp() {
   }
 
   // A tenant with no shop yet: the form IS the screen. No tabs, because stock
-  // and trends both need a region that does not exist yet.
+  // and the harvest board both need a region that does not exist yet.
   if (!profile) {
     return (
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -91,15 +107,28 @@ export function VendorApp() {
         </div>
       </header>
 
-      {error ? (
+      {error ?? (tab === "harvest" ? demand.error : tab === "sales" ? sales.error : null) ? (
         <p
           role="alert"
           className="border-b border-destructive/20 bg-destructive/5 px-4 py-2 text-xs text-destructive"
         >
-          {error}
+          {error ?? (tab === "harvest" ? demand.error : sales.error)}
         </p>
       ) : null}
 
+      {tab === "harvest" ? (
+        <HarvestPanel
+          demand={demand.demand}
+          offers={demand.offers}
+          offer={demand.offer}
+          onSelectOffer={demand.selectOffer}
+          loading={demand.loading}
+          region={profile.region}
+        />
+      ) : null}
+      {tab === "sales" ? (
+        <SalesPanel sales={sales.sales} loading={sales.loading} onStatus={sales.setStatus} />
+      ) : null}
       {tab === "stock" ? (
         <StockPanel
           profile={profile}
@@ -109,7 +138,6 @@ export function VendorApp() {
           onError={setError}
         />
       ) : null}
-      {tab === "trends" && trends ? <TrendsPanel trends={trends} /> : null}
       {tab === "shop" ? (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <ShopForm profile={profile} onSaved={reload} />

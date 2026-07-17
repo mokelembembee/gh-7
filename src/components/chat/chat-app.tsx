@@ -3,9 +3,10 @@
 import "stream-chat-react/css/index.css";
 
 import { useCallback, useEffect, useState, type PropsWithChildren } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Tabs } from "@base-ui/react/tabs";
-import { ArrowLeft, BookOpen, LogOut, MessagesSquare, Plus } from "lucide-react";
+import { ArrowLeft, BookOpen, LogOut, MessagesSquare, Plus, ShoppingBasket } from "lucide-react";
 import {
   StreamChat,
   type Channel as StreamChannel,
@@ -34,18 +35,19 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useOnboarded } from "@/components/prefs/use-prefs";
-import { slideIn, slideOut, useDeparting } from "@/components/screen-transition";
+import { NAV_BACK, NAV_FORWARD } from "@/components/route-swap";
+import { SCREEN_MS, slideIn, slideOut, useDeparting } from "@/components/screen-transition";
+import { prefersReducedMotion } from "@/lib/reduced-motion";
 import { ApiError, apiFetch, postJson } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "./avatar";
 import { FormDialog } from "./form-dialog";
 import { GroupCard } from "./group-card";
 import { GroupMenu } from "./group-menu";
-import { GroupToolbar } from "./group-toolbar";
 import { InvitesPanel } from "./invites-panel";
 import { GroupMessageActions } from "./message-actions";
 import { MessageWithSender } from "./message-with-sender";
-import { StartCookButton } from "./start-cook-button";
+import { StartCookBar } from "./start-cook-bar";
 import { RecipeShelf } from "./recipe-shelf";
 
 type ChatGrant = {
@@ -194,9 +196,12 @@ function ChatShell({ client, me }: { client: StreamChat; me: ChatGrant["user"] }
     [],
   );
 
+  // The one deliberate way out of the app, so the one that travels: the 401
+  // bounce above lands on the same screen and stays untagged, because arriving
+  // at /login by choice and being *put* there are not the same journey.
   const signOut = useCallback(async () => {
     await postJson("/api/auth/logout").catch(() => {});
-    router.replace("/login");
+    router.replace("/login", { transitionTypes: NAV_BACK });
   }, [router]);
 
   return (
@@ -266,62 +271,150 @@ function GroupsScreen({
   onSignOut: () => void;
   onInviteChanged: () => void;
 }) {
-  // "New" makes a *group*, so it sits at the foot of the group list rather than
-  // in the app bar. That ties it to the thing it acts on: it comes and goes with
-  // the Groups tab, where the bar kept offering it over on Recipes too.
-  //
-  // useCallback rather than an inline arrow for the same reason GroupCardList
-  // itself sits at module scope: ComponentProvider takes component *identities*,
-  // and a fresh one each render would remount the list. `onCreate` is memoized
-  // in ChatShell to hold up this end of it.
-  const ListUI = useCallback(
-    (props: ChannelListUIProps) => <GroupCardList {...props} onCreate={onCreate} />,
-    [onCreate],
-  );
+  const router = useRouter();
+  // Same fallback chain as ProfileMenu and the connectUser call — both halves of
+  // the grant are nullable, and a greeting is the one place where landing on
+  // nothing shows: "Feelin' lucky today, ?".
+  const name = me.name ?? me.username ?? "Member";
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className={cn(HEADER_BAR, "px-4")}>
         <p className="min-w-0 flex-1 truncate text-sm font-medium">MasAsk</p>
 
+        {/* The only way into the market, and it lives up here rather than in
+            BottomNav on purpose: that bar is a Tabs.List, and a route link
+            inside a tablist breaks the aria-controls pairing it depends on.
+            Shopping is also not a peer of Groups and Recipes — you leave the
+            kitchen to do it, and /market brings you back. */}
+        <button
+          onClick={() => router.push("/market", { transitionTypes: NAV_FORWARD })}
+          aria-label="Pasar"
+          className="rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ShoppingBasket className="size-5" />
+        </button>
+
         <ProfileMenu me={me} onSignOut={onSignOut} />
       </header>
 
-      <div className = "h-48 w-[calc(100%-1rem)] bg-red-500 p-4 flex m-2 rounded-xl">
-        <h1 className = "text-lg font-medium text-white mt-auto flex">Feelin' lucky today, {me.name || me.username}?</h1>
-      </div>
-
-      <InvitesPanel onChanged={onInviteChanged} />
-
+      {/* The panels carry their own scene (see SceneHeader) rather than sharing
+          one hoisted up here beside the app bar, and the gutter goes with it:
+          each panel pads its own content, so a scene can sit at the panel's edge
+          and the list under it can be inset. */}
       <Tabs.Root defaultValue="groups" className="flex min-h-0 flex-1 flex-col">
-        <Tabs.Panel keepMounted value="groups" className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-          <ComponentProvider
-            value={{
-              ChannelListUI: ListUI,
-              ChannelListItemUI: GroupCard,
-              ChannelListHeader: NoChannelListHeader,
-            }}
-          >
-            <ChannelList
-              key={listEpoch}
-              filters={filters}
-              sort={sort}
-              options={{ state: true, watch: true, limit: 20 }}
-              channelRenderFilterFn={hidePendingInvites}
-              setActiveChannelOnMount={false}
-              EmptyStateIndicator={EmptyGroups}
-            />
-          </ComponentProvider>
+        <Tabs.Panel keepMounted value="groups" className="min-h-0 flex-1 overflow-y-auto pb-3">
+          <SceneHeader eager image="/bg-1.png" title={`Feelin’ lucky today, ${name}?`}>
+            Let&rsquo;s cook a new dish!
+          </SceneHeader>
+
+          <div className="px-3">
+            <InvitesPanel onChanged={onInviteChanged} />
+
+            {/* "New" makes a *group*, so it rides the list's own heading rather
+                than the app bar. That ties it to the thing it acts on: it comes
+                and goes with the Groups tab, where the bar kept offering it over
+                on Recipes too. */}
+            <div className="mb-2 flex items-center justify-between gap-2 px-3">
+              <h2 className="font-medium">Your Cooking Groups</h2>
+              <Button size="sm" onClick={onCreate}>
+                <Plus aria-hidden />
+                New
+              </Button>
+            </div>
+            <ComponentProvider
+              value={{
+                ChannelListUI: GroupCardList,
+                ChannelListItemUI: GroupCard,
+                ChannelListHeader: NoChannelListHeader,
+              }}
+            >
+              <ChannelList
+                key={listEpoch}
+                filters={filters}
+                sort={sort}
+                options={{ state: true, watch: true, limit: 20 }}
+                channelRenderFilterFn={hidePendingInvites}
+                setActiveChannelOnMount={false}
+                EmptyStateIndicator={EmptyGroups}
+              />
+            </ComponentProvider>
+          </div>
         </Tabs.Panel>
 
         {/* No keepMounted: the shelf is one fetch of a list that only changes
             when a cook finishes, and it holds no subscription to lose. */}
-        <Tabs.Panel value="recipes" className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-          <RecipeShelf />
+        <Tabs.Panel value="recipes" className="min-h-0 flex-1 overflow-y-auto pb-3">
+          {/* The shelf's own words, because the shelf is a different promise
+              from the group list: you don't come here to start something, you
+              come to see what you already finished. */}
+          <SceneHeader image="/bg-2.png" title={`Look what you’ve made, ${name}.`}>
+            Every dish you cooked your way to.
+          </SceneHeader>
+
+          <div className="px-3">
+            <RecipeShelf />
+          </div>
         </Tabs.Panel>
 
         <BottomNav />
       </Tabs.Root>
+    </div>
+  );
+}
+
+// The scene a tab opens with: a backdrop, the line that greets you, and a line
+// under that.
+//
+// It belongs to the panel, not to the screen around it. Groups and Recipes are
+// two different places — one asks you to start something, the other shows you
+// what you finished — and a single scene up beside the app bar could only ever
+// greet you one way for both. Rendered per-panel, each tab says what *it* is.
+//
+// Riding inside the panel is also what lets it leave: it scrolls away with the
+// content it introduces, instead of holding 192px of a 375px-wide phone open for
+// as long as the app is running. Which is what a scene is for — it is the top of
+// a page, not chrome.
+function SceneHeader({
+  image,
+  title,
+  eager,
+  children,
+}: PropsWithChildren<{ image: string; title: string; eager?: boolean }>) {
+  return (
+    <div className="relative m-2 flex h-48 flex-col justify-end overflow-hidden rounded-xl">
+      {/* `fill` is what gives object-cover something to do — it is the frame:
+          a bare absolutely-positioned img with no box of its own lays out at the
+          file's natural 1536×1024 and object-fit has nothing to fit it to.
+          `sizes` is the screen, and the screen is a phone either way: the frame's
+          375px on a desktop (phone-frame.tsx), the viewport on a real one.
+          Optimized rather than `unoptimized` — the opposite call from the recipe
+          tiles next door, because these are ours and they are 2MB PNGs of a
+          gradient, where Cookpad's arrive pre-cropped and already small.
+
+          `eager` is for the scene you arrive on. next/image lazy-loads by
+          default, which is right for the shelf's — its panel doesn't mount until
+          you reach for the tab — and wrong for the one already under your thumb
+          at /chat, where lazy costs it a layout pass before it may even start
+          and the backdrop pops in behind text that is already there. */}
+      <Image
+        src={image}
+        alt=""
+        fill
+        priority={eager}
+        sizes="(width < 40rem) 100vw, 375px"
+        className="object-cover"
+      />
+
+      {/* Positioned, so the words paint over the backdrop rather than under it.
+          Both are z-index:auto, so they're drawn in tree order — which only puts
+          this on top while it is positioned at all, and only while it comes
+          second. On the wrapper rather than the heading so the subtitle is
+          lifted too; static text would be painted beneath the img. */}
+      <div className="relative p-4 font-medium text-foreground">
+        <h1 className="text-xl leading-[1]">{title}</h1>
+        <span className="text-sm opacity-50">{children}</span>
+      </div>
     </div>
   );
 }
@@ -420,19 +513,11 @@ const NoChannelListHeader = () => null;
 // The list container. `children` is already the rendered GroupCards, so this
 // only has to say how they stack — and the loading/error states the SDK would
 // otherwise have drawn for us.
-//
-// "New" is the last thing in the stack, under the rooms: the cap is three, so
-// the foot of the list is a place you can always see without scrolling, and the
-// button reads as the empty slot after the groups you already have. It rides
-// the same column as the cards, so it stretches to their width for free. Both
-// early returns drop it, which is the point — neither a list that failed to
-// load nor one still loading knows yet whether you have a slot left to fill.
 function GroupCardList({
   children,
   error,
   loading,
-  onCreate,
-}: PropsWithChildren<ChannelListUIProps & { onCreate: () => void }>) {
+}: PropsWithChildren<ChannelListUIProps>) {
   if (error) {
     return (
       <p className="p-6 text-center text-sm text-destructive">
@@ -443,15 +528,7 @@ function GroupCardList({
   if (loading) {
     return <p className="p-6 text-center text-sm text-muted-foreground">Loading groups...</p>;
   }
-  return (
-    <div className="flex flex-col gap-2.5">
-      {children}
-      <Button size="sm" onClick={onCreate}>
-        <Plus aria-hidden />
-        New
-      </Button>
-    </div>
-  );
+  return <div className="flex flex-col gap-2.5">{children}</div>;
 }
 
 function EmptyGroups() {
@@ -481,11 +558,49 @@ const GROUP_MESSAGES_WITHIN_MS = 5 * 60 * 1000;
 // a ScreenSwap: a room opens *over* where you were and leaves the way it came,
 // which is the claim the screen is making — you stepped into a room, you did not
 // go to another page. The pair sliding past each other would say the opposite.
+//
+// The layer travels light. Mounting Stream's list and composer is the heaviest
+// commit this app makes — most of a second of blocked main thread on a dev
+// build — and it used to sit between the tap and the first painted frame: a
+// dead screen, then a lurch, while every other screen in the app answers its
+// tap within a frame. (An earlier cut assembled the full room offscreen first,
+// which spared the animation but not the wait — the freeze just happened
+// parked, tap → nothing → whoosh.) So the tap now mounts only what this file
+// owns — the chrome and a skeleton, a one-frame commit — and the slide starts
+// immediately; Stream's furniture mounts once the layer has LANDED, when
+// nothing is moving and a long commit has nothing to jank. Time to readable
+// messages is unchanged; the dead time is spent showing an arriving room
+// instead of a frozen list.
 function ConversationScreen({ meId, onLeft }: { meId: string; onLeft: () => void }) {
   const { channel, setActiveChannel } = useChatContext();
   // Back clears the active channel outright, and a layer with no room left to
   // draw cannot slide anywhere. Hold the departing one until it is off-screen.
   const room = useDeparting(channel);
+
+  // Has this room's slide landed, so the furniture may move in? Reset per room
+  // (adjust-during-render, ScreenSwap's pattern) — without the reset, a room
+  // reopened later would remember it was furnished and pay the whole mount in
+  // the tap's commit again, which is the exact freeze this exists to prevent.
+  const [furnished, setFurnished] = useState(false);
+  const [seen, setSeen] = useState(room?.cid);
+  if (seen !== room?.cid) {
+    setSeen(room?.cid);
+    setFurnished(false);
+  }
+
+  // Fallback for the paths that never fire animationend on the layer: reduced
+  // motion (animate-none) and anything else that swallows the animation. The
+  // timer starts after the mount commit, so it always lands past the slide.
+  const cid = room?.cid;
+  useEffect(() => {
+    if (cid == null) return;
+    const landed = setTimeout(
+      () => setFurnished(true),
+      prefersReducedMotion() ? 0 : SCREEN_MS + 80,
+    );
+    return () => clearTimeout(landed);
+  }, [cid]);
+
   if (!room) return null;
   const leaving = !channel;
 
@@ -494,9 +609,20 @@ function ConversationScreen({ meId, onLeft }: { meId: string; onLeft: () => void
       // On the way out this is scenery lying over a live group list: `inert`
       // stops it taking the taps meant for what is now visible behind it.
       inert={leaving}
+      // The arrival is the layer's own animation, so its end is the moment the
+      // screen stops moving. animationend bubbles (the landing's cards, the
+      // furniture's own fade) — hence both guards.
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget && event.animationName === "screen-in-right") {
+          setFurnished(true);
+        }
+      }}
       className={cn(
         "absolute inset-0 z-20 flex min-h-0 flex-col bg-background",
-        leaving ? slideOut("right") : slideIn("right"),
+        // `alone` on the way out, because the list underneath never moves: this
+        // layer is the only thing travelling, so it leaves on the departure curve
+        // rather than the arrival one it came in on. 300ms either way.
+        leaving ? slideOut("right", { alone: true }) : slideIn("right"),
       )}
     >
       {/* WithComponents, not ComponentProvider: this overrides one slot inside
@@ -506,7 +632,11 @@ function ConversationScreen({ meId, onLeft }: { meId: string; onLeft: () => void
           The room is named rather than left to context, which is the one thing
           holding it changes: `useChatContext().channel` is already gone on the
           way out, and this subtree has a conversation to draw for as long as any
-          of it is still on screen. */}
+          of it is still on screen.
+
+          Channel itself rides in the tap's commit — it is the light part (the
+          list already watches every channel here, so there is nothing to fetch)
+          and the header's controls need its context during the slide. */}
       <Channel channel={room}>
         <WithComponents
           overrides={{ MessageUI: MessageWithSender, MessageActions: GroupMessageActions }}
@@ -514,8 +644,35 @@ function ConversationScreen({ meId, onLeft }: { meId: string; onLeft: () => void
           <Window>
             {/* px-2, not the groups screen's px-4: this bar opens with an icon
                 button, which carries its own padding, and a phone puts its back
-                arrow near the edge. */}
-            <header className={cn(HEADER_BAR, "px-2")}>
+                arrow near the edge.
+
+                Floated over the room rather than stacked above it, and that is
+                what the glass is made of: backdrop-filter samples whatever is
+                painted behind the element, and a bar sitting *above* the list in
+                the flex column has only the layer's own bg-background back there
+                — the frost would be a white rectangle on white, which is to say
+                nothing at all. Absolute, the messages pass underneath and the
+                blur finally has something to blur.
+
+                `.str-chat__main-panel` (Window's own div) is already
+                position:relative, so this hangs off the room and not off the
+                sliding layer.
+
+                The 56px is load-bearing twice over now: it is this bar's height
+                AND the message list's top inset below, so h-14 and pt-14 move
+                together or the oldest message ends up parked under the glass at
+                the top of the scroll. */}
+            <header
+              className={cn(
+                HEADER_BAR,
+                "absolute inset-x-0 top-0 z-10 px-2",
+                "border-b border-border/60 backdrop-blur-xl backdrop-saturate-150",
+                // Opaque by default and translucent only where the blur will
+                // actually land: without backdrop-filter, /70 is not frosted
+                // glass, it is just a bar you can read the messages through.
+                "bg-background/95 supports-[backdrop-filter]:bg-background/70",
+              )}
+            >
               <Button
                 size="icon-sm"
                 variant="ghost"
@@ -529,29 +686,76 @@ function ConversationScreen({ meId, onLeft }: { meId: string; onLeft: () => void
                 {room.data?.name ?? "Group"}
               </p>
 
-              {/* The room's controls are Si Mas's own messages
-                  (cook-bubble.tsx) — the conversation is the interface, and
-                  there is no cook panel. This is the one exception: an idle
-                  room has no bubble to hang "start" on. Renders nothing once a
-                  cook is running. */}
-              <StartCookButton meId={meId} />
-
               <GroupMenu meId={meId} onLeft={onLeft} />
             </header>
-            {/* Without a window the SDK groups purely by "same person, nothing
-                in between", so a reply hours later still merges into the
-                morning's run. */}
-            <MessageList maxTimeBetweenGroupedMessages={GROUP_MESSAGES_WITHIN_MS} />
-            {/* "Si Mas is thinking…" — driven by the ai_indicator events the
-                server sends around his reply (src/server/si-mas.ts). It sits
-                where a typing indicator would because that is what it is: the
-                group sees him react at once and reads the answer a second
-                later, which is most of what makes him feel quick. */}
-            <AIStateIndicator />
-            <MessageComposer focus />
+
+            {furnished ? (
+              // The fade is the furniture arriving in a place that already
+              // exists — opacity only, so the long mount commit it rides in
+              // never has to raster more than once.
+              //
+              // The pt-14 is the floating header's rent: the list now runs the
+              // full height of the room, so without it the oldest message (and
+              // the load-more spinner above it) sits under the glass once you
+              // reach the top of the scroll. Reaching into the SDK's class the
+              // way group-card.tsx reaches into its rendered markdown — Stream
+              // sets no padding on this element, so nothing is being fought
+              // here. That matters more than it looks: the SDK's ~1300 rules are
+              // unlayered (see globals.css) and would beat a Tailwind utility on
+              // cascade layer alone, whatever the specificity.
+              //
+              // The \_\_ is not decoration. Tailwind reads `_` in an arbitrary
+              // variant as a space, so the BEM `__` in Stream's class silently
+              // compiles to `.str-chat  message-list` — a selector that matches
+              // nothing, emits no rule, and fails as a no-op rather than an
+              // error. Escaped, it stays an underscore.
+              <div className="flex min-h-0 flex-1 flex-col animate-in fade-in duration-200 motion-reduce:animate-none [&_.str-chat\_\_message-list]:pt-14">
+                {/* Without a window the SDK groups purely by "same person,
+                    nothing in between", so a reply hours later still merges
+                    into the morning's run. */}
+                <MessageList maxTimeBetweenGroupedMessages={GROUP_MESSAGES_WITHIN_MS} />
+                {/* "Si Mas is thinking…" — driven by the ai_indicator events the
+                    server sends around his reply (src/server/si-mas.ts). It sits
+                    where a typing indicator would because that is what it is: the
+                    group sees him react at once and reads the answer a second
+                    later, which is most of what makes him feel quick. */}
+                <AIStateIndicator />
+                {/* The room's controls are Si Mas's own messages
+                    (cook-bubble.tsx) — the conversation is the interface, and
+                    there is no cook panel. This is the one exception, and it
+                    sits here rather than in the header because an idle room's
+                    only move belongs under the thumb, not beside "back".
+                    Renders nothing once a cook is running. */}
+                <StartCookBar meId={meId} />
+                <MessageComposer focus />
+              </div>
+            ) : (
+              <RoomSkeleton />
+            )}
           </Window>
         </WithComponents>
       </Channel>
+    </div>
+  );
+}
+
+// What a conversation looks like from across the room: grey geometry where the
+// last messages and the composer will be. It rides the slide so the layer
+// arrives as a place rather than a blank sheet, and it is deliberately inert —
+// nothing pulses or shimmers, so it neither competes with the slide nor fires
+// animationend at the layer that is waiting for its own.
+function RoomSkeleton() {
+  return (
+    <div aria-hidden className="flex min-h-0 flex-1 flex-col">
+      <div className="flex flex-1 flex-col items-start justify-end gap-2.5 overflow-hidden px-4 py-3">
+        <div className="h-9 w-40 rounded-2xl bg-muted" />
+        <div className="h-14 w-56 rounded-2xl bg-muted" />
+        <div className="h-9 w-32 self-end rounded-2xl bg-muted/70" />
+        <div className="h-9 w-44 rounded-2xl bg-muted" />
+      </div>
+      <div className="shrink-0 border-t border-border p-3">
+        <div className="h-10 rounded-full bg-muted" />
+      </div>
     </div>
   );
 }

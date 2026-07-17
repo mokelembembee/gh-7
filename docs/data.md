@@ -134,29 +134,43 @@ not the same claim as "2 hari" from purchase.
 vegetables in the brief (kubis/kol, wortel, cabai keriting, sawi, pakcoy,
 selada, daun bawang) and records which catalog ingredients each recipe uses.
 
-## This is an index, not a copy — keep it that way
+## `steps` is a copy — everything else here is a fact
 
-We store what a search engine stores: canonical URL, title, author credit,
-thumbnail URL, and the ingredient IDs matched. **Recipe steps and ingredient
-lines are read to compute the matches and then discarded — they are never
-written to disk.** Consuming this file means rendering a card and linking to
-`url`; it does not mean re-serving someone's recipe.
+Most of this file is what a search engine stores: canonical URL, title, author
+credit, thumbnail URL, and the ingredient IDs matched. Ingredient **lines** are
+still read to compute those matches and then discarded — they are never written
+to disk.
 
-Two reasons this is drawn tightly:
+`steps` is the exception, and it is not a derived fact — it is the recipe. It
+is held so a room can read the method at the reveal without leaving the app.
+That was a decision, taken on purpose, and it came with conditions:
 
-- Cookpad recipes are user-generated content owned by the home cooks who wrote
-  them. Titles and derived facts are one thing; copying the method text
-  wholesale is another.
-- `cookpad.com/robots.txt` refuses LLM/dataset crawlers by name —
-  `anthropic-ai`, `ClaudeBot`, `CCBot`, `PerplexityBot`, `Diffbot` are all
-  `Disallow: /` — while allowing ordinary indexing under `User-agent: *`. The
-  crawler therefore identifies itself honestly (it does not impersonate a
-  browser), stays on paths `*` permits, and runs serially with an 800 ms
-  delay. If you find yourself adding a browser User-Agent to get past a block,
-  stop: that is the site saying no.
+- **The credit travels with the text, or the text doesn't go.** Cookpad recipes
+  are user-generated content owned by the home cooks who wrote them. Anything
+  rendering `steps` renders `author.name` and links to `url` — `RevealBubble`
+  (`src/components/chat/cook-bubble.tsx`) does both, and they are not
+  decoration to be tidied away.
+- **Only where a room earned it.** The method reaches a member at the reveal,
+  and on the shelf of whoever cooked it. It is deliberately not on the browse
+  path: `search` (`src/server/search.ts`) selects `id, title, difficulty,
+  ingredients, tools` and nothing else, and `matchRecipes` leaves `steps` out
+  of `RECIPE_FIELDS` for the same reason. This app is somewhere you cook a
+  dish, not a mirror of Cookpad's index.
+- **The crawler stays an ordinary crawler.** `cookpad.com/robots.txt` refuses
+  LLM/dataset crawlers by name — `anthropic-ai`, `ClaudeBot`, `CCBot`,
+  `PerplexityBot`, `Diffbot` are all `Disallow: /` — while allowing ordinary
+  indexing under `User-agent: *`. So it identifies itself honestly, stays on
+  paths `*` permits, and runs serially with an 800 ms delay. If you find
+  yourself adding a browser User-Agent to get past a block, stop: that is the
+  site saying no. Watch for this one: `fetchWithRetry` in
+  `scripts/scraper/lib.ts` **defaults** to a browser UA because the USDA hosts
+  need it, so every Cookpad fetch has to pass its own — `cookpad.ts` does, and
+  a new one that forgets would silently start impersonating Chrome.
 
-If the project ever needs full recipe text, get it from a source that licenses
-it, or ask Cookpad.
+This is a student project at a hackathon, and that is the frame the trade was
+made in — not a licence that survives contact with an audience. If it grows
+one, the honest paths are asking Cookpad or using a source that licenses full
+text.
 
 ## Matching
 
@@ -179,6 +193,7 @@ after touching aliases.
   "image": "https://img-global.cpcdn.com/...",
   "servings": "3 porsi",
   "ingredient_ids": ["BAWANG_MERAH", "BAWANG_PUTIH", "BUNCIS", "TELUR_AYAM", "WORTEL"],
+  "steps": ["Kocok telur, sisihkan.", "..."],  // the author's, verbatim
   "ingredient_count": 8,   // lines in the original
   "matched_count": 5,      // of which resolved to the catalog
   "matched_queries": ["WORTEL"]
@@ -186,8 +201,8 @@ after touching aliases.
 ```
 
 `ingredient_count` vs `matched_count` lets the app say "cocok 5 dari 8 bahan"
-without holding the text. A recipe with `matched_count: 0` matched only via
-the search term (Cookpad also matches on title and method).
+without holding the ingredient lines. A recipe with `matched_count: 0` matched
+only via the search term (Cookpad also matches on title and method).
 
 ## Amounts, and scaling to the room
 
@@ -195,11 +210,11 @@ the search term (Cookpad also matches on title and method).
 dish can be scaled to the number of people actually eating. Parsing and scaling
 both live in `src/lib/quantity.ts` (pure — `bun test src/lib`).
 
-**This is still an index.** Amounts are numbers, not prose: `2 butir telur`
-is kept as `{qty: 2, unit: 'butir', ingredient: TELUR_AYAM}` and the line's
-wording, its qualifiers (`cincang halus`, `untuk menumis`) and its order are
-dropped. Amounts without a method are not a recipe — `url` is still the only
-place the real thing lives.
+**Amounts are still numbers, not prose.** `2 butir telur` is kept as
+`{qty: 2, unit: 'butir', ingredient: TELUR_AYAM}` and the line's wording, its
+qualifiers (`cincang halus`, `untuk menumis`) and its order are dropped. That
+is what makes them scalable to a headcount, and it is why they are a fact about
+the recipe where `steps` is the recipe — the two are held on different terms.
 
 Indonesian recipe lines are not `<number> <gram> <thing>`. Across the index:
 **78% carry a number, 13% say `secukupnya`, 9% state no amount at all**
@@ -378,8 +393,7 @@ about weighted sums — it was what the app did. See
 Nobody could, until there was an onboarding screen. `user.prefs` has been
 described in `db/schema.surql` and filtered on by `search.ts` since long before
 anything could write it, so every account sat permanently on `DEFAULT_PREFS` —
-the preference system was inert at both ends, and the only reachable part of
-`search.ts` was `urgencyWeights`, via the vendor trends board.
+the preference system was inert at both ends.
 
 `src/server/prefs.ts` is the middle: `GET/PUT /api/me/prefs` plus
 `POST /api/me/prefs/skip`. Two things about it are less obvious than they look:
@@ -445,8 +459,9 @@ FROM recipe:cookpad_16489638;
 
 Two things to know before extending this:
 
-- **Skills are inferred, tools are inferred from skills.** Neither is read
-  from the recipe — we hold no method text. Indonesian titles are
+- **Skills are inferred, tools are inferred from skills.** Neither is read from
+  the recipe's method, even though `steps` now holds one — the inference runs
+  off the title, which is the better signal. Indonesian titles are
   method-forward enough to make this work for ~2/3 of recipes (`tumis` alone
   appears in 117 of 408); the rest legitimately resolve to zero skills, and
   that is preferable to guessing. `techniques.test.ts` pins the words that

@@ -25,6 +25,7 @@ import {
   difficultyForSkills,
 } from "./scraper/techniques";
 import { toIngredientId } from "./scraper/slug";
+import { SETS, setRecipeIds } from "./scraper/sets";
 
 function need(name: string): string {
   const value = process.env[name];
@@ -84,6 +85,8 @@ type RecipeJson = {
     unit: string | null;
     toTaste: boolean;
   }[];
+  /** Absent in a recipes.json written before schema_version 2. */
+  steps?: string[];
   ingredient_count: number;
   matched_count: number;
 };
@@ -119,10 +122,10 @@ const surplusFile = readJson<{ regions: string[]; surplus: SurplusJson[] }>(
 // and the ranking with it. The two market vendors list their region's rows at
 // the file's own prices, so `math::min(price)` per (region, ingredient) is that
 // price. Bu Tini prices ABOVE them, which cannot move a min — she exists to make
-// vendor_count and the "you are being undercut" half of trends real without
-// touching what any cook sees. (The ranker reads price and shelf life only, not
-// quantity — see SurplusRow in src/lib/search.ts — so her stock is free of
-// consequence there.)
+// vendor_count real, and to give the region a second seller of the same
+// ingredient, without touching what any cook sees. (The ranker reads price and
+// shelf life only, not quantity — see SurplusRow in src/lib/search.ts — so her
+// stock is free of consequence there.)
 //
 // THESE ARE DEV ACCOUNTS WITH A KNOWN PASSWORD. They exist so `bun dev` has a
 // vendor you can log into. Do not seed them into anything public — see the
@@ -250,6 +253,7 @@ try {
     skill: [] as RecordId[],
     ingredient: [] as RecordId[],
     recipe: [] as RecordId[],
+    recipeSet: [] as RecordId[],
     // No `surplus` key: it is a view now, with nothing to write or prune.
     vendorUser: [] as RecordId[],
     vendor: [] as RecordId[],
@@ -364,6 +368,26 @@ try {
     if (ranked.length === before) break;
   }
 
+  // Set members are pinned in on top of RECIPE_LIMIT.
+  //
+  // A set is a fixed series (scripts/scraper/sets.ts) and the shelf counts
+  // "4 of 6" against it, so a seed that dropped two members would not produce a
+  // smaller collection — it would produce one that cannot be finished, with no
+  // sign of why. Pinning is what lets `--recipes 10` and the sets coexist.
+  const byRecordId = new Map(
+    [...byDifficulty.values()].flat().map((entry) => [`cookpad_${entry.recipe.id}`, entry]),
+  );
+  const chosen = new Set(ranked.map((entry) => `cookpad_${entry.recipe.id}`));
+  for (const id of setRecipeIds()) {
+    const entry = byRecordId.get(id);
+    // A typo in sets.ts stops the seed rather than rendering a set one slot
+    // short — the same rule catalog.ts holds its fdcIds to.
+    if (!entry) throw new Error(`sets.ts names ${id}, which is not in db/data/recipes.json`);
+    if (chosen.has(id)) continue;
+    ranked.push(entry);
+    chosen.add(id);
+  }
+
   for (const { recipe, skills } of ranked) {
     // Gating equipment only, so this is empty for most recipes.
     const tools = deriveTools(recipe.title, skills);
@@ -383,8 +407,7 @@ try {
       servings: recipe.servings ?? undefined,
       base_servings: recipe.base_servings ?? undefined,
       published: recipe.published ? new Date(`${recipe.published}T00:00:00Z`) : undefined,
-      // Intentionally empty — see db/schema.surql and docs/data.md.
-      steps: [],
+      steps: recipe.steps ?? [],
       ingredients: recipe.ingredient_ids.map((id) => new RecordId("ingredient", id)),
       // camelCase in the JSON (it is the src/lib/quantity.ts shape), snake_case
       // in the database, like every other column here.
@@ -404,6 +427,23 @@ try {
     });
   }
   console.log(`recipe: ${ranked.length} (of ${recipesFile.recipes.length} indexed)`);
+
+  // ---- recipe_set --------------------------------------------------------
+  // After recipes: every member is a record link, and the pinning above is what
+  // guarantees each one exists by now.
+  for (const [i, set] of SETS.entries()) {
+    seeded.recipeSet.push(new RecordId("recipe_set", set.id));
+    await put("recipe_set", set.id, {
+      label: set.label,
+      blurb: set.blurb,
+      recipes: set.recipes.map((id) => new RecordId("recipe", id)),
+      sort: i,
+    });
+  }
+  console.log(
+    `recipe_set: ${SETS.map((s) => `${s.id} ${s.recipes.length}`).join(", ")} ` +
+      `(labels only — nothing in a cook reads these)`,
+  );
 
   // ---- demo vendors + listings -------------------------------------------
   // `surplus` is a view over these, so this is the only thing that makes a
@@ -500,7 +540,12 @@ try {
   );
 
   // ---- prune ------------------------------------------------------------
-  // Recipes first: they hold the links, so removing them before their targets
+  // Sets first: they link to recipes, so they go before the recipes they name.
+  const [prunedSets] = await db.query<[unknown[]]>(
+    "DELETE recipe_set WHERE id NOT IN $keep RETURN BEFORE",
+    { keep: seeded.recipeSet },
+  );
+  // Recipes next: they hold the links, so removing them before their targets
   // means no surviving row can point at something we just deleted.
   //
   // Only `cookpad_index` recipes are pruned — an app-authored recipe has no
@@ -537,6 +582,7 @@ try {
     { keep: seeded.tool },
   );
   const pruned =
+    prunedSets.length +
     prunedRecipes.length +
     prunedListings.length +
     prunedVendors.length +
@@ -545,9 +591,10 @@ try {
     prunedTools.length;
   if (pruned) {
     console.log(
-      `pruned: ${prunedRecipes.length} recipe, ${prunedListings.length} listing, ` +
-        `${prunedVendors.length} vendor, ${prunedIngredients.length} ingredient, ` +
-        `${prunedSkills.length} skill, ${prunedTools.length} tool no longer in db/data`,
+      `pruned: ${prunedSets.length} set, ${prunedRecipes.length} recipe, ` +
+        `${prunedListings.length} listing, ${prunedVendors.length} vendor, ` +
+        `${prunedIngredients.length} ingredient, ${prunedSkills.length} skill, ` +
+        `${prunedTools.length} tool no longer in db/data`,
     );
   }
 
