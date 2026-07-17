@@ -13,10 +13,12 @@ import { useBasket, useMarket } from "./use-market";
 const rupiah = (value: number) => `Rp${value.toLocaleString("id-ID")}`;
 const kg = (value: number) => `${value.toLocaleString("id-ID", { maximumFractionDigits: 2 })} kg`;
 
+// Keyed by the stored `purchase.status`, which stays as it is — only the text
+// on the badge changes.
 const STATUS_LABEL: Record<Purchase["status"], string> = {
-  pending: "Menunggu konfirmasi",
-  confirmed: "Disiapkan",
-  delivered: "Selesai",
+  pending: "Awaiting confirmation",
+  confirmed: "Being prepared",
+  delivered: "Delivered",
 };
 
 const STATUS_STYLE: Record<Purchase["status"], string> = {
@@ -54,7 +56,7 @@ function QtyStepper({
       </button>
       <span className="w-12 text-center text-xs tabular-nums">{qtyKg > 0 ? kg(qtyKg) : "—"}</span>
       <button
-        aria-label={`Tambah ${listing.name}`}
+        aria-label={`Add ${listing.name}`}
         disabled={atCeiling}
         onClick={() => onBump(STEP)}
         className="size-7 rounded-md border border-border text-sm tabular-nums disabled:opacity-30"
@@ -78,8 +80,8 @@ function ShopCard({ shop, onOpen }: { shop: Shop; onOpen: () => void }) {
           </p>
         ) : null}
         <p className="mt-1.5 text-xs text-muted-foreground">
-          {shop.listings.length} bahan
-          {cheapest ? ` · mulai ${rupiah(cheapest.priceIdrPerKg)}/kg` : ""}
+          {shop.listings.length} ingredients
+          {cheapest ? ` · from ${rupiah(cheapest.priceIdrPerKg)}/kg` : ""}
         </p>
       </button>
     </li>
@@ -117,7 +119,7 @@ function ShopDetail({
       await onBought();
       onBack();
     } catch (err) {
-      onError(err instanceof Error ? err.message : "Gagal membeli.");
+      onError(err instanceof Error ? err.message : "Could not buy.");
     } finally {
       setBusy(false);
     }
@@ -126,7 +128,7 @@ function ShopDetail({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 border-b border-border px-3 py-2">
-        <button onClick={onBack} aria-label="Kembali" className="rounded-md p-1">
+        <button onClick={onBack} aria-label="Back" className="rounded-md p-1">
           <ChevronLeft className="size-5" />
         </button>
         <div className="min-w-0">
@@ -141,15 +143,15 @@ function ShopDetail({
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium">{listing.name}</p>
               <p className="text-xs text-muted-foreground tabular-nums">
-                {rupiah(listing.priceIdrPerKg)}/kg · sisa {kg(listing.remainingKg)}
+                {rupiah(listing.priceIdrPerKg)}/kg · {kg(listing.remainingKg)} left
               </p>
               <p className="text-[11px] text-muted-foreground/80">
                 {/* Unknown is said, not hidden — an unexplained "ships by
                     anything" on a leafy green is how someone gets a box of
                     slime. Mirrors shelfLifeUnknown in src/lib/expedition.ts. */}
                 {listing.shelfLifeDays === null
-                  ? "umur simpan tidak diketahui"
-                  : `tahan ${listing.shelfLifeDays} hari`}
+                  ? "shelf life unknown"
+                  : `keeps ${listing.shelfLifeDays} days`}
               </p>
             </div>
             <QtyStepper
@@ -180,13 +182,13 @@ function ShopDetail({
             ))}
           </div>
 
-          {/* Naming the item that narrowed the list: "only pickup and instan"
+          {/* Naming the item that narrowed the list: "only pickup and instant"
               reads as a broken shop until you know the pakcoy did it. */}
           {verdict.couriers.constrainedBy ? (
             <p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
               <Truck className="mt-px size-3 shrink-0" />
-              Cuma pengiriman cepat — {verdict.couriers.constrainedBy.name.toLowerCase()} tidak
-              tahan lama.
+              Fast delivery only — {verdict.couriers.constrainedBy.name.toLowerCase()} doesn&rsquo;t
+              keep.
             </p>
           ) : null}
 
@@ -197,7 +199,7 @@ function ShopDetail({
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm font-semibold tabular-nums">{rupiah(verdict.total)}</p>
             <Button size="sm" disabled={!verdict.ok || busy} onClick={buy}>
-              {busy ? "Membeli…" : `Beli ${lines.length} bahan`}
+              {busy ? "Buying…" : `Buy ${lines.length} ingredients`}
             </Button>
           </div>
         </div>
@@ -258,7 +260,7 @@ export function MarketApp() {
       await fetch(`/api/market/purchases/${encodeURIComponent(id)}`, { method: "DELETE" });
       await reload();
     } catch {
-      setError("Gagal membatalkan.");
+      setError("Could not withdraw.");
     }
   };
 
@@ -274,9 +276,9 @@ export function MarketApp() {
       <div className="grid flex-1 place-items-center p-6 text-center">
         <div className="max-w-xs space-y-2">
           <Store className="mx-auto size-8 text-muted-foreground" />
-          <h1 className="text-base font-semibold">Pilih daerah Anda dulu</h1>
+          <h1 className="text-base font-semibold">Pick your area first</h1>
           <p className="text-sm text-muted-foreground">
-            Pasar itu lokal — harga dan stoknya beda tiap daerah.
+            The market is local — prices and stock differ by area.
           </p>
           <button
             className="text-sm font-medium underline underline-offset-4"
@@ -305,9 +307,9 @@ export function MarketApp() {
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex items-baseline justify-between gap-2 border-b border-border px-4 py-3">
         <div className="min-w-0">
-          <h1 className="truncate text-base font-semibold tracking-tight">Pasar</h1>
+          <h1 className="truncate text-base font-semibold tracking-tight">Market</h1>
           <p className="text-xs text-muted-foreground">
-            {region} · {shops.length} toko
+            {region} · {shops.length} shops
           </p>
         </div>
         <button
@@ -351,8 +353,8 @@ export function MarketApp() {
       <nav className="flex shrink-0 border-t border-border">
         {(
           [
-            { id: "shops", label: "Toko", icon: Store },
-            { id: "purchases", label: "Pesanan", icon: Receipt },
+            { id: "shops", label: "Shops", icon: Store },
+            { id: "purchases", label: "Orders", icon: Receipt },
           ] as const
         ).map(({ id, label, icon: Icon }) => (
           <button

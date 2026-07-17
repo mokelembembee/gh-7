@@ -641,3 +641,48 @@ people type the others — "avokad" and "apukat" both have to find Alpukat.
 lands. Sessions bounce to `/login` on 401 — with `?next=` so the visitor
 returns to the invite after signing in; a missing Stream config renders setup
 instructions instead of a broken screen.
+
+## Items: the kitchen
+
+The third tab. `user.pantry` — a durable, private list of what this cook has,
+plus the way into `/market` to get more. Two things you own and where you get
+them are one question, so they are one tab; there is no separate shop entry
+anywhere in the app.
+
+**It is NOT the pantry in a cooking session.** `CookSession.pantry`
+(`src/lib/cook.ts`) is a room's pooled fridge, held in Stream, keyed by uid, and
+thrown away with the session. `user.pantry` is one person's, held in SurrealDB,
+and readable by nobody else. They answer different questions: what you told five
+people on Saturday is a claim about tonight; this is what you own.
+
+**Private by field permission**, like `email` and unlike `name`. The `user` table
+is readable by any signed-in account — the group-invite directory needs that — so
+without `FOR select WHERE id = $auth.id` on the field, every account could read
+every other kitchen. Verified: another user reads `pantry: null` while still
+seeing the username.
+
+**No quantities**, on purpose. Nobody weighs what is left in their fridge, and a
+number this app cannot keep honest is worse than no number. The ranker only asks
+*whether* you have a thing (`pantry: string[]` in `src/lib/search.ts`).
+
+**Buying puts the shopping away** — `buy()` (`src/server/market.ts`) unions the
+purchased ingredients in. It ADDS and never removes, so withdrawing a purchase
+leaves the ingredient in your kitchen: an app that reaches in and takes the
+cabbage back because a sale fell through is wrong about your kitchen. The write
+is also not allowed to fail the purchase — the sale is the fact the farmer acts
+on; a hiccup writing the buyer's own list must not undo it.
+
+`PUT` replaces the whole list rather than merging, because the client always
+holds all of it — it is a screen of checkboxes, and a merge would make "I ran out
+of carrots" unexpressible without a second verb.
+
+The add sheet is deliberately not `ingredient-picker.tsx`, which looks like it
+would fit and does not: that one also asks tonight's diet and allergies and caps
+at 15, because it answers *what can this room cook tonight*. This answers *what
+is in my kitchen* — no constraints, no cap. They share `CATEGORY_ORDER` (Sayuran
+first, not alphabetical — see the note there) rather than repeating it.
+
+> **Nothing connects it to a cook yet.** A room still asks every member to
+> re-declare their fridge from scratch, which is the obvious next step and needs
+> no permission change: pre-filling the room's picker from here is the member's
+> own token reading their own field.

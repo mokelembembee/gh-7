@@ -5,6 +5,7 @@ import { cookRoutes } from "./cook";
 import { HttpError } from "./errors";
 import { groupRoutes } from "./groups";
 import { marketRoutes, salesRoutes } from "./market";
+import { pantryRoutes } from "./pantry";
 import { prefsRoutes } from "./prefs";
 import { searchRoutes } from "./search";
 import { vendorRoutes } from "./vendor";
@@ -29,6 +30,9 @@ export const app = new Elysia({ prefix: "/api" })
   // onboarding and by the cook-time reconfirm, which pre-fills from it — see
   // ./prefs.ts for why writing it had to exist before either could.
   .use(prefsRoutes)
+  // What a cook has in their kitchen — durable, private, and NOT the same thing
+  // as a room's pooled fridge. See ./pantry.ts for why they are separate.
+  .use(pantryRoutes)
   // Carries its own /groups/:id/cook/* paths rather than a prefix — the cooking
   // session is per-group, but the ingredient catalog it reads is not.
   .use(cookRoutes)

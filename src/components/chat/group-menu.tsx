@@ -46,10 +46,18 @@ export function GroupMenu({ meId, onLeft }: { meId: string; onLeft: () => void }
     if (leaving || !window.confirm(`Leave ${groupName}? A slot frees up right away.`)) return;
     setLeaving(true);
     try {
-      await postJson(`/api/groups/${channel.id}/leave`);
-      // Back to the list first: this component is inside the channel's subtree,
-      // and the group it belongs to no longer exists for us.
+      // Out of the room first, and *then* ask the server — the room you just
+      // left is not somewhere to be kept waiting. Awaiting the request here
+      // instead used to park you in the group for the length of a round trip,
+      // which is the one thing every other screen in this app refuses to do
+      // (see the note on the layer in chat-app.tsx), and it also meant the room
+      // was still on screen when the server's answer arrived: leaving removes
+      // the membership, Stream pushes `notification.removed_from_channel` back
+      // down the socket, and the room's channel is dead from that moment. Going
+      // now means the layer leaves on the same curve `back` uses, drawn as
+      // itself, and the news usually arrives after it is already gone.
       setActiveChannel(undefined);
+      await postJson(`/api/groups/${channel.id}/leave`);
       onLeft();
     } catch (err) {
       // Paired with the confirm above rather than drawn inline, and the header
@@ -57,6 +65,12 @@ export function GroupMenu({ meId, onLeft }: { meId: string; onLeft: () => void }
       // this menu, with nowhere to put "Group not found, or you are not part of
       // it." that wouldn't crush the title. The same native voice that asked the
       // question reports that it failed.
+      //
+      // It now reports it from the group list, since the room left before the
+      // request did — and the list is the honest place to hear it, because a
+      // failed leave means the group is still sitting right there in it. The
+      // `onLeft` above is what a *successful* leave refetches with, so the row
+      // staying put is the same fact the alert just stated. Nothing to undo.
       window.alert(err instanceof Error ? err.message : "Something went wrong.");
       setLeaving(false);
     }

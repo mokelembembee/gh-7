@@ -179,8 +179,8 @@ const SURPLUS: SurplusRow[] = [
 test("surplus outranks pantry", () => {
   const { ranked } = searchRecipes({
     recipes: [
-      recipe({ id: "SURPLUS", title: "Pakai surplus", ingredients: ["PAKCOY", "KUBIS", "WORTEL"] }),
-      recipe({ id: "PANTRY", title: "Pakai stok", ingredients: ["TAHU", "GARAM"] }),
+      recipe({ id: "SURPLUS", title: "Uses the surplus", ingredients: ["PAKCOY", "KUBIS", "WORTEL"] }),
+      recipe({ id: "PANTRY", title: "Uses the pantry", ingredients: ["TAHU", "GARAM"] }),
     ],
     ingredients,
     prefs: prefs(),

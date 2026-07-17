@@ -18,24 +18,25 @@ type Line = {
 };
 
 // Three beats: the problem, the pile-on, the payoff. The recipe is a real row
-// from db/data/recipes.json, and "cocok 5 dari 8 bahan" is the phrasing
-// docs/data.md picks out — the mock promises what the index can actually back.
+// from db/data/recipes.json — it keeps its own name, because that is what the
+// index would actually return — and "5 of 8 ingredients" is the phrasing
+// docs/data.md picks out, so the mock promises what the index can back.
 const SCRIPT: Line[] = [
-  { id: "rina", from: "rina", text: "Kulkas gue tinggal wortel sama kol 😅", at: 500 },
-  { id: "you", from: "you", text: "Sawi gue sisa 2 hari lagi", at: 1500 },
+  { id: "rina", from: "rina", text: "My fridge is down to carrots and cabbage 😅", at: 500 },
+  { id: "you", from: "you", text: "My greens have two days left", at: 1500 },
   {
     id: "mas",
     from: "mas",
-    text: "Cukup, kok. Coba ini:",
+    text: "That's plenty. Try this:",
     at: 3400,
     typingFrom: 2300,
-    recipe: { title: "Orak Arik Buncis Wortel", meta: "3 porsi · cocok 5 dari 8 bahan" },
+    recipe: { title: "Orak Arik Buncis Wortel", meta: "3 servings · 5 of 8 ingredients" },
   },
 ];
 
 const PEOPLE: Record<Speaker, { name: string; initials: string; avatar: string }> = {
   rina: { name: "Rina", initials: "R", avatar: "bg-rose-100 text-rose-700" },
-  you: { name: "Kamu", initials: "K", avatar: "bg-zinc-200 text-zinc-700" },
+  you: { name: "You", initials: "Y", avatar: "bg-zinc-200 text-zinc-700" },
   mas: { name: "Si Mas", initials: "M", avatar: "bg-amber-500 text-white" },
 };
 
@@ -47,8 +48,7 @@ export function ChatScene({ active }: { active: boolean }) {
           ...
         </h1>
         <p className="text-sm leading-relaxed text-zinc-500">
-          Kulkas tinggal sisa-sisa? Kumpulin bareng teman sekontrakan — Si Mas yang carikan
-          resepnya.
+          Fridge down to odds and ends? Pool them with your housemates — Si Mas finds the recipe.
         </p>
       </header>
 
@@ -86,11 +86,11 @@ function Thread({ playing }: { playing: boolean }) {
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
       <div className="flex items-center gap-2.5 border-b border-zinc-200 px-3 py-2.5">
         <div className="grid size-8 shrink-0 place-items-center rounded-full bg-zinc-900 text-[11px] font-semibold text-white">
-          MB
+          CT
         </div>
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-zinc-900">masak-bareng</p>
-          <p className="truncate text-xs text-zinc-500">3 anggota</p>
+          <p className="truncate text-sm font-semibold text-zinc-900">cook-together</p>
+          <p className="truncate text-xs text-zinc-500">3 members</p>
         </div>
       </div>
 
@@ -107,7 +107,7 @@ function Thread({ playing }: { playing: boolean }) {
           nothing here to focus or submit. */}
       <div aria-hidden className="flex items-center gap-2 border-t border-zinc-200 p-2.5">
         <div className="flex-1 rounded-full bg-zinc-100 px-3 py-2 text-xs text-zinc-400">
-          Tulis pesan…
+          Write a message…
         </div>
         <div className="grid size-8 shrink-0 place-items-center rounded-full bg-amber-500 text-white">
           <Send className="size-4" />

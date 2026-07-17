@@ -298,6 +298,24 @@
    Selectors are `body`-prefixed to outrank the library's own
    `.marvel-device.iphone-x` (0,2,0) no matter which stylesheet lands first. */
 
+/* Scrollbars, hidden throughout the app — which is what keeps them out of the
+   slides. The narrower ask ("hide while transitioning") cannot be honored
+   literally: a route slide animates the browser's snapshots of the pages AT
+   REST, so a scrollbar visible at rest is baked into the picture that travels;
+   and toggling classic scrollbars around an in-app slide gives and takes their
+   gutter, rewrapping every line twice per slide. Hiding them at rest is also
+   what the frame is imitating — a phone paints no resting scrollbar — and
+   wheel, drag and keyboard scrolling lose nothing. The landing's carousel
+   already made this exact choice per-element; this makes it once, for every
+   scroller inside the screen. The page AROUND the frame keeps its scrollbars:
+   that one belongs to the desktop, not the phone. */
+body .marvel-device .screen * {
+  scrollbar-width: none;
+}
+body .marvel-device .screen *::-webkit-scrollbar {
+  display: none;
+}
+
 /* Below `sm` the app *is* the viewport, so the frame is stripped back to a bare
    full-height screen. Done in CSS rather than by branching the tree, so the chat
    client mounts once. */
@@ -439,3 +457,4 @@ html .str-chat {
 html .str-chat {
   --str-chat__typography-font-family-sans: var(--font-plus-jakarta-sans);
 }
+

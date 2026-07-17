@@ -154,19 +154,19 @@ export function inspectBasket(
 
   let problem: string | null = null;
   if (lines.length === 0) {
-    problem = "Keranjang masih kosong.";
+    problem = "Your basket is empty.";
   } else if (courier === null) {
-    problem = "Pilih cara pengiriman dulu.";
+    problem = "Pick a delivery method first.";
   } else if (!couriers.available.some((option) => option.id === courier)) {
     const blame = couriers.constrainedBy;
     problem = blame
-      ? `Pengiriman itu tidak bisa membawa ${blame.name.toLowerCase()} — pilih yang lebih cepat.`
-      : "Toko ini tidak menawarkan pengiriman itu.";
+      ? `That delivery can't carry ${blame.name.toLowerCase()} — pick a faster one.`
+      : "This shop doesn't offer that delivery.";
   } else if (short.length > 0) {
     const first = short[0]!;
     problem =
-      `Stok ${first.name.toLowerCase()} tinggal ${first.remainingKg} kg, ` +
-      `Anda minta ${first.wantKg} kg.`;
+      `Only ${first.remainingKg} kg of ${first.name.toLowerCase()} left, ` +
+      `and you asked for ${first.wantKg}.`;
   }
 
   return { total, couriers, shortfalls: short, ok: problem === null, problem };

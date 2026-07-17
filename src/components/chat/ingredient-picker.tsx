@@ -1,48 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronRight, Search, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DIET_OPTIONS } from "@/components/prefs/use-prefs";
 import type { CatalogIngredient, MemberConstraints } from "@/lib/cook";
 import { cn } from "@/lib/utils";
+import { IngredientSearch } from "./ingredient-search";
 
 // Matches the server's cap in src/server/cook.ts, which is the real gate — this
 // copy only exists so the picker can stop you before the request fails.
 const MAX_ITEMS = 15;
-
-/**
- * The order a fridge gets answered in — not alphabetical.
- *
- * Sorting the section headings by name reads as neutral and isn't: it put
- * Sayuran, 28 items and the entire point of the app, *last* — below 24 spices,
- * behind a scroll. The catalog is 84 rows and the answer to "what's left in
- * your fridge?" is nearly always produce and protein, so those come first and
- * the cupboard follows.
- */
-const CATEGORY_ORDER = [
-  "SAYURAN",
-  "PROTEIN_HEWANI",
-  "PROTEIN_NABATI",
-  "PRODUK_SUSU",
-  "BUMBU_REMPAH",
-  "BUAH",
-  "BAHAN_POKOK",
-];
-
-/**
- * Which sections start open.
- *
- * The rest are things you own but would never *itemise* — nobody answering
- * "what's in your fridge" lists salt, flour and rice. Left expanded they were
- * most of the wall you had to scroll past to reach the vegetables. Collapsed
- * they cost one tap when you do want them, and the count on the header says
- * they're still there.
- */
-const OPEN_BY_DEFAULT = new Set(["SAYURAN", "PROTEIN_HEWANI", "PROTEIN_NABATI", "PRODUK_SUSU"]);
-
-const fieldClasses =
-  "w-full rounded-lg border border-input bg-transparent py-2 pl-8 pr-3 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /**
  * "What's in your fridge, and what can you eat?" — the input behind
@@ -60,10 +28,12 @@ const fieldClasses =
  * modal after this one is a thing people click through without reading, which
  * for an allergy prompt is worse than not asking.
  *
- * Searches names *and* aliases, because the catalog's `name` is one spelling of
- * an Indonesian ingredient and people type the others: Alpukat is also avokad
- * and apukat (db/schema.surql). The whole catalog is client-side, so this is a
- * filter over 84 rows rather than a request per keystroke.
+ * SEARCH ONLY: there is no browsing the catalog here. The tree that used to fill
+ * this dialog answered "what ingredients exist?", and nobody standing at an open
+ * fridge is asking that — they are looking at a carrot and want to say carrot.
+ * The Items tab names an ingredient the same way, through the same autocomplete
+ * (./ingredient-search.tsx). The only list you browse in this app is your own
+ * kitchen, and that one you wrote yourself.
  */
 export function IngredientPicker({
   catalog,
@@ -83,10 +53,6 @@ export function IngredientPicker({
   const [diet, setDiet] = useState(initialConstraints.diet);
   const [avoid, setAvoid] = useState<string[]>(initialConstraints.avoid);
   const [editing, setEditing] = useState(false);
-  const [query, setQuery] = useState("");
-  const [closed, setClosed] = useState<string[]>(
-    () => CATEGORY_ORDER.filter((category) => !OPEN_BY_DEFAULT.has(category)),
-  );
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -100,41 +66,8 @@ export function IngredientPicker({
 
   const all = useMemo(() => [...(catalog?.values() ?? [])], [catalog]);
 
-  const searching = query.trim().length > 0;
-
-  const groups = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    const hits = needle
-      ? all.filter(
-          (item) =>
-            item.name.toLowerCase().includes(needle) ||
-            item.aliases.some((alias) => alias.toLowerCase().includes(needle)),
-        )
-      : all;
-    // Keyed by `category`, displayed by `categoryLabel`: the label is
-    // Indonesian prose and would sort by its first letter, which is how
-    // Sayuran ended up last.
-    const byCategory = new Map<string, { label: string; items: CatalogIngredient[] }>();
-    for (const item of hits) {
-      const bucket = byCategory.get(item.category);
-      if (bucket) bucket.items.push(item);
-      else byCategory.set(item.category, { label: item.categoryLabel, items: [item] });
-    }
-    return [...byCategory.entries()]
-      .map(([category, bucket]) => ({ category, ...bucket }))
-      .sort((a, b) => {
-        const ai = CATEGORY_ORDER.indexOf(a.category);
-        const bi = CATEGORY_ORDER.indexOf(b.category);
-        // A category we haven't ranked sorts last rather than first, so adding
-        // one to the catalog can't silently shove the vegetables down.
-        return (ai === -1 ? CATEGORY_ORDER.length : ai) - (bi === -1 ? CATEGORY_ORDER.length : bi);
-      });
-  }, [all, query]);
-
-  const toggle = (id: string) =>
-    setPicked((current) =>
-      current.includes(id) ? current.filter((other) => other !== id) : [...current, id],
-    );
+  const drop = (id: string) => setPicked((current) => current.filter((other) => other !== id));
+  const add = (id: string) => setPicked((current) => [...current, id]);
 
   const submit = async () => {
     if (busy || picked.length === 0) return;
@@ -171,119 +104,46 @@ export function IngredientPicker({
           <h2 className="text-base font-semibold">What&rsquo;s in your fridge?</h2>
         </div>
 
-        <div className="relative">
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-          />
-          <input
+        {catalog === null ? (
+          <p className="p-4 text-center text-sm text-muted-foreground">Loading ingredients…</p>
+        ) : (
+          <IngredientSearch
             autoFocus
-            className={fieldClasses}
+            catalog={all}
+            chosen={picked}
+            onPick={add}
             placeholder="Search — wortel, telur, avokad…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            disabled={full}
+            disabledNote={`That's ${MAX_ITEMS} — plenty to work with. Take one off to add another.`}
           />
-        </div>
-
-        {picked.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {picked.map((id) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => toggle(id)}
-                className="flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs text-primary-foreground"
-              >
-                {catalog?.get(id)?.name ?? id}
-                <X aria-hidden className="size-3 opacity-70" />
-                <span className="sr-only">Remove</span>
-              </button>
-            ))}
-          </div>
-        ) : null}
+        )}
 
         <div className="min-h-0 flex-1 overflow-y-auto">
-          {catalog === null ? (
-            <p className="p-4 text-center text-sm text-muted-foreground">Loading ingredients…</p>
-          ) : groups.length === 0 ? (
-            <p className="p-4 text-center text-sm text-muted-foreground">
-              Nothing matching “{query.trim()}”. We only know the ingredients in our catalog — try
-              another spelling.
-            </p>
-          ) : (
-            <div className="space-y-1">
-              {groups.map(({ category, label, items }) => {
-                // A search that hid its own matches inside a collapsed section
-                // would look like no results at all.
-                const open = searching || !closed.includes(category);
-                const chosen = items.filter((item) => picked.includes(item.id)).length;
-                return (
-                  <section key={category}>
-                    <h3>
-                      <button
-                        type="button"
-                        aria-expanded={open}
-                        onClick={() =>
-                          setClosed((current) =>
-                            current.includes(category)
-                              ? current.filter((other) => other !== category)
-                              : [...current, category],
-                          )
-                        }
-                        disabled={searching}
-                        className="flex w-full items-center gap-1.5 rounded-md py-1.5 text-left text-xs font-medium text-muted-foreground hover:text-foreground disabled:hover:text-muted-foreground"
-                      >
-                        <ChevronRight
-                          aria-hidden
-                          className={cn(
-                            "size-3.5 shrink-0 transition-transform",
-                            open && "rotate-90",
-                            searching && "opacity-0",
-                          )}
-                        />
-                        {label}
-                        <span className="text-muted-foreground/60">{items.length}</span>
-                        {/* Says a collapsed section still holds something of yours. */}
-                        {chosen > 0 ? (
-                          <span className="ml-auto rounded-full bg-primary px-1.5 py-0.5 text-[10px] leading-none text-primary-foreground">
-                            {chosen}
-                          </span>
-                        ) : null}
-                      </button>
-                    </h3>
-                    {open ? (
-                      <div className="flex flex-wrap gap-1.5 pb-2.5">
-                        {items.map((item) => {
-                          const on = picked.includes(item.id);
-                          return (
-                            <button
-                              key={item.id}
-                              type="button"
-                              aria-pressed={on}
-                              disabled={!on && full}
-                              onClick={() => toggle(item.id)}
-                              className={`flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors disabled:opacity-40 ${
-                                on
-                                  ? "border-primary bg-primary text-primary-foreground"
-                                  : "border-border hover:bg-muted"
-                              }`}
-                            >
-                              {on ? <Check aria-hidden className="size-3" /> : null}
-                              {item.name}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : null}
-                  </section>
-                );
-              })}
+          {picked.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {picked.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => drop(id)}
+                  className="flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-xs text-primary-foreground"
+                >
+                  {catalog?.get(id)?.name ?? id}
+                  <X aria-hidden className="size-3 opacity-70" />
+                  <span className="sr-only">Remove</span>
+                </button>
+              ))}
             </div>
+          ) : (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Nothing yet — type what you&rsquo;ve got up there.
+            </p>
           )}
         </div>
 
         <ConstraintsPanel
           catalog={catalog}
+          all={all}
           diet={diet}
           avoid={avoid}
           editing={editing}
@@ -297,7 +157,6 @@ export function IngredientPicker({
         <div className="flex items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
             {picked.length}/{MAX_ITEMS}
-            {full ? " — that's plenty to work with" : ""}
           </p>
           <div className="flex gap-2">
             <Button type="button" size="sm" variant="ghost" onClick={onClose} disabled={busy}>
@@ -330,6 +189,7 @@ export function IngredientPicker({
  */
 function ConstraintsPanel({
   catalog,
+  all,
   diet,
   avoid,
   editing,
@@ -338,6 +198,7 @@ function ConstraintsPanel({
   onToggleAvoid,
 }: {
   catalog: Map<string, CatalogIngredient> | null;
+  all: CatalogIngredient[];
   diet: MemberConstraints["diet"];
   avoid: string[];
   editing: boolean;
@@ -345,20 +206,8 @@ function ConstraintsPanel({
   onDiet: (diet: MemberConstraints["diet"]) => void;
   onToggleAvoid: (id: string) => void;
 }) {
-  const [query, setQuery] = useState("");
   const dietLabel = DIET_OPTIONS.find((option) => option.value === diet)?.label ?? diet;
   const name = (id: string) => catalog?.get(id)?.name ?? id;
-
-  const needle = query.trim().toLowerCase();
-  const hits = needle
-    ? [...(catalog?.values() ?? [])]
-        .filter(
-          (item) =>
-            item.name.toLowerCase().includes(needle) ||
-            item.aliases.some((alias) => alias.toLowerCase().includes(needle)),
-        )
-        .slice(0, 12)
-    : [];
 
   return (
     <div className="shrink-0 space-y-2 rounded-xl border border-border bg-muted/40 p-2.5">
@@ -419,46 +268,12 @@ function ConstraintsPanel({
             </div>
           ) : null}
 
-          <div className="relative">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-            />
-            <input
-              className={fieldClasses}
-              placeholder="Anything to avoid? — udang, kacang…"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </div>
-
-          {needle ? (
-            hits.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                Nothing matching “{query.trim()}” — try another spelling.
-              </p>
-            ) : (
-              <div className="flex flex-wrap gap-1.5">
-                {hits.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-pressed={avoid.includes(item.id)}
-                    onClick={() => onToggleAvoid(item.id)}
-                    className={cn(
-                      "flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs transition-colors",
-                      avoid.includes(item.id)
-                        ? "border-destructive bg-destructive/10 text-destructive"
-                        : "border-border bg-background hover:bg-muted",
-                    )}
-                  >
-                    {avoid.includes(item.id) ? <Check aria-hidden className="size-3" /> : null}
-                    {item.name}
-                  </button>
-                ))}
-              </div>
-            )
-          ) : null}
+          <IngredientSearch
+            catalog={all}
+            chosen={avoid}
+            onPick={onToggleAvoid}
+            placeholder="Anything to avoid? — udang, kacang…"
+          />
 
           <p className="text-[11px] text-muted-foreground">
             Just for this cook — your account keeps whatever you set in your profile. The rest of

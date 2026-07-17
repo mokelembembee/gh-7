@@ -200,7 +200,7 @@ after touching aliases.
 }
 ```
 
-`ingredient_count` vs `matched_count` lets the app say "cocok 5 dari 8 bahan"
+`ingredient_count` vs `matched_count` lets the app say "5 of 8 ingredients"
 without holding the ingredient lines. A recipe with `matched_count: 0` matched
 only via the search term (Cookpad also matches on title and method).
 

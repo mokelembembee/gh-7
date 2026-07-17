@@ -79,7 +79,7 @@ export function ShopForm({
         <span className="text-sm font-medium">Shop name</span>
         <input
           className={fieldClasses}
-          placeholder="Sayur Segar Bu Tini"
+          placeholder="Tini's Fresh Greens"
           value={name}
           onChange={(event) => setName(event.target.value)}
         />
@@ -183,7 +183,7 @@ export function ShopForm({
                   <span className="flex items-baseline justify-between gap-2">
                     <span className="text-sm font-medium">{courier.name}</span>
                     <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                      {courier.transitDays === 0 ? "hari ini" : `${courier.transitDays} hari`}
+                      {courier.transitDays === 0 ? "today" : `${courier.transitDays} days`}
                     </span>
                   </span>
                   <span className="block text-xs text-muted-foreground">{courier.note}</span>

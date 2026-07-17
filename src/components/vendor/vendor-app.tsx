@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Package, Receipt, Store } from "lucide-react";
+import { AppShell } from "@/components/app-shell";
 import { NAV_BACK } from "@/components/route-swap";
 import { SalesPanel } from "./sales-panel";
 import { ShopForm } from "./shop-form";
@@ -12,19 +13,13 @@ import { useVendor } from "./use-vendor";
 
 type Tab = "sales" | "stock" | "shop";
 
-const TABS: { id: Tab; label: string; icon: typeof Package }[] = [
-  // First, and the default below, because it is the only tab where someone is
-  // waiting on this vendor. Stock is what they maintain; this is what
-  // maintaining it was for.
-  { id: "sales", label: "Pesanan", icon: Receipt },
-  { id: "stock", label: "Stock", icon: Package },
-  { id: "shop", label: "Shop", icon: Store },
-];
-
 export function VendorApp() {
   const router = useRouter();
   const { profile, role, canOpenShop, listings, catalog, loading, error, reload, setError } =
     useVendor();
+  // "sales" first, and the default, because it is the only tab where someone is
+  // waiting on this vendor. Stock is what they maintain; this is what
+  // maintaining it was for.
   const [tab, setTab] = useState<Tab>("sales");
   // Its own clock, not useVendor's: the shop and its stock change when THIS
   // vendor touches them, a sale changes when a stranger buys something. Gated on
@@ -79,8 +74,9 @@ export function VendorApp() {
     );
   }
 
-  // A tenant with no shop yet: the form IS the screen. No tabs, because stock
-  // and sales both need a shop that does not exist yet.
+  // A tenant with no shop yet: the form IS the screen. No shell, because a scene
+  // greeting you by a shop name you have not chosen yet, over tabs whose stock
+  // and sales both need a shop that does not exist, is three lies at once.
   if (!profile) {
     return (
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -89,62 +85,80 @@ export function VendorApp() {
     );
   }
 
+  const trouble = error ?? (tab === "sales" ? sales.error : null);
+  const lines = `${listings.length} ${listings.length === 1 ? "line" : "lines"}`;
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex items-baseline justify-between gap-2 border-b border-border px-4 py-3">
-        <div className="min-w-0">
-          <h1 className="truncate text-base font-semibold tracking-tight">{profile.name}</h1>
-          <p className="text-xs text-muted-foreground">
-            {profile.region} · {listings.length} {listings.length === 1 ? "line" : "lines"}
-          </p>
-        </div>
-      </header>
-
-      {error ?? (tab === "sales" ? sales.error : null) ? (
-        <p
-          role="alert"
-          className="border-b border-destructive/20 bg-destructive/5 px-4 py-2 text-xs text-destructive"
-        >
-          {error ?? sales.error}
-        </p>
-      ) : null}
-
-      {tab === "sales" ? (
-        <SalesPanel sales={sales.sales} loading={sales.loading} onStatus={sales.setStatus} />
-      ) : null}
-      {tab === "stock" ? (
-        <StockPanel
-          profile={profile}
-          listings={listings}
-          catalog={catalog}
-          onChanged={reload}
-          onError={setError}
-        />
-      ) : null}
-      {tab === "shop" ? (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <ShopForm profile={profile} onSaved={reload} />
-        </div>
-      ) : null}
-
-      <nav className="flex shrink-0 border-t border-border">
-        {TABS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            onClick={() => {
-              setError(null);
-              setTab(id);
-            }}
-            aria-current={tab === id ? "page" : undefined}
-            className={`flex flex-1 flex-col items-center gap-0.5 py-2.5 text-[11px] transition-colors ${
-              tab === id ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-            }`}
+    <AppShell
+      // The shop's name is this app's name, the way "MasAsk" is the chat's: it
+      // is the one thing true on every tab here.
+      title={profile.name}
+      value={tab}
+      onValueChange={(next) => {
+        setError(null);
+        setTab(next as Tab);
+      }}
+      banner={
+        trouble ? (
+          // A card rather than the full-bleed strip this used to be: the bar it
+          // hangs under is transparent over a photograph until you scroll, and a
+          // `bg-destructive/5` wash over a sky is not a warning, it is a tint.
+          // Opaque enough to read against either.
+          <p
+            role="alert"
+            className="rounded-lg border border-destructive/20 bg-background/95 px-3 py-2 text-xs text-destructive shadow-sm supports-[backdrop-filter]:bg-background/80 supports-[backdrop-filter]:backdrop-blur-md"
           >
-            <Icon className="size-5" strokeWidth={tab === id ? 2.4 : 1.8} />
-            {label}
-          </button>
-        ))}
-      </nav>
-    </div>
+            {trouble}
+          </p>
+        ) : null
+      }
+      tabs={[
+        {
+          value: "sales",
+          label: "Orders",
+          icon: Receipt,
+          scene: {
+            image: "/bg-1.png",
+            title: "Anyone waiting on you?",
+            caption: "Orders from the market land here.",
+          },
+          body: (
+            <SalesPanel sales={sales.sales} loading={sales.loading} onStatus={sales.setStatus} />
+          ),
+        },
+        {
+          value: "stock",
+          label: "Stock",
+          icon: Package,
+          // Where the shop's region and its line count went when the old header
+          // lost its subtitle. This is the tab they describe.
+          scene: {
+            image: "/bg-1.png",
+            title: "What's on the shelf?",
+            caption: `${profile.region} · ${lines}`,
+          },
+          body: (
+            <StockPanel
+              profile={profile}
+              listings={listings}
+              catalog={catalog}
+              onChanged={reload}
+              onError={setError}
+            />
+          ),
+        },
+        {
+          value: "shop",
+          label: "Shop",
+          icon: Store,
+          scene: {
+            image: "/bg-1.png",
+            title: "Your shop.",
+            caption: "Where you are, and how produce gets to a buyer.",
+          },
+          body: <ShopForm profile={profile} onSaved={reload} />,
+        },
+      ]}
+    />
   );
 }

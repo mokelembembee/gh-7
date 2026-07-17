@@ -150,7 +150,7 @@ function SetSection({
 function LockedSlot({ image }: { image?: string }) {
   return (
     <div
-      aria-label="Belum kebuka"
+      aria-label="Not unlocked yet"
       className="relative grid aspect-square place-items-center overflow-hidden rounded-xl bg-muted"
     >
       {image ? (
@@ -310,7 +310,7 @@ function RecipeDetail({ entry, onClose }: { entry: UnlockedRecipe; onClose: () =
                 the note above and docs/data.md. */}
             {recipe.author ? (
               <p className="text-[11px] text-muted-foreground">
-                Resep{" "}
+                Recipe by{" "}
                 {recipe.author.url ? (
                   <a
                     href={recipe.author.url}
@@ -332,7 +332,7 @@ function RecipeDetail({ entry, onClose }: { entry: UnlockedRecipe; onClose: () =
 
           {known > 0 ? (
             <section className="space-y-1.5">
-              <h3 className="text-xs font-medium">Bahan</h3>
+              <h3 className="text-xs font-medium">Ingredients</h3>
               <ul className="space-y-1">
                 {recipe.ingredients.map((id) => {
                   const amount = byIngredient.get(id);
@@ -350,7 +350,7 @@ function RecipeDetail({ entry, onClose }: { entry: UnlockedRecipe; onClose: () =
                   name against our own catalog. */}
               {lines && lines > known ? (
                 <p className="text-[10px] text-muted-foreground">
-                  {known} dari {lines} bahan yang kami kenali — sisanya ada di resep aslinya.
+                  {known} of {lines} ingredients we recognise — the rest are in the original recipe.
                 </p>
               ) : null}
             </section>
@@ -358,7 +358,7 @@ function RecipeDetail({ entry, onClose }: { entry: UnlockedRecipe; onClose: () =
 
           {steps.length > 0 ? (
             <section className="space-y-1.5">
-              <h3 className="text-xs font-medium">Cara masak</h3>
+              <h3 className="text-xs font-medium">Method</h3>
               <ol className="space-y-2">
                 {steps.map((step, i) => (
                   // Index keys: a method is a fixed ordered list that never
@@ -373,13 +373,13 @@ function RecipeDetail({ entry, onClose }: { entry: UnlockedRecipe; onClose: () =
             </section>
           ) : (
             <p className="text-[11px] text-muted-foreground">
-              Resep ini nggak punya langkah yang bisa kami baca. Ada di halaman aslinya.
+              This recipe has no steps we could read. They&rsquo;re on the original page.
             </p>
           )}
 
           <div className="space-y-2 border-t border-border pt-3">
             <p className="text-[11px] text-muted-foreground">
-              Dimasak bareng {groupName} · {unlockedOn(new Date(unlockedAt))}
+              Cooked with {groupName} · {unlockedOn(new Date(unlockedAt))}
             </p>
             {recipe.url ? (
               <a
@@ -388,7 +388,7 @@ function RecipeDetail({ entry, onClose }: { entry: UnlockedRecipe; onClose: () =
                 rel="noreferrer"
                 className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline"
               >
-                Lihat resep aslinya
+                See the original recipe
                 <ExternalLink aria-hidden className="size-2.5" />
               </a>
             ) : null}

@@ -334,7 +334,7 @@ export async function putListing(
     if (couriers.length === 0) {
       throw conflict(
         `None of your couriers can deliver ${item.name} while it is still good ` +
-          `(${shelfLifeDays} hari). Add a faster courier to your shop first.`,
+          `(${shelfLifeDays} days). Add a faster courier to your shop first.`,
       );
     }
 

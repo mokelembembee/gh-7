@@ -8,10 +8,14 @@ import type { Purchase } from "@/server/market";
 const rupiah = (value: number) => `Rp${value.toLocaleString("id-ID")}`;
 const kg = (value: number) => `${value.toLocaleString("id-ID", { maximumFractionDigits: 2 })} kg`;
 
+// The seller's words for the same three stored statuses the buyer sees in
+// market-app.tsx, and deliberately not the same words: a sale nobody has
+// answered yet is "New" to the person who must answer it and "Awaiting
+// confirmation" to the person waiting on them.
 const STATUS_LABEL: Record<Purchase["status"], string> = {
-  pending: "Baru",
-  confirmed: "Disiapkan",
-  delivered: "Selesai",
+  pending: "New",
+  confirmed: "Being prepared",
+  delivered: "Delivered",
 };
 
 const STATUS_STYLE: Record<Purchase["status"], string> = {
@@ -45,7 +49,7 @@ function SaleCard({
           {/* The buyer's name, and this is the one screen in the app where a
               vendor sees one. A drop's demand board never does — but somebody
               has to hand this person a bag. See db/schema.surql. */}
-          <p className="truncate text-sm font-medium">{sale.buyerName ?? "Pembeli"}</p>
+          <p className="truncate text-sm font-medium">{sale.buyerName ?? "Buyer"}</p>
           <p className="text-xs text-muted-foreground">{when(sale.createdAt)}</p>
         </div>
         <span
@@ -104,22 +108,25 @@ export function SalesPanel({
   loading: boolean;
   onStatus: (purchase: string, status: "confirmed" | "delivered") => void;
 }) {
+  // Nothing here centres itself vertically or scrolls any more: this panel now
+  // rides under a scene inside the shell's filmstrip, and the *panel* is the
+  // scroller (see AppShell's TAB_PANEL). A `flex-1` would have no flex parent to
+  // grow into, and a second `overflow-y-auto` would be a scrollbar inside a
+  // scrollbar.
   if (loading) {
-    return <p className="grid flex-1 place-items-center text-sm text-muted-foreground">Memuat…</p>;
+    return <p className="p-6 text-center text-sm text-muted-foreground">Memuat…</p>;
   }
 
   if (sales.length === 0) {
     return (
-      <div className="grid flex-1 place-items-center p-6 text-center">
-        <p className="max-w-xs text-sm text-muted-foreground">
-          Belum ada yang beli. Pesanan dari pasar muncul di sini.
-        </p>
-      </div>
+      <p className="mx-auto max-w-xs p-6 text-center text-sm text-muted-foreground">
+        Nobody has bought anything yet. Orders from the market show up here.
+      </p>
     );
   }
 
   return (
-    <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
+    <ul className="space-y-2 p-3">
       {sales.map((sale) => (
         <SaleCard key={sale.id} sale={sale} onStatus={(status) => onStatus(sale.id, status)} />
       ))}

@@ -781,8 +781,8 @@ function ScaledAmounts({
   return (
     <details className="pt-1">
       <summary className="cursor-pointer list-none text-[11px] text-primary hover:underline">
-        Buat {eaters} orang
-        {factor === 1 ? "" : ` — takarannya ${factor > 1 ? "dinaikkan" : "diturunkan"}`}
+        For {eaters} people
+        {factor === 1 ? "" : ` — amounts ${factor > 1 ? "scaled up" : "scaled down"}`}
       </summary>
       <ul className="mt-1 space-y-0.5">
         {scaled.map((amount) => (
@@ -878,7 +878,7 @@ function RevealBubble({
             // below is this person's own writing, and their name is the
             // condition on showing it (docs/data.md), not a footnote to it.
             <p className="text-[11px] text-muted-foreground">
-              Resep{" "}
+              Recipe by{" "}
               {dish.author.url ? (
                 <a
                   href={dish.author.url}

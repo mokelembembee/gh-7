@@ -103,6 +103,22 @@ DEFINE FIELD OVERWRITE prefs.avoid ON user TYPE array<record<ingredient>> DEFAUL
 -- would make silence mean "owns nothing".
 DEFINE FIELD OVERWRITE prefs.tools ON user TYPE option<array<record<tool>>>;
 
+-- What this cook has in their kitchen. NOT a preference, which is why it hangs
+-- here rather than under `prefs`: a preference is a standing answer about who
+-- you are, and this is a fact about today that changes when you shop or cook.
+--
+-- PRIVATE, like `email` and unlike `name`. The user table is readable by any
+-- signed-in user (the group-invite directory needs that), so without this field
+-- permission every account could read every other account's kitchen. Nothing
+-- needs that: the cook session pools fridges per-room, in Stream, from what each
+-- member says in the room (see CookSession.pantry in src/lib/cook.ts) — which is
+-- deliberately not this field, because what you told a room on Saturday is not
+-- the same claim as what you own.
+--
+-- Owner-writable via the table's `FOR update WHERE id = $auth.id`.
+DEFINE FIELD OVERWRITE pantry ON user TYPE array<record<ingredient>> DEFAULT []
+    PERMISSIONS FOR select WHERE id = $auth.id;
+
 DEFINE INDEX OVERWRITE user_username ON user FIELDS username UNIQUE;
 DEFINE INDEX OVERWRITE user_google_sub ON user FIELDS google_sub UNIQUE;
 

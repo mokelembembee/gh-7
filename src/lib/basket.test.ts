@@ -129,17 +129,17 @@ test("the courier problem outranks the shortfall", () => {
   // method is impossible answers the wrong question.
   const verdict = inspectBasket([KUBIS, { ...PAKCOY, qtyKg: 5, remainingKg: 2 }], "JNE_REG");
   expect(verdict.problem).toContain("pakcoy");
-  expect(verdict.problem).not.toContain("Stok");
+  expect(verdict.problem).not.toContain("you asked for");
 });
 
 test("a shortfall is reported once the courier is viable", () => {
   const verdict = inspectBasket([{ ...KUBIS, qtyKg: 5, remainingKg: 2 }], "INSTAN");
   expect(verdict.ok).toBe(false);
-  expect(verdict.problem).toContain("Stok");
+  expect(verdict.problem).toContain("you asked for");
   expect(verdict.shortfalls).toHaveLength(1);
 });
 
 test("an empty basket and a missing courier each say so", () => {
-  expect(inspectBasket([], "INSTAN").problem).toBe("Keranjang masih kosong.");
-  expect(inspectBasket([KUBIS], null).problem).toBe("Pilih cara pengiriman dulu.");
+  expect(inspectBasket([], "INSTAN").problem).toBe("Your basket is empty.");
+  expect(inspectBasket([KUBIS], null).problem).toBe("Pick a delivery method first.");
 });

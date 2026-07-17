@@ -14,9 +14,9 @@ const rupiah = (value: number) => `Rp${value.toLocaleString("id-ID")}`;
 
 /** Shelf life, said the way a seller would say it. */
 function shelfLabel(days: number | null): string {
-  if (days === null) return "tahan lama";
-  if (days <= 3) return `${days} hari — cepat busuk`;
-  return `${days} hari`;
+  if (days === null) return "keeps well";
+  if (days <= 3) return `${days} days — spoils fast`;
+  return `${days} days`;
 }
 
 // ---------------------------------------------------------------------------
@@ -260,24 +260,31 @@ function AddStock({
     }
   };
 
+  // The cook's own add screen, one app over (chat/items-panel.tsx), and drawn
+  // the same way on purpose: same bar, same Close, same search. It replaces the
+  // shelf below the scene rather than covering the screen — an `absolute inset-0`
+  // overlay would now be measured against a panel that scrolls, so it would sit
+  // at the top of the scroll and be a screen tall wherever you happened to be.
+  //
+  // No autoFocus: the panel is the scroller, so focusing this on mount would
+  // scroll the scene off before you had looked at it.
   return (
-    <div className="absolute inset-0 z-10 flex flex-col bg-background">
-      <div className="flex items-center gap-2 border-b border-border p-3">
-        <div className="relative flex-1">
-          <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+    <div>
+      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+        <div className="relative min-w-0 flex-1">
+          <Search className="absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
-            autoFocus
             className={`${fieldClasses} pl-8`}
-            placeholder="Cari bahan…"
+            placeholder="Search ingredients…"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
         </div>
-        <Button variant="outline" onClick={onClose}>
+        <Button size="sm" variant="ghost" onClick={onClose}>
           Close
         </Button>
       </div>
-      <ul className="min-h-0 flex-1 overflow-y-auto p-2">
+      <ul className="p-2">
         {matches.map((item) => (
           <li key={item.id}>
             <button
@@ -318,42 +325,46 @@ export function StockPanel({
   const [adding, setAdding] = useState(false);
   const taken = useMemo(() => new Set(listings.map((l) => l.ingredient)), [listings]);
 
+  if (adding) {
+    return (
+      <AddStock
+        catalog={catalog}
+        taken={taken}
+        onAdded={onChanged}
+        onError={onError}
+        onClose={() => setAdding(false)}
+      />
+    );
+  }
+
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
-        {listings.length === 0 ? (
-          <p className="px-2 py-10 text-center text-sm text-muted-foreground">
-            Nothing on the shelf yet. What have you got too much of?
-          </p>
-        ) : (
-          <ul className="space-y-2">
-            {listings.map((listing) => (
-              <ListingRow
-                key={listing.ingredient}
-                listing={listing}
-                profile={profile}
-                onChanged={onChanged}
-                onError={onError}
-              />
-            ))}
-          </ul>
-        )}
-      </div>
-      <div className="border-t border-border p-3">
-        <Button className="w-full" onClick={() => setAdding(true)}>
-          <Plus className="size-4" />
-          Add stock
-        </Button>
-      </div>
-      {adding ? (
-        <AddStock
-          catalog={catalog}
-          taken={taken}
-          onAdded={onChanged}
-          onError={onError}
-          onClose={() => setAdding(false)}
-        />
-      ) : null}
+    <div className="p-3">
+      {/* At the top of the shelf rather than pinned under it, which is what the
+          filmstrip costs: the panel scrolls as one piece now, scene and all, so
+          there is no longer a bottom of the screen to pin anything to. The same
+          place the cook's "Add ingredients" sits, one app over. */}
+      <Button size="sm" variant="outline" className="w-full" onClick={() => setAdding(true)}>
+        <Plus className="size-3.5" />
+        Add stock
+      </Button>
+
+      {listings.length === 0 ? (
+        <p className="px-2 py-10 text-center text-sm text-muted-foreground">
+          Nothing on the shelf yet. What have you got too much of?
+        </p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {listings.map((listing) => (
+            <ListingRow
+              key={listing.ingredient}
+              listing={listing}
+              profile={profile}
+              onChanged={onChanged}
+              onError={onError}
+            />
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -60,32 +60,36 @@ export type Courier = {
  * the same way DIET_ALLOWS mirrors the `diet` list there.
  */
 export const COURIERS: readonly Courier[] = [
+  // `id` is Indonesian and stays that way: these are the literal strings stored
+  // in `vendor.couriers` and `listing.couriers` (db/schema.surql), so renaming
+  // one silently orphans every row that already holds it. `name` and `note` are
+  // display and read English. The courier brands are proper nouns either way.
   {
     id: "AMBIL_SENDIRI",
-    name: "Ambil sendiri",
+    name: "Pickup",
     transitDays: 0,
-    note: "Pembeli datang ke lokasi — tidak ada waktu di jalan.",
+    note: "The buyer comes to you — no time on the road.",
   },
   {
     id: "INSTAN",
-    name: "Instan (GoSend / GrabExpress)",
+    name: "Instant (GoSend / GrabExpress)",
     transitDays: 0,
-    note: "Motor, dalam kota, beberapa jam.",
+    note: "By motorbike, within the city, a few hours.",
   },
   {
     id: "SAMEDAY",
-    name: "Sameday",
+    name: "Same day",
     transitDays: 1,
-    note: "Berangkat dan tiba di hari yang sama, kadang lewat tengah malam.",
+    note: "Leaves and arrives the same day, sometimes past midnight.",
   },
-  { id: "JNE_REG", name: "JNE Reguler", transitDays: 3, note: "2-3 hari antar kota." },
-  { id: "JNT_REG", name: "J&T Reguler", transitDays: 3, note: "2-3 hari antar kota." },
-  { id: "SICEPAT_REG", name: "SiCepat Reguler", transitDays: 3, note: "2-3 hari antar kota." },
+  { id: "JNE_REG", name: "JNE Regular", transitDays: 3, note: "2-3 days between cities." },
+  { id: "JNT_REG", name: "J&T Regular", transitDays: 3, note: "2-3 days between cities." },
+  { id: "SICEPAT_REG", name: "SiCepat Regular", transitDays: 3, note: "2-3 days between cities." },
   {
     id: "KARGO",
-    name: "Kargo",
+    name: "Freight",
     transitDays: 7,
-    note: "Muatan besar, murah per kg, tapi berhari-hari di jalan.",
+    note: "Big loads, cheap per kg, but days on the road.",
   },
 ] as const;
 
@@ -134,8 +138,8 @@ export type CourierOption = {
 /**
  * Every courier the vendor offers, each marked shippable or not.
  *
- * The UI wants the rejects too — a greyed-out "JNE Reguler — 3 hari di jalan,
- * pakcoy cuma tahan 3 hari" teaches the vendor the rule, where silently
+ * The UI wants the rejects too — a greyed-out "JNE Regular — 3 days on the road,
+ * and pakcoy only keeps for 3" teaches the vendor the rule, where silently
  * dropping it just looks broken. Order follows COURIERS (fastest first), not
  * viability, so the list does not jump around between ingredients.
  */
@@ -150,8 +154,8 @@ export function courierOptions(
       courier,
       ok: false,
       reason:
-        `${courier.transitDays} hari di jalan, sedangkan bahan ini hanya ` +
-        `tahan ${shelfLifeDays} hari.`,
+        `${courier.transitDays} days on the road, and this ingredient only ` +
+        `keeps for ${shelfLifeDays}.`,
     };
   });
 }

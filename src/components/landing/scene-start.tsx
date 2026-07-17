@@ -15,10 +15,10 @@ export function StartScene() {
 
       <div className="space-y-2">
         <h2 className="text-2xl leading-tight font-semibold tracking-tight text-zinc-900">
-          Udah siap, Mas?
+          Ready when you are.
         </h2>
         <p className="text-sm leading-relaxed text-balance text-zinc-500">
-          Bikin grup, kumpulin sisa isi kulkas, terus masak bareng.
+          Make a group, pool what&rsquo;s left in your fridges, and cook together.
         </p>
       </div>
 
@@ -31,10 +31,10 @@ export function StartScene() {
             "h-12 w-full gap-2 rounded-xl bg-amber-500 text-base text-white hover:bg-amber-600",
           )}
         >
-          Mulai masak
+          Start cooking
           <ArrowRight className="size-4" aria-hidden />
         </Link>
-        <p className="text-xs text-zinc-400">Masuk pakai username atau akun Google.</p>
+        <p className="text-xs text-zinc-400">Sign in with a username or your Google account.</p>
       </div>
     </div>
   );

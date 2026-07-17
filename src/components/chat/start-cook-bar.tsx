@@ -79,10 +79,10 @@ export function StartCookBar({ meId }: { meId: string }) {
             error ? "text-destructive" : "text-muted-foreground",
           )}
         >
-          {error ?? "Kumpulin sisa isi kulkas, terus masak bareng."}
+          {error ?? "Pool what's left in your fridges and cook together."}
         </p>
         <Button size="xs" disabled={busy} onClick={start}>
-          {busy ? "Mulai…" : "Mulai masak"}
+          {busy ? "Starting…" : "Start cooking"}
         </Button>
       </div>
     </div>

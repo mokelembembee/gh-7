@@ -23,6 +23,11 @@
 //
 // Route segments are a third shape and are NOT here: their outgoing screen
 // cannot be held at all, so they belong to the browser instead (../route-swap.tsx).
+//
+// The dashboard's tabs are a fourth, also not here, because they are the
+// opposite extreme: every screen stays alive at a fixed post on one strip, so
+// nothing needs holding OR unmounting — a plain `translate` transition slides
+// the strip, on the same 300ms house curve (../chat/chat-app.tsx, GroupsScreen).
 
 import { useEffect, useState, type ReactNode } from "react";
 import { prefersReducedMotion } from "@/lib/reduced-motion";

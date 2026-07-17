@@ -196,25 +196,33 @@ export async function skipOnboarding(): Promise<PrefsPayload> {
  * (src/lib/search.ts) derives its own ordering from DIET_ALLOWS and would not
  * notice if this list were shuffled.
  */
+// `value` is the stored `user.prefs.diet` and the key into DIET_ALLOWS
+// (src/lib/search.ts), so it stays Indonesian — it is data, and every account
+// that has answered already holds one of these strings. Only `label` is read.
 export const DIET_OPTIONS: Array<{ value: Diet; label: string; hint: string }> = [
-  { value: "bebas", label: "Bebas", hint: "I'll eat anything" },
+  { value: "bebas", label: "Anything", hint: "I'll eat anything" },
   { value: "pescatarian", label: "Pescatarian", hint: "Fish and seafood, no meat" },
   { value: "vegetarian", label: "Vegetarian", hint: "No meat or fish; eggs and dairy fine" },
   { value: "vegan", label: "Vegan", hint: "Nothing from an animal at all" },
 ];
 
 /**
- * 1..5, matching `skill.difficulty_label` in the seeded data.
+ * 1..5, the same scale as `skill.difficulty_label` in the seeded data.
  *
  * The scale is "how likely is a first-timer to get an acceptable result
  * unaided" (db/schema.surql), so these describe the cook, not the dish.
+ *
+ * `value` is the number that gets stored and compared against `recipe.difficulty`
+ * — the labels are read by nobody but the person picking one, so they say it in
+ * English. The dishes named in the hints keep their own names: rendang is called
+ * rendang in any language, and a hint that renamed it would stop being a hint.
  */
 export const SKILL_OPTIONS: Array<{ value: number; label: string; hint: string }> = [
-  { value: 1, label: "Pemula", hint: "Rebus, goreng telur, mie instan" },
-  { value: 2, label: "Dasar", hint: "Tumis, ulek bumbu sederhana" },
-  { value: 3, label: "Menengah", hint: "Santan, ungkep, goreng berlapis" },
-  { value: 4, label: "Mahir", hint: "Bumbu dari nol, panggang, presto" },
-  { value: 5, label: "Ahli", hint: "Rendang, dendeng — apa saja" },
+  { value: 1, label: "Beginner", hint: "Boiling, fried eggs, instant noodles" },
+  { value: 2, label: "Basic", hint: "Stir-fries, grinding a simple spice paste" },
+  { value: 3, label: "Intermediate", hint: "Coconut milk, ungkep, layered frying" },
+  { value: 4, label: "Skilled", hint: "Spice paste from scratch, roasting, pressure cooking" },
+  { value: 5, label: "Expert", hint: "Rendang, dendeng — anything at all" },
 ];
 
 /**

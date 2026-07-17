@@ -95,7 +95,7 @@ test("rejected couriers are returned with a reason, not dropped", () => {
     ["JNE_REG", false],
   ]);
   // The vendor is told the rule, not just denied.
-  expect(options[1].reason).toContain("3 hari");
+  expect(options[1].reason).toContain("3 days");
 });
 
 test("options keep COURIERS order so the list does not reshuffle per ingredient", () => {

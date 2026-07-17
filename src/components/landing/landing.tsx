@@ -11,9 +11,9 @@ import { StartScene } from "./scene-start";
 // `active` drives each scene's entrance; StartScene has no entrance and so
 // declares no props, which still satisfies the signature.
 const SCENES: { id: string; label: string; Scene: ComponentType<{ active: boolean }> }[] = [
-  { id: "chat", label: "Obrolan grup", Scene: ChatScene },
-  { id: "features", label: "Fitur", Scene: FeaturesScene },
-  { id: "start", label: "Mulai", Scene: StartScene },
+  { id: "chat", label: "Group chat", Scene: ChatScene },
+  { id: "features", label: "Features", Scene: FeaturesScene },
+  { id: "start", label: "Start", Scene: StartScene },
 ];
 
 const navButton =
@@ -65,7 +65,7 @@ export function Landing() {
             index === last && "invisible",
           )}
         >
-          Lewati
+          Skip
         </button>
       </header>
 
@@ -78,7 +78,7 @@ export function Landing() {
         }}
         tabIndex={0}
         aria-roledescription="carousel"
-        aria-label="Perkenalan MasAsk"
+        aria-label="Introducing MasAsk"
         className="flex min-h-0 flex-1 snap-x snap-mandatory overflow-x-auto overflow-y-hidden outline-none [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {SCENES.map(({ id, label, Scene }, i) => (
@@ -88,7 +88,7 @@ export function Landing() {
             // would make the browser scroll it into view and tear the track off
             // its snap point. It also keeps screen readers on the scene in view.
             inert={i !== index}
-            aria-label={`${i + 1} dari ${SCENES.length}: ${label}`}
+            aria-label={`${i + 1} of ${SCENES.length}: ${label}`}
             className="w-full shrink-0 snap-center"
           >
             <Scene active={i === index} />
@@ -105,7 +105,7 @@ export function Landing() {
           // Dimmed in place at the ends rather than hidden: an arrow that
           // vanishes reads as a bug, and the row would shift under the thumb.
           disabled={index === 0}
-          aria-label="Kembali"
+          aria-label="Back"
           className={cn(navButton, "border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50")}
         >
           <ArrowLeft className="size-4" aria-hidden />
@@ -117,7 +117,7 @@ export function Landing() {
               key={scene.id}
               type="button"
               onClick={() => goTo(i)}
-              aria-label={`Ke ${scene.label}`}
+              aria-label={`Go to ${scene.label}`}
               aria-current={i === index}
               className={cn(
                 "h-1.5 rounded-full transition-all",
@@ -131,7 +131,7 @@ export function Landing() {
           type="button"
           onClick={() => goTo(index + 1)}
           disabled={index === last}
-          aria-label="Lanjut"
+          aria-label="Next"
           className={cn(navButton, "bg-zinc-900 text-white hover:bg-zinc-700")}
         >
           <ArrowRight className="size-4" aria-hidden />

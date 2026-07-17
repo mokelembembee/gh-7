@@ -10,23 +10,23 @@ import { cn } from "@/lib/utils";
 const FEATURES = [
   {
     icon: Users,
-    title: "Grup masak",
-    body: "Ajak lewat username, link, atau QR. Maksimal 3 grup, biar nggak kemana-mana.",
+    title: "Cook groups",
+    body: "Invite by username, link, or QR. Three groups at most, so it stays somewhere you go.",
   },
   {
     icon: Refrigerator,
-    title: "Bahan sisa",
-    body: "Catat apa yang masih ada di kulkas. Kami yang ingat kapan wortelmu harus segera dimasak.",
+    title: "What's left over",
+    body: "Note what's still in the fridge. We'll be the ones remembering your carrots need cooking.",
   },
   {
     icon: Soup,
-    title: "Resep yang cocok",
-    body: "Resep diurutkan dari yang paling pas sama isi kulkas — “cocok 5 dari 8 bahan”.",
+    title: "Recipes that fit",
+    body: "Ranked by how much of your fridge they already use — “5 of 8 ingredients”.",
   },
   {
     icon: ChefHat,
     title: "Si Mas",
-    body: "Teman masak yang nyeletuk di grup pas kalian bingung mau masak apa.",
+    body: "A cooking companion who chimes in when nobody can decide what to make.",
   },
 ];
 
@@ -35,11 +35,9 @@ export function FeaturesScene({ active }: { active: boolean }) {
     <div className="h-full overflow-y-auto px-5 pt-1 pb-2">
       <header className="space-y-2">
         <h2 className="text-2xl leading-tight font-semibold tracking-tight text-zinc-900">
-          Masak bareng, nggak mubazir.
+          Cook together, waste nothing.
         </h2>
-        <p className="text-sm leading-relaxed text-zinc-500">
-          Empat hal yang MasAsk urus buat kamu.
-        </p>
+        <p className="text-sm leading-relaxed text-zinc-500">Four things MasAsk handles for you.</p>
       </header>
 
       <ul className="mt-5 space-y-2.5">

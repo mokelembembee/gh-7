@@ -33,6 +33,7 @@ import { type CourierId } from "@/lib/expedition";
 import { currentUser } from "./group-channel";
 import { withDb } from "./db";
 import { badRequest, conflict, forbidden, notFound } from "./errors";
+import { addToPantry } from "./pantry";
 import { getVendor, vendorId, wrote } from "./vendor";
 import type { CurrentUser } from "./current-user";
 
@@ -333,6 +334,16 @@ export async function buy(
     const saved = await loadPurchases(db, { purchase: id });
     const one = saved[0];
     if (!one) throw badRequest("The purchase did not save.");
+
+    // Put the shopping away. Deliberately AFTER the purchase is known to have
+    // landed, and deliberately not allowed to fail it: the sale is the fact the
+    // farmer acts on, and refusing a completed purchase because a convenience
+    // write to the buyer's own kitchen list hiccuped would be the tail wagging
+    // the dog. The cook can always add it by hand — the pantry is theirs.
+    await addToPantry(user, token, lines.map((line) => line.ingredient)).catch((error: unknown) => {
+      console.error("purchase landed but the pantry write did not:", error);
+    });
+
     return one;
   }, token);
 }
