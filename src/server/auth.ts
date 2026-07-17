@@ -11,6 +11,10 @@ const OAUTH_COOKIE_MAX_AGE = 60 * 10;
 
 const STATE_COOKIE = "google_oauth_state";
 const VERIFIER_COOKIE = "google_code_verifier";
+// The role picked on the sign-up form, parked across the trip to Google. Google
+// redirects the browser back to a fixed callback URL, so a cookie is the only
+// way the intent survives; it shares the 10-minute life of the two above.
+const ROLE_COOKIE = "google_signup_role";
 
 const baseCookie = {
   httpOnly: true,
@@ -130,17 +134,25 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
   // ------------------------------------------------------------------
   // Google OAuth 2.0 (Arctic)
   // ------------------------------------------------------------------
-  .get("/google", ({ cookie, redirect, status }) => {
+  .get("/google", ({ query, cookie, redirect, status }) => {
     const google = googleClient();
     if (!google) {
       return status(503, {
         error: "Google OAuth is not configured (set GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET).",
       });
     }
+    const jar = cookie as CookieJar;
     const state = generateState();
     const codeVerifier = generateCodeVerifier();
-    setCookie(cookie as CookieJar, STATE_COOKIE, state, OAUTH_COOKIE_MAX_AGE);
-    setCookie(cookie as CookieJar, VERIFIER_COOKIE, codeVerifier, OAUTH_COOKIE_MAX_AGE);
+    setCookie(jar, STATE_COOKIE, state, OAUTH_COOKIE_MAX_AGE);
+    setCookie(jar, VERIFIER_COOKIE, codeVerifier, OAUTH_COOKIE_MAX_AGE);
+    // Sign-in sends no role and must not inherit one an abandoned sign-up left
+    // behind, so the miss clears rather than falls through.
+    if (query.role === "client" || query.role === "tenant") {
+      setCookie(jar, ROLE_COOKIE, query.role, OAUTH_COOKIE_MAX_AGE);
+    } else {
+      clearCookie(jar, ROLE_COOKIE);
+    }
     const url = google.createAuthorizationURL(state, codeVerifier, ["openid", "email", "profile"]);
     return redirect(url.toString(), 302);
   })
@@ -148,8 +160,10 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
     const jar = cookie as CookieJar;
     const storedState = jar[STATE_COOKIE].value;
     const codeVerifier = jar[VERIFIER_COOKIE].value;
+    const storedRole = jar[ROLE_COOKIE].value;
     clearCookie(jar, STATE_COOKIE);
     clearCookie(jar, VERIFIER_COOKIE);
+    clearCookie(jar, ROLE_COOKIE);
 
     // Browser-facing endpoint: report failures on the login form instead of in
     // a JSON body. Both exits name a real screen rather than leaving `/` to work
@@ -179,20 +193,24 @@ export const authRoutes = new Elysia({ prefix: "/auth" })
       // Bridge the verified Google identity into SurrealDB: the `user` record
       // access verifies this token's signature and its AUTHENTICATE clause
       // creates or resolves the user record — no admin credentials involved.
-      const bridge = await mintGoogleBridgeToken({
-        google_sub: claims.sub,
-        email: claims.email,
-        name: claims.name,
-        picture: claims.picture,
-      });
+      const bridge = await mintGoogleBridgeToken(
+        {
+          google_sub: claims.sub,
+          email: claims.email,
+          name: claims.name,
+          picture: claims.picture,
+        },
+        storedRole === "client" || storedRole === "tenant" ? storedRole : undefined,
+      );
       const user = await withDb(async (db) => (await db.auth<UserRecord>())!, bridge);
 
       const session = await mintSessionToken(user.id.toString());
       setCookie(jar, SESSION_COOKIE, session, SESSION_MAX_AGE);
-      // Straight to the chat, not through the role fork the login form runs: a
-      // Google identity is frozen as `client` (db/schema.surql), so there is no
-      // tenant to route anywhere else.
-      return redirect(at("/chat"), 302);
+      // Same fork as the login form: a tenant belongs in their shop, and nothing
+      // in the app links to /vendor. `user.role` is what the database actually
+      // stored, which is the requested role only on a first login — a returning
+      // client stays a client however this round trip started.
+      return redirect(at(user.role === "tenant" ? "/vendor" : "/chat"), 302);
     } catch (error) {
       console.error("Google OAuth callback failed:", error);
       return fail("oauth_failed");

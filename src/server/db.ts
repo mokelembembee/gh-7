@@ -9,6 +9,14 @@ import {
 import { env } from "./env";
 import { serviceUnavailable, type HttpError } from "./errors";
 
+/**
+ * What an account may do: `client` cooks and buys, `tenant` sells.
+ *
+ * Chosen at sign-up and fixed there — `role` is `PERMISSIONS FOR update NONE`
+ * in db/schema.surql, so nothing here or in the UI can change it afterwards.
+ */
+export type UserRole = "client" | "tenant";
+
 // The user record as stored in SurrealDB (password is never returned — field
 // permission `FOR select NONE`).
 export type UserRecord = {
@@ -18,7 +26,7 @@ export type UserRecord = {
   name?: string;
   /** Profile picture URL — Google accounts only; see db/schema.surql. */
   image?: string;
-  role: "client" | "tenant";
+  role: UserRole;
   created_at: Date;
 };
 
@@ -29,7 +37,7 @@ export type SessionUser = {
   email: string | null;
   name: string | null;
   image: string | null;
-  role: "client" | "tenant";
+  role: UserRole;
   createdAt: string;
 };
 

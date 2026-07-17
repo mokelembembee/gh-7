@@ -45,7 +45,10 @@ export type VendorProfile = {
 
 export type VendorListing = {
   ingredient: string;
+  /** English, from the ingredient's `name_en` — see db/schema.surql. */
   name: string;
+  /** The ingredient's photo under public/, or null. */
+  image: string | null;
   priceIdrPerKg: number;
   quantityKg: number;
   status: "active" | "paused";
@@ -70,6 +73,7 @@ type VendorRow = {
 type ListingRow = {
   ingredient: RecordId;
   name: string;
+  image?: string;
   price_idr_per_kg: number;
   quantity_kg: number;
   status: "active" | "paused";
@@ -111,6 +115,7 @@ function serializeListing(row: ListingRow): VendorListing {
   return {
     ingredient: rid(row.ingredient),
     name: row.name,
+    image: row.image ?? null,
     priceIdrPerKg: row.price_idr_per_kg,
     quantityKg: row.quantity_kg,
     status: row.status,
@@ -283,7 +288,10 @@ export async function setVendor(
 
 async function loadListingRows(db: Surreal, user: CurrentUser): Promise<(ListingRow & { ingredient: RecordId })[]> {
   const [rows] = await db.query<[ListingRow[]]>(
-    `SELECT ingredient, ingredient.name AS name, ingredient.shelf_life_days AS shelf_life_days,
+    // name_en, like the market a cook sees (src/server/market.ts): one shop,
+    // one name for the thing on the shelf.
+    `SELECT ingredient, ingredient.name_en AS name, ingredient.image AS image,
+            ingredient.shelf_life_days AS shelf_life_days,
             price_idr_per_kg, quantity_kg, status, couriers, updated_at
      FROM listing WHERE vendor = $vendor ORDER BY name`,
     { vendor: vendorId(user) },

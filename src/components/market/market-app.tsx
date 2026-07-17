@@ -3,10 +3,13 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronLeft, MapPin, Receipt, Store, Truck } from "lucide-react";
+import { IngredientPhoto } from "@/components/ingredient-photo";
 import { NAV_BACK } from "@/components/route-swap";
 import { Button } from "@/components/ui/button";
 import { COURIER_BY_ID } from "@/lib/expedition";
+import { humanizeIngredientId } from "@/lib/cook";
 import { postJson } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import type { Purchase, Shop, ShopListing } from "@/server/market";
 import { useBasket, useMarket } from "./use-market";
 
@@ -44,22 +47,27 @@ function QtyStepper({
   // the server will refuse. Typing past it is still possible and still caught —
   // this is the ramp, not the railing.
   const atCeiling = qtyKg >= listing.remainingKg;
+  // Sized to a third of a phone: the row this used to sit in was as wide as the
+  // screen, a tile is ~110px, and the buttons have to stay thumb-sized while the
+  // readout gives up its fixed width and takes what's left.
   return (
-    <div className="flex shrink-0 items-center gap-1">
+    <div className="mt-1 flex items-center gap-1">
       <button
-        aria-label={`Kurangi ${listing.name}`}
+        aria-label={`Less ${listing.name}`}
         disabled={qtyKg <= 0}
         onClick={() => onBump(-STEP)}
-        className="size-7 rounded-md border border-border text-sm tabular-nums disabled:opacity-30"
+        className="size-6 shrink-0 rounded-md border border-border text-xs tabular-nums disabled:opacity-30"
       >
         −
       </button>
-      <span className="w-12 text-center text-xs tabular-nums">{qtyKg > 0 ? kg(qtyKg) : "—"}</span>
+      <span className="min-w-0 flex-1 text-center text-[10px] tabular-nums">
+        {qtyKg > 0 ? kg(qtyKg) : "—"}
+      </span>
       <button
-        aria-label={`Add ${listing.name}`}
+        aria-label={`More ${listing.name}`}
         disabled={atCeiling}
         onClick={() => onBump(STEP)}
-        className="size-7 rounded-md border border-border text-sm tabular-nums disabled:opacity-30"
+        className="size-6 shrink-0 rounded-md border border-border text-xs tabular-nums disabled:opacity-30"
       >
         +
       </button>
@@ -137,15 +145,31 @@ function ShopDetail({
         </div>
       </div>
 
-      <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
-        {shop.listings.map((listing) => (
-          <li key={listing.ingredient} className="flex items-center gap-3 rounded-xl border border-border p-3">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium">{listing.name}</p>
-              <p className="text-xs text-muted-foreground tabular-nums">
-                {rupiah(listing.priceIdrPerKg)}/kg · {kg(listing.remainingKg)} left
+      {/* The shelf, three across. `content-start` so a shop with two things on
+          it draws two tiles rather than two tiles stretched down the screen. */}
+      <ul className="grid min-h-0 flex-1 grid-cols-3 content-start gap-2 overflow-y-auto p-3">
+        {shop.listings.map((listing) => {
+          const qtyKg = basket.get(listing.ingredient) ?? 0;
+          return (
+            <li
+              key={listing.ingredient}
+              // What's in the basket is outlined. On a row you could read the
+              // quantity; on a grid of tiles the eye needs the whole tile to say
+              // it, and the stepper's "—" is too small to be that.
+              className={cn(
+                "rounded-xl border p-1.5 transition-colors",
+                qtyKg > 0 ? "border-primary bg-primary/5" : "border-border",
+              )}
+            >
+              <IngredientPhoto src={listing.image} alt="" />
+              <p className="truncate pt-1 text-[11px] font-medium">{listing.name}</p>
+              <p className="text-[10px] text-muted-foreground tabular-nums">
+                {rupiah(listing.priceIdrPerKg)}/kg
               </p>
-              <p className="text-[11px] text-muted-foreground/80">
+              <p className="text-[10px] text-muted-foreground/80 tabular-nums">
+                {kg(listing.remainingKg)} left
+              </p>
+              <p className="text-[10px] leading-tight text-muted-foreground/70">
                 {/* Unknown is said, not hidden — an unexplained "ships by
                     anything" on a leafy green is how someone gets a box of
                     slime. Mirrors shelfLifeUnknown in src/lib/expedition.ts. */}
@@ -153,14 +177,14 @@ function ShopDetail({
                   ? "shelf life unknown"
                   : `keeps ${listing.shelfLifeDays} days`}
               </p>
-            </div>
-            <QtyStepper
-              listing={listing}
-              qtyKg={basket.get(listing.ingredient) ?? 0}
-              onBump={(delta) => bumpQty(listing.ingredient, delta, listing.remainingKg)}
-            />
-          </li>
-        ))}
+              <QtyStepper
+                listing={listing}
+                qtyKg={qtyKg}
+                onBump={(delta) => bumpQty(listing.ingredient, delta, listing.remainingKg)}
+              />
+            </li>
+          );
+        })}
       </ul>
 
       {lines.length > 0 ? (
@@ -249,7 +273,12 @@ function PurchaseCard({ purchase, onWithdraw }: { purchase: Purchase; onWithdraw
   );
 }
 
-export function MarketApp() {
+/**
+ * @param ingredient Arrived from the shopping list's "buy this" (see
+ * BuyAtMarket in ../chat/cook-bubble.tsx) — narrow the high street to the shops
+ * that have it. A prop rather than a hook so the page can read it on the server.
+ */
+export function MarketApp({ ingredient = null }: { ingredient?: string | null }) {
   const router = useRouter();
   const { region, askedRegion, shops, purchases, loading, error, setError, reload } = useMarket();
   const [openShop, setOpenShop] = useState<string | null>(null);
@@ -303,13 +332,30 @@ export function MarketApp() {
     );
   }
 
+  // Narrowed to the shops that have the thing you came for. Only the shop LIST
+  // — a shop you have opened is one you are shopping in, and hiding the rest of
+  // its shelf to honour a query param would be the link deciding what you may
+  // buy. The basket is per-shop anyway, so the other rows are the point.
+  const listed = ingredient
+    ? shops.filter((row) =>
+        row.listings.some((line) => line.ingredient === ingredient && line.remainingKg > 0),
+      )
+    : shops;
+  // The market's own word for it (`name_en`), falling back to the id made
+  // readable — the shops that stock it are exactly the ones that could name it,
+  // so a sold-out arrival has nothing else to go on.
+  const wanted = ingredient
+    ? (shops.flatMap((row) => row.listings).find((line) => line.ingredient === ingredient)?.name ??
+      humanizeIngredientId(ingredient))
+    : null;
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <header className="flex items-baseline justify-between gap-2 border-b border-border px-4 py-3">
         <div className="min-w-0">
           <h1 className="truncate text-base font-semibold tracking-tight">Market</h1>
           <p className="text-xs text-muted-foreground">
-            {region} · {shops.length} shops
+            {region} · {listed.length} shops
           </p>
         </div>
         <button
@@ -326,14 +372,34 @@ export function MarketApp() {
         </p>
       ) : null}
 
+      {/* Said out loud, with the way out beside it. A filtered list that does
+          not admit it is filtered reads as a market that has lost half its
+          shops. Only on the shops tab — it narrows nothing else. */}
+      {wanted && tab === "shops" ? (
+        <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-2">
+          <p className="min-w-0 truncate text-xs text-muted-foreground">
+            Shops with <span className="text-foreground">{wanted}</span>
+          </p>
+          <button
+            className="shrink-0 text-xs text-muted-foreground underline underline-offset-4"
+            onClick={() => router.replace("/market")}
+          >
+            Show all
+          </button>
+        </div>
+      ) : null}
+
       {tab === "shops" ? (
-        shops.length === 0 ? (
+        listed.length === 0 ? (
           <p className="grid flex-1 place-items-center px-6 text-center text-sm text-muted-foreground">
-            Belum ada toko yang jual di {region}.
+            {/* Reachable honestly: the chat only offers the shortcut for stock
+                the market confirmed, and the last kilo can go while someone is
+                reading the list. */}
+            {wanted ? `Nobody in ${region} has ${wanted} right now.` : `Belum ada toko yang jual di ${region}.`}
           </p>
         ) : (
           <ul className="min-h-0 flex-1 space-y-2 overflow-y-auto p-3">
-            {shops.map((row) => (
+            {listed.map((row) => (
               <ShopCard key={row.vendor} shop={row} onOpen={() => setOpenShop(row.vendor)} />
             ))}
           </ul>

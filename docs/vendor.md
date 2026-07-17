@@ -220,11 +220,12 @@ FOR create WHERE ({{VENDOR_ROLE_GATE}}) AND owner = $auth.id
 --                 $auth.role = 'tenant'  (VENDOR_REQUIRE_TENANT_ROLE=true)
 ```
 
-Open is the default because the strict gate is close to unusable today: a Google
-account is hardcoded to `client` by the `AUTHENTICATE` clause and `user.role` is
-`FOR update NONE` forever after, so with the role required, **no Google user can
-ever sell** and password signup is the only door. Turn it on when there is real
-onboarding to gate it behind.
+Open is the default, but the reason it had to be is gone: both sign-up doors now
+ask which role you want, Google included ([auth.md](auth.md)), so the strict gate
+no longer locks Google users out of selling. What still argues for open is that
+`user.role` is `FOR update NONE` forever after — with the gate on, a cook who
+decides to sell has no route but a second account. Turn it on when there is real
+onboarding, or a role-change flow, to gate it behind.
 
 `owner = $auth.id` is **not** part of the toggle and never relaxes. It is what
 stops anyone opening a shop in a stranger's name and then selling in it via the

@@ -52,9 +52,18 @@ if (!Number.isInteger(RECIPE_LIMIT) || RECIPE_LIMIT < 1) {
 type IngredientJson = {
   id: string;
   name: string;
+  name_en: string;
   aliases: string[];
   category: string;
   category_label: string;
+  category_label_en: string;
+  image: string | null;
+  image_credit: {
+    artist: string;
+    license: string;
+    license_url: string | null;
+    source: string;
+  } | null;
   diet: string;
   note?: string;
   nutrition: {
@@ -292,9 +301,15 @@ try {
     seeded.ingredient.push(new RecordId("ingredient", item.id));
     await put("ingredient", item.id, {
       name: item.name,
+      name_en: item.name_en,
       aliases: item.aliases,
       category: item.category,
       category_label: item.category_label,
+      category_label_en: item.category_label_en,
+      // NONE, not null: the schema types these option<>, and a photo the
+      // scraper couldn't resolve is an absent field rather than an empty one.
+      image: item.image ?? undefined,
+      image_credit: item.image_credit ?? undefined,
       diet: item.diet,
       note: item.note ?? undefined,
       // Flattened out of the storage slots so both consumers can read it as a

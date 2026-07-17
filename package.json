@@ -12,6 +12,7 @@
     "db:seed": "bun scripts/seed.ts",
     "data:download": "bun scripts/scraper/download.ts",
     "data:build": "bun scripts/scraper/build.ts",
+    "data:images": "bun scripts/scraper/images.ts",
     "data:recipes": "bun scripts/scraper/cookpad.ts",
     "data:surplus": "bun scripts/scraper/surplus.ts",
     "announce": "bun scripts/announce.ts",

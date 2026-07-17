@@ -36,6 +36,7 @@ import {
   pooledPrefs,
   readSession,
   shoppingDone,
+  type CookDish,
   type CookRecipe,
   type CookSession,
   type CookState,
@@ -144,7 +145,7 @@ export async function advanceCook(
     case "waiting_inputs":
       return pickDish(channel, token, session, { forced: true });
     case "waiting_ingredients":
-      return startCooking(channel, session, { forced: true });
+      return startCooking(channel, token, session, { forced: true });
     case "cooking":
       return finishCooking(channel, token, session);
     case "finished":
@@ -357,6 +358,7 @@ export async function submitPantry(
 
 export async function tickIngredient(
   user: CurrentUser,
+  token: string,
   channelId: string,
   id: string,
   got: boolean,
@@ -375,7 +377,7 @@ export async function tickIngredient(
     got: got ? [...new Set([...session.got, id])] : session.got.filter((other) => other !== id),
   };
   await writeSession(channel, next);
-  if (shoppingDone(next)) await startCooking(channel, next, { forced: false });
+  if (shoppingDone(next)) await startCooking(channel, token, next, { forced: false });
 }
 
 // ---------------------------------------------------------------------------
@@ -650,7 +652,7 @@ async function pickDish(
     return; // stay in waiting_inputs
   }
 
-  await settleOnDish(channel, session, matches[0].recipe, await ingredientNames(token));
+  await settleOnDish(channel, token, session, matches[0].recipe, await ingredientNames(token));
 }
 
 /**
@@ -690,6 +692,28 @@ function deadEnd(rejected: Record<Rejection, number>, notId?: string): string {
 }
 
 /**
+ * The method, fetched at the moment the room starts cooking and not before.
+ *
+ * `matchRecipes` never selects `steps` (RECIPE_FIELDS, src/server/recipes.ts),
+ * so the recipe a dish is settled from has none to give — which lands the right
+ * way round here: a session rides on `channel.data` and every member's browser
+ * reads it in full, so a method attached while the room is still shopping would
+ * sit in devtools through the one phase that is explicitly a guessing game. It
+ * is looked up on the way into `cooking`, where the room has already committed
+ * and the step-by-step is the whole point.
+ *
+ * Adds `steps` to the dish and nothing else. The title, the photo and the link
+ * stay off the session until the reveal looks them up again — see CookDish.
+ */
+async function withMethod(token: string, dish: CookDish): Promise<CookDish> {
+  const recipe = await findRecipe(token, dish.id);
+  const steps = recipe?.steps ?? [];
+  // A dish whose page had no readable method is ordinary, and leaves the room
+  // exactly where it was before: cook it out between you.
+  return steps.length > 0 ? { ...dish, steps } : dish;
+}
+
+/**
  * Commit to a dish, and go wherever that leaves the room.
  *
  * Only the shopping list survives onto the session — the title, the photo and
@@ -704,6 +728,7 @@ function deadEnd(rejected: Record<Rejection, number>, notId?: string): string {
  */
 async function settleOnDish(
   channel: Channel,
+  token: string,
   session: CookSession,
   recipe: CookRecipe,
   names: Map<string, string>,
@@ -711,17 +736,13 @@ async function settleOnDish(
   // `got` resets: ticks belonged to the old shopping list. So do the bills —
   // a patungan for a chicken this room is no longer buying is owed to nobody,
   // and leaving it up would have people settling a tab for the wrong dinner.
-  const next: CookSession = {
-    ...session,
-    dish: {
-      id: recipe.id,
-      ingredients: recipe.ingredients,
-      amounts: recipe.amounts,
-      baseServings: recipe.baseServings,
-    },
-    got: [],
-    patungan: {},
+  const dish: CookDish = {
+    id: recipe.id,
+    ingredients: recipe.ingredients,
+    amounts: recipe.amounts,
+    baseServings: recipe.baseServings,
   };
+  const next: CookSession = { ...session, dish, got: [], patungan: {} };
   const missing = missingIngredients(next);
   // Nothing to buy means there is nothing for `waiting_ingredients` to wait
   // for, so the room skips it. Not a shortcut past the shopping trip — the
@@ -729,7 +750,13 @@ async function settleOnDish(
   const to: CookState = missing.length === 0 ? "cooking" : "waiting_ingredients";
   if (to !== session.state) assertTransition(session.state, to);
 
-  await writeSession(channel, { ...next, state: to });
+  // The method only ever goes onto a session that is already cooking, so the
+  // branch that keeps shopping writes the dish exactly as it was built above.
+  await writeSession(channel, {
+    ...next,
+    state: to,
+    dish: to === "cooking" ? await withMethod(token, dish) : dish,
+  });
 
   const run = runOf(session);
   if (to === "cooking") {
@@ -771,12 +798,17 @@ export async function rerollDish(
 
 async function startCooking(
   channel: Channel,
+  token: string,
   session: CookSession,
   { forced }: { forced: boolean },
 ): Promise<void> {
   if (!session.dish) throw conflict("There's no dish picked yet.");
   assertTransition(session.state, "cooking");
-  await writeSession(channel, { ...session, state: "cooking" });
+  await writeSession(channel, {
+    ...session,
+    state: "cooking",
+    dish: await withMethod(token, session.dish),
+  });
 
   const outstanding = forced
     ? missingIngredients(session).filter((id) => !session.got.includes(id))
@@ -939,8 +971,8 @@ export const cookRoutes = new Elysia()
   .post(
     "/groups/:id/cook/checklist",
     async ({ params, body, cookie }) => {
-      const { user } = await currentUser(cookie);
-      await tickIngredient(user, params.id, body.ingredient, body.got);
+      const { user, token } = await currentUser(cookie);
+      await tickIngredient(user, token, params.id, body.ingredient, body.got);
       return { ok: true };
     },
     {

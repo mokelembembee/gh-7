@@ -162,6 +162,168 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   BAHAN_POKOK: "Bahan pokok",
 };
 
+/** What the app shows. The Indonesian above stays the key language — see ENGLISH. */
+export const CATEGORY_LABELS_EN: Record<Category, string> = {
+  SAYURAN: "Vegetables",
+  BUAH: "Fruit",
+  PROTEIN_HEWANI: "Meat & fish",
+  PROTEIN_NABATI: "Plant protein",
+  PRODUK_SUSU: "Dairy & eggs",
+  BUMBU_REMPAH: "Spices & seasoning",
+  BAHAN_POKOK: "Staples",
+};
+
+/**
+ * id -> what the app calls it, and where its photo comes from.
+ *
+ * The app displays English (the UI language) while the database keeps
+ * Indonesian: `name` derives the record ID via slug.ts, and the Cookpad matcher
+ * reads Indonesian recipe lines against `name`/`aliases`. Renaming the rows
+ * would rekey the entire database and break recipe matching, so English is an
+ * additional field and never a replacement. build.ts folds the Indonesian name
+ * into `aliases` so "wortel" still finds Carrot.
+ *
+ * `wikipedia` is an EN article title whose lead image becomes the ingredient's
+ * photo (scripts/scraper/images.ts). Titles are curated rather than guessed
+ * from the name for the same reason fdcIds are: "Bayam" searched blind lands on
+ * amaranth, "Selada" on a salad plate.
+ *
+ * Distinct articles matter where names collide. USDA maps CABAI_KERITING and
+ * CABAI_MERAH_BESAR to one row ("Peppers, hot chili, red, raw"), so pointing
+ * both at "Chili pepper" would put the identical photo under two different
+ * names — the exact confusion the picker's category labels exist to prevent.
+ *
+ * `commonsFile` overrides the article's lead image with a specific Commons file
+ * for the cases an article cannot answer: "Chicken as food" has one lead photo
+ * but we sell three cuts of it, and a ground spice has no article of its own.
+ */
+export type EnglishEntry = {
+  nameEn: string;
+  /** EN Wikipedia article title; redirects are followed. */
+  wikipedia: string;
+  /** `File:…` on Commons, when the article's lead image is the wrong thing. */
+  commonsFile?: string;
+};
+
+export const ENGLISH: Record<string, EnglishEntry> = {
+  // ---- Sayuran -----------------------------------------------------------
+  KUBIS: { nameEn: "Cabbage", wikipedia: "Cabbage" },
+  WORTEL: { nameEn: "Carrot", wikipedia: "Carrot" },
+  CABAI_KERITING: { nameEn: "Curly red chili", wikipedia: "Cayenne pepper" },
+  CABAI_MERAH_BESAR: { nameEn: "Large red chili", wikipedia: "Capsicum annuum" },
+  CABAI_RAWIT: { nameEn: "Bird's eye chili", wikipedia: "Bird's eye chili" },
+  SAWI_HIJAU: { nameEn: "Mustard greens", wikipedia: "Brassica juncea" },
+  SAWI_PUTIH: { nameEn: "Napa cabbage", wikipedia: "Napa cabbage" },
+  PAKCOY: { nameEn: "Bok choy", wikipedia: "Bok choy" },
+  SELADA: { nameEn: "Lettuce", wikipedia: "Lettuce" },
+  DAUN_BAWANG: { nameEn: "Spring onion", wikipedia: "Scallion" },
+  BAYAM: { nameEn: "Spinach", wikipedia: "Spinach" },
+  KANGKUNG: { nameEn: "Water spinach", wikipedia: "Ipomoea aquatica" },
+  BROKOLI: { nameEn: "Broccoli", wikipedia: "Broccoli" },
+  KEMBANG_KOL: { nameEn: "Cauliflower", wikipedia: "Cauliflower" },
+  BUNCIS: { nameEn: "Green beans", wikipedia: "Green bean" },
+  TAUGE: { nameEn: "Bean sprouts", wikipedia: "Bean sprout" },
+  REBUNG: { nameEn: "Bamboo shoots", wikipedia: "Bamboo shoot" },
+  JAMUR_TIRAM: { nameEn: "Oyster mushroom", wikipedia: "Pleurotus ostreatus" },
+  LABU_SIAM: { nameEn: "Chayote", wikipedia: "Chayote" },
+  TERONG: { nameEn: "Eggplant", wikipedia: "Eggplant" },
+  TIMUN: { nameEn: "Cucumber", wikipedia: "Cucumber" },
+  TOMAT: { nameEn: "Tomato", wikipedia: "Tomato" },
+  TOMAT_CERI: { nameEn: "Cherry tomato", wikipedia: "Cherry tomato" },
+  PAPRIKA: { nameEn: "Bell pepper", wikipedia: "Bell pepper" },
+  JAGUNG_MANIS: { nameEn: "Sweet corn", wikipedia: "Sweet corn" },
+  KENTANG: { nameEn: "Potato", wikipedia: "Potato" },
+  SINGKONG: { nameEn: "Cassava", wikipedia: "Cassava" },
+  UBI_JALAR: { nameEn: "Sweet potato", wikipedia: "Sweet potato" },
+
+  // ---- Buah --------------------------------------------------------------
+  ALPUKAT: { nameEn: "Avocado", wikipedia: "Avocado" },
+  APEL: { nameEn: "Apple", wikipedia: "Apple" },
+  JERUK_NIPIS: { nameEn: "Key lime", wikipedia: "Key lime" },
+  MANGGA: { nameEn: "Mango", wikipedia: "Mango" },
+  NANAS: { nameEn: "Pineapple", wikipedia: "Pineapple" },
+  PEPAYA: { nameEn: "Papaya", wikipedia: "Papaya" },
+  PISANG: { nameEn: "Banana", wikipedia: "Banana" },
+  SEMANGKA: { nameEn: "Watermelon", wikipedia: "Watermelon" },
+
+  // ---- Protein hewani ----------------------------------------------------
+  // Three cuts, one article: "Chicken as food" leads with a roast bird, which
+  // is right for exactly one of them.
+  AYAM_UTUH: { nameEn: "Whole chicken", wikipedia: "Chicken as food" },
+  DADA_AYAM: {
+    nameEn: "Chicken breast",
+    wikipedia: "Chicken as food",
+    commonsFile: "File:Chicken breast raw.jpg",
+  },
+  PAHA_AYAM: {
+    nameEn: "Chicken thigh",
+    wikipedia: "Chicken as food",
+    commonsFile: "File:Chicken thigh raw.jpg",
+  },
+  DAGING_SAPI: { nameEn: "Beef", wikipedia: "Beef" },
+  DAGING_SAPI_GILING: { nameEn: "Ground beef", wikipedia: "Ground beef" },
+  IKAN_KEMBUNG: { nameEn: "Indian mackerel", wikipedia: "Rastrelliger kanagurta" },
+  IKAN_TONGKOL: { nameEn: "Kawakawa tuna", wikipedia: "Euthynnus affinis" },
+  UDANG: { nameEn: "Shrimp", wikipedia: "Shrimp" },
+
+  // ---- Protein nabati ----------------------------------------------------
+  TAHU: { nameEn: "Tofu", wikipedia: "Tofu" },
+  TEMPE: { nameEn: "Tempeh", wikipedia: "Tempeh" },
+  KACANG_TANAH: { nameEn: "Peanut", wikipedia: "Peanut" },
+
+  // ---- Produk susu & telur -----------------------------------------------
+  TELUR_AYAM: { nameEn: "Chicken egg", wikipedia: "Egg as food" },
+  SUSU_SAPI: { nameEn: "Cow's milk", wikipedia: "Milk" },
+  KEJU_CHEDDAR: { nameEn: "Cheddar cheese", wikipedia: "Cheddar cheese" },
+  MENTEGA: { nameEn: "Butter", wikipedia: "Butter" },
+  MARGARIN: { nameEn: "Margarine", wikipedia: "Margarine" },
+  // Filed under dairy, made of coconut — see DIET_CLASS.
+  SANTAN: { nameEn: "Coconut milk", wikipedia: "Coconut milk" },
+
+  // ---- Bumbu & rempah ----------------------------------------------------
+  BAWANG_MERAH: { nameEn: "Shallot", wikipedia: "Shallot" },
+  BAWANG_PUTIH: { nameEn: "Garlic", wikipedia: "Garlic" },
+  BAWANG_BOMBAY: { nameEn: "Onion", wikipedia: "Onion" },
+  JAHE: { nameEn: "Ginger", wikipedia: "Ginger" },
+  JAHE_BUBUK: {
+    nameEn: "Ground ginger",
+    wikipedia: "Ginger",
+    commonsFile: "File:Ginger powder.jpg",
+  },
+  KUNYIT: { nameEn: "Turmeric", wikipedia: "Turmeric" },
+  LENGKUAS: { nameEn: "Galangal", wikipedia: "Alpinia galanga" },
+  SERAI: { nameEn: "Lemongrass", wikipedia: "Cymbopogon" },
+  DAUN_JERUK: { nameEn: "Kaffir lime leaves", wikipedia: "Kaffir lime" },
+  DAUN_SALAM: { nameEn: "Indonesian bay leaf", wikipedia: "Syzygium polyanthum" },
+  DAUN_KETUMBAR: { nameEn: "Cilantro", wikipedia: "Coriander" },
+  KETUMBAR_BUBUK: {
+    nameEn: "Ground coriander",
+    wikipedia: "Coriander",
+    commonsFile: "File:Coriander powder.jpg",
+  },
+  KEMANGI: { nameEn: "Lemon basil", wikipedia: "Lemon basil" },
+  KEMIRI: { nameEn: "Candlenut", wikipedia: "Candlenut" },
+  MERICA: { nameEn: "Black pepper", wikipedia: "Black pepper" },
+  ASAM_JAWA: { nameEn: "Tamarind", wikipedia: "Tamarind" },
+  GARAM: { nameEn: "Salt", wikipedia: "Salt" },
+  GULA_PASIR: { nameEn: "Granulated sugar", wikipedia: "White sugar" },
+  GULA_MERAH: { nameEn: "Palm sugar", wikipedia: "Palm sugar" },
+  KECAP_MANIS: { nameEn: "Sweet soy sauce", wikipedia: "Kecap manis" },
+  KECAP_ASIN: { nameEn: "Soy sauce", wikipedia: "Soy sauce" },
+  SAUS_TIRAM: { nameEn: "Oyster sauce", wikipedia: "Oyster sauce" },
+  SAUS_SAMBAL: { nameEn: "Chili sauce", wikipedia: "Sambal" },
+  SAUS_TOMAT: { nameEn: "Tomato sauce", wikipedia: "Tomato sauce" },
+
+  // ---- Bahan pokok -------------------------------------------------------
+  BERAS: { nameEn: "Rice", wikipedia: "Rice" },
+  BIHUN: { nameEn: "Rice vermicelli", wikipedia: "Rice vermicelli" },
+  MIE_TELUR: { nameEn: "Egg noodles", wikipedia: "Egg noodle" },
+  TEPUNG_TERIGU: { nameEn: "Wheat flour", wikipedia: "Wheat flour" },
+  MINYAK_GORENG: { nameEn: "Cooking oil", wikipedia: "Cooking oil" },
+  MINYAK_KELAPA: { nameEn: "Coconut oil", wikipedia: "Coconut oil" },
+  MINYAK_WIJEN: { nameEn: "Sesame oil", wikipedia: "Sesame oil" },
+};
+
 export type CatalogEntry = {
   /** Canonical Indonesian name. Drives the generated ID, so keep it stable. */
   name: string;

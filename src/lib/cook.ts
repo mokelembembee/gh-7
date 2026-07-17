@@ -87,11 +87,22 @@ export const COOK_BADGE_LABEL: Record<Exclude<CookState, "idle">, string> = {
 export type CatalogIngredient = {
   /** Record-id part — the LLM-readable slug, e.g. `KUBIS`. */
   id: string;
+  /**
+   * English — the server hands over `name_en` as `name` (src/server/recipes.ts).
+   * The id stays Indonesian-derived, so `KUBIS` is "Cabbage": the slug is a key,
+   * not a translation of what you see.
+   */
   name: string;
-  /** What people actually type: "avokad", "apukat" for Alpukat. */
+  /**
+   * What people actually type — still Indonesian, and deliberately: "wortel"
+   * has to find Carrot. Also carries the old spellings ("avokad", "apukat" for
+   * Alpukat) and the Indonesian name itself, folded in by the build.
+   */
   aliases: string[];
   category: string;
   categoryLabel: string;
+  /** Photo under public/, or null where none resolved — render a fallback. */
+  image: string | null;
   /**
    * What it's derived from — the diet filter's input, and deliberately NOT
    * derivable from `category` (santan is filed under PRODUK_SUSU but is
@@ -311,6 +322,25 @@ export type CookDish = {
    * that the list of ingredients hasn't already said louder.
    */
   baseServings?: number;
+  /**
+   * The author's method, in order — present only once the room is `cooking`.
+   *
+   * Attached on the way into that state rather than at `settleOnDish`
+   * (src/server/cook.ts), because everything on this type is published to every
+   * member's browser: a method sitting here through `waiting_ingredients` would
+   * put the answer in devtools for the whole shopping trip, which is the phase
+   * that is explicitly a guessing game.
+   *
+   * The *name* is still not here, and that is where the line now sits. A method
+   * walks a room through the cooking without naming what they're cooking, so the
+   * title, the photo and the link are still dropped here and looked up fresh at
+   * the reveal — "what were we making?" is still the thing you find out last.
+   *
+   * Absent when the source page had no readable method (db/schema.surql), which
+   * is ordinary: the room works it out between them, the way every room did
+   * before this field existed.
+   */
+  steps?: string[];
 };
 
 /**

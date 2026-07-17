@@ -22,6 +22,16 @@ while her screen says fifteen. **No money moves through him**, and his prompt sa
 so twice: he can't open a bill, can't put anyone in one, and must never claim to
 have taken, held or settled anything.
 
+**He introduces himself** once, when the group is created (`createGroup`,
+`src/server/groups.ts`). It's the only line he says that isn't a reaction to
+something the room did, which is why it's the only one that has to explain
+rather than respond — a new group's first screen is an empty timeline and a Cook
+button, and neither mentions him or the game. So it tells them the two things no
+button will: that the dish is withheld **on purpose**, and that he answers to his
+name. It leaves the controls alone deliberately; those arrive as bubbles at the
+moment they matter, which teaches better than a paragraph read before any of them
+exist. Static copy, so it works with no `OPENAI_API_KEY` and no webhook.
+
 **He joins the conversation** — *nimbrung*. This is `src/server/si-mas.ts`, it
 arrives via the Stream webhook, and it is the part with setup.
 

@@ -24,6 +24,7 @@ type IngredientRow = {
   aliases: string[];
   category: string;
   category_label: string;
+  image?: string;
   diet: CatalogIngredient["diet"];
 };
 
@@ -103,8 +104,18 @@ export function ingredientCatalog(token: string): Promise<CatalogIngredient[]> {
 
 async function loadCatalog(token: string): Promise<CatalogIngredient[]> {
   return withDb(async (db) => {
+    // name_en AS name: English is what the app says, Indonesian is what the
+    // database is keyed by (db/schema.surql). This projection is why the whole
+    // app reads English off one field — it also feeds ingredientNames() below,
+    // so Si Mas says "Carrot" in the timeline without knowing anything about it.
+    //
+    // `aliases` still arrives Indonesian, and must: it is what the picker's
+    // search matches, and someone at an open fridge types "wortel". The build
+    // folds the Indonesian name into it for exactly this (scraper/build.ts).
     const [rows] = await db.query<[IngredientRow[]]>(
-      "SELECT id, name, aliases, category, category_label, diet FROM ingredient ORDER BY name",
+      `SELECT id, name_en AS name, aliases, category,
+              category_label_en AS category_label, image, diet
+       FROM ingredient ORDER BY name_en`,
     );
     return (rows ?? []).map((row) => ({
       id: rid(row.id),
@@ -112,6 +123,7 @@ async function loadCatalog(token: string): Promise<CatalogIngredient[]> {
       aliases: row.aliases ?? [],
       category: row.category,
       categoryLabel: row.category_label,
+      image: row.image ?? null,
       diet: row.diet,
     }));
   }, token);

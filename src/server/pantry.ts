@@ -25,9 +25,16 @@ import type { CurrentUser } from "./current-user";
 /** One thing in the kitchen, hydrated enough to render. */
 export type PantryItem = {
   ingredient: string;
+  /**
+   * English, out of `name_en` — the app's display language. The Indonesian
+   * `name` stays in the database as the row's key and the recipe matcher's
+   * input (db/schema.surql), and is never what a screen shows.
+   */
   name: string;
   category: string;
   categoryLabel: string;
+  /** Photo under public/, or null — not every ingredient has one. */
+  image: string | null;
   /** Null where FoodKeeper has no numeric fridge life — unknown, not fresh. */
   shelfLifeDays: number | null;
 };
@@ -37,6 +44,7 @@ type PantryRow = {
   name: string;
   category: string;
   category_label: string;
+  image?: string;
   shelf_life_days?: number;
 };
 
@@ -52,16 +60,22 @@ const rid = (record: RecordId): string => String(record.id);
  */
 export async function getPantry(token: string): Promise<PantryItem[]> {
   return withDb(async (db) => {
+    // name_en AS name: English is the display language, Indonesian is the key
+    // language. Aliased at the projection rather than renamed downstream so the
+    // whole app keeps one `name` field and no screen has to choose. Sorted by
+    // the English too — ordering by a name nobody sees reads as unsorted.
     const [rows] = await db.query<[PantryRow[]]>(
-      `SELECT id, name, category, category_label, shelf_life_days
+      `SELECT id, name_en AS name, category, category_label_en AS category_label,
+              image, shelf_life_days
        FROM (SELECT VALUE pantry FROM $auth.id)[0] ?? []
-       ORDER BY name`,
+       ORDER BY name_en`,
     );
     return (rows ?? []).map((row) => ({
       ingredient: rid(row.id),
       name: row.name,
       category: row.category,
       categoryLabel: row.category_label,
+      image: row.image ?? null,
       shelfLifeDays: row.shelf_life_days ?? null,
     }));
   }, token);

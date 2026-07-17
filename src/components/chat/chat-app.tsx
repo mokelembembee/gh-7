@@ -9,8 +9,17 @@ import {
   useState,
   type PropsWithChildren,
 } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, BookOpen, Carrot, LogOut, MessagesSquare, Plus } from "lucide-react";
+import {
+  ArrowLeft,
+  BookOpen,
+  Carrot,
+  Image as ImageIcon,
+  LogOut,
+  MessagesSquare,
+  Plus,
+} from "lucide-react";
 import {
   StreamChat,
   type Channel as StreamChannel,
@@ -405,6 +414,17 @@ function ProfileMenu({ me, onSignOut }: { me: ChatGrant["user"]; onSignOut: () =
           ) : null}
         </div>
         <DropdownMenuSeparator />
+        {/* The ingredient photos are other people's work, used under CC-BY-SA
+            and friends, and the credit is a condition of using them — see
+            src/app/credits/page.tsx. This menu is where it can live: the app has
+            no settings screen and no footer, and an unreachable credits page
+            honours nothing. */}
+        {/* `render`, not `asChild`: this menu is Base UI (see ui/dropdown-menu.tsx),
+            same as the group menu's trigger next door. */}
+        <DropdownMenuItem render={<Link href="/credits" />}>
+          <ImageIcon aria-hidden />
+          Photo credits
+        </DropdownMenuItem>
         <DropdownMenuItem variant="destructive" onClick={onSignOut}>
           <LogOut aria-hidden />
           Sign out

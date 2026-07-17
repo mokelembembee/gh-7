@@ -58,7 +58,13 @@ export type PrefsBundle = PrefsPayload & { tools: CatalogTool[] };
 
 let pending: Promise<PrefsBundle> | null = null;
 
-function loadPrefs(): Promise<PrefsBundle> {
+/**
+ * Exported for the one caller outside this module that needs the *cache* rather
+ * than a hook: `useStockedIngredients` (../market/use-market.ts) asks the market
+ * which region to open, and it asks from inside the chat timeline, where a
+ * second uncached GET would be one per Si Mas message.
+ */
+export function loadPrefs(): Promise<PrefsBundle> {
   // A failed load must not be cached, or one blip poisons the tab.
   pending ??= apiFetch<PrefsBundle>("/api/me/prefs").catch((err: unknown) => {
     pending = null;

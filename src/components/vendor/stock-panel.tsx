@@ -2,9 +2,11 @@
 
 import { useMemo, useState } from "react";
 import { Pause, Play, Plus, Search, Trash2, TriangleAlert } from "lucide-react";
+import { IngredientPhoto } from "@/components/ingredient-photo";
 import { Button } from "@/components/ui/button";
 import { COURIER_BY_ID, courierOptions, shelfLifeUnknown } from "@/lib/expedition";
 import { apiFetch } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import type { CatalogIngredient, VendorListing, VendorProfile } from "./use-vendor";
 
 const fieldClasses =
@@ -34,7 +36,7 @@ function ListingRow({
   onChanged: () => Promise<void>;
   onError: (message: string) => void;
 }) {
-  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState(false);
   const [price, setPrice] = useState(String(listing.priceIdrPerKg));
   const [quantity, setQuantity] = useState(String(listing.quantityKg));
   const [busy, setBusy] = useState(false);
@@ -45,6 +47,8 @@ function ListingRow({
   // rule; a silently shorter list just looks broken.
   const options = courierOptions(profile.couriers, listing.shelfLifeDays);
   const blocked = options.filter((option) => !option.ok);
+  const paused = listing.status === "paused";
+  const unknownShelf = shelfLifeUnknown(listing.shelfLifeDays);
 
   const save = async (body: Record<string, unknown>) => {
     setBusy(true);
@@ -54,7 +58,7 @@ function ListingRow({
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
       });
-      setEditing(false);
+      setOpen(false);
       await onChanged();
     } catch (err) {
       onError(err instanceof Error ? err.message : "Could not save that.");
@@ -75,27 +79,80 @@ function ListingRow({
     }
   };
 
-  return (
-    <li
-      className={`rounded-xl border border-border p-3 ${listing.status === "paused" ? "bg-muted/40" : ""}`}
-    >
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="truncate text-sm font-medium">
-            {listing.name}
-            {listing.status === "paused" ? (
-              <span className="ml-2 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+  // Shut: one tile of a three-across shelf, which is the shape of the question
+  // a vendor opens this screen with — what am I selling, and is any of it out?
+  //
+  // Everything else this row can do needs more than a third of a phone: two
+  // number fields, four courier chips and three buttons do not go in 110px, and
+  // shrinking them until they do is how you get a shop nobody can price. So the
+  // tile carries what you READ and opens for what you DO.
+  if (!open) {
+    return (
+      <li>
+        <button
+          onClick={() => setOpen(true)}
+          aria-label={`Edit ${listing.name}`}
+          className={cn(
+            "w-full rounded-xl border p-1.5 text-left transition-colors",
+            paused ? "border-border bg-muted/40" : "border-border hover:border-foreground/30",
+          )}
+        >
+          <div className="relative">
+            <IngredientPhoto src={listing.image} alt="" className={paused ? "opacity-40" : undefined} />
+            {paused ? (
+              // On the photo, not beside the name: a paused listing has to read
+              // as off at a glance across a grid, and a word next to a 11px name
+              // is not a glance.
+              <span className="absolute inset-x-1 bottom-1 rounded bg-background/85 py-0.5 text-center text-[9px] font-medium text-muted-foreground backdrop-blur-sm">
                 paused
               </span>
             ) : null}
-          </p>
-          <p className="text-xs text-muted-foreground">{shelfLabel(listing.shelfLifeDays)}</p>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="text-sm font-semibold tabular-nums">{rupiah(listing.priceIdrPerKg)}</p>
-          <p className="text-xs tabular-nums text-muted-foreground">
+            {unknownShelf || blocked.length > 0 ? (
+              <span
+                title={
+                  unknownShelf
+                    ? "No shelf life on record — every courier is offered."
+                    : (blocked[0]?.reason ?? "Some couriers cannot carry this.")
+                }
+                className="absolute top-1 right-1 grid size-4 place-items-center rounded-full bg-background/85 backdrop-blur-sm"
+              >
+                <TriangleAlert aria-hidden className="size-2.5 text-muted-foreground" />
+              </span>
+            ) : null}
+          </div>
+          <p className="truncate pt-1 text-[11px] font-medium">{listing.name}</p>
+          <p className="text-[10px] font-semibold tabular-nums">{rupiah(listing.priceIdrPerKg)}</p>
+          <p className="text-[10px] tabular-nums text-muted-foreground">
             {listing.quantityKg.toLocaleString("id-ID")} kg
           </p>
+        </button>
+      </li>
+    );
+  }
+
+  // Open: across the whole grid, because this is the row it always was.
+  return (
+    <li className={cn("col-span-3 rounded-xl border border-border p-3", paused && "bg-muted/40")}>
+      <div className="flex items-start gap-3">
+        <IngredientPhoto src={listing.image} alt="" className="w-16 shrink-0" sizes="64px" />
+        <div className="flex min-w-0 flex-1 items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-medium">
+              {listing.name}
+              {paused ? (
+                <span className="ml-2 rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                  paused
+                </span>
+              ) : null}
+            </p>
+            <p className="text-xs text-muted-foreground">{shelfLabel(listing.shelfLifeDays)}</p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="text-sm font-semibold tabular-nums">{rupiah(listing.priceIdrPerKg)}</p>
+            <p className="text-xs tabular-nums text-muted-foreground">
+              {listing.quantityKg.toLocaleString("id-ID")} kg
+            </p>
+          </div>
         </div>
       </div>
 
@@ -122,7 +179,7 @@ function ListingRow({
       {blocked.length > 0 ? (
         <p className="mt-1.5 text-[11px] text-muted-foreground">{blocked[0].reason}</p>
       ) : null}
-      {shelfLifeUnknown(listing.shelfLifeDays) ? (
+      {unknownShelf ? (
         <p className="mt-1.5 flex items-start gap-1 text-[11px] text-muted-foreground">
           <TriangleAlert className="mt-px size-3 shrink-0" />
           We have no shelf life on record for this, so every courier is offered. You know its
@@ -130,59 +187,51 @@ function ListingRow({
         </p>
       ) : null}
 
-      {editing ? (
-        <div className="mt-3 space-y-2">
-          <div className="flex gap-2">
-            <label className="flex-1 space-y-1">
-              <span className="text-[11px] text-muted-foreground">Rp / kg</span>
-              <input
-                className={fieldClasses}
-                inputMode="numeric"
-                value={price}
-                onChange={(event) => setPrice(event.target.value)}
-              />
-            </label>
-            <label className="flex-1 space-y-1">
-              <span className="text-[11px] text-muted-foreground">kg in stock</span>
-              <input
-                className={fieldClasses}
-                inputMode="decimal"
-                value={quantity}
-                onChange={(event) => setQuantity(event.target.value)}
-              />
-            </label>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              className="flex-1"
-              disabled={busy}
-              onClick={() => {
-                const priceValue = Number(price);
-                const quantityValue = Number(quantity);
-                if (!Number.isInteger(priceValue) || priceValue < 1) {
-                  return onError("Price must be a whole number of rupiah, at least 1.");
-                }
-                if (!Number.isFinite(quantityValue) || quantityValue < 0) {
-                  return onError("Quantity cannot be negative.");
-                }
-                void save({
-                  priceIdrPerKg: priceValue,
-                  quantityKg: quantityValue,
-                  status: listing.status,
-                });
-              }}
-            >
-              Save
-            </Button>
-            <Button variant="outline" onClick={() => setEditing(false)} disabled={busy}>
-              Cancel
-            </Button>
-          </div>
+      <div className="mt-3 space-y-2">
+        <div className="flex gap-2">
+          <label className="flex-1 space-y-1">
+            <span className="text-[11px] text-muted-foreground">Rp / kg</span>
+            <input
+              className={fieldClasses}
+              inputMode="numeric"
+              value={price}
+              onChange={(event) => setPrice(event.target.value)}
+            />
+          </label>
+          <label className="flex-1 space-y-1">
+            <span className="text-[11px] text-muted-foreground">kg in stock</span>
+            <input
+              className={fieldClasses}
+              inputMode="decimal"
+              value={quantity}
+              onChange={(event) => setQuantity(event.target.value)}
+            />
+          </label>
         </div>
-      ) : (
-        <div className="mt-2.5 flex gap-1.5">
-          <Button variant="outline" className="flex-1 text-xs" onClick={() => setEditing(true)}>
-            Edit
+        <div className="flex gap-1.5">
+          <Button
+            className="flex-1"
+            disabled={busy}
+            onClick={() => {
+              const priceValue = Number(price);
+              const quantityValue = Number(quantity);
+              if (!Number.isInteger(priceValue) || priceValue < 1) {
+                return onError("Price must be a whole number of rupiah, at least 1.");
+              }
+              if (!Number.isFinite(quantityValue) || quantityValue < 0) {
+                return onError("Quantity cannot be negative.");
+              }
+              void save({
+                priceIdrPerKg: priceValue,
+                quantityKg: quantityValue,
+                status: listing.status,
+              });
+            }}
+          >
+            Save
+          </Button>
+          <Button variant="outline" onClick={() => setOpen(false)} disabled={busy}>
+            Cancel
           </Button>
           <Button
             variant="outline"
@@ -202,7 +251,7 @@ function ListingRow({
             <Trash2 className="size-4" />
           </Button>
         </div>
-      )}
+      </div>
     </li>
   );
 }
@@ -234,7 +283,16 @@ function AddStock({
     const needle = query.trim().toLowerCase();
     return catalog
       .filter((item) => !taken.has(item.id))
-      .filter((item) => !needle || item.name.toLowerCase().includes(needle))
+      .filter(
+        (item) =>
+          !needle ||
+          item.name.toLowerCase().includes(needle) ||
+          // The aliases are the Indonesian (db/schema.surql). A seller in a
+          // Jakarta market types "wortel", and the shelf now says "Carrot" —
+          // matching only the display name would leave them with no way to
+          // find their own stock.
+          item.aliases.some((alias) => alias.includes(needle)),
+      )
       .slice(0, 40);
   }, [catalog, taken, query]);
 
@@ -260,11 +318,15 @@ function AddStock({
     }
   };
 
-  // The cook's own add screen, one app over (chat/items-panel.tsx), and drawn
-  // the same way on purpose: same bar, same Close, same search. It replaces the
-  // shelf below the scene rather than covering the screen — an `absolute inset-0`
-  // overlay would now be measured against a panel that scrolls, so it would sit
-  // at the top of the scroll and be a screen tall wherever you happened to be.
+  // Same bar and same Close as the cook's add screen one app over
+  // (chat/items-panel.tsx), though that one is a 3-suggestion autocomplete now
+  // and this is still a filtered list of up to 40. The two should probably meet
+  // in the middle; they haven't yet.
+  //
+  // It replaces the shelf below the scene rather than covering the screen — an
+  // `absolute inset-0` overlay would now be measured against a panel that
+  // scrolls, so it would sit at the top of the scroll and be a screen tall
+  // wherever you happened to be.
   //
   // No autoFocus: the panel is the scroller, so focusing this on mount would
   // scroll the scene off before you had looked at it.
@@ -290,9 +352,13 @@ function AddStock({
             <button
               disabled={busy}
               onClick={() => void add(item.id)}
-              className="flex w-full items-baseline justify-between gap-2 rounded-lg px-2 py-2 text-left hover:bg-muted disabled:opacity-40"
+              className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-muted disabled:opacity-40"
             >
-              <span className="text-sm">{item.name}</span>
+              {/* Small, because this row is read, not scanned — the picture is
+                  here to confirm the name, not to be browsed. The shelf it adds
+                  to is the grid that does the browsing. */}
+              <IngredientPhoto src={item.image} alt="" className="w-8 shrink-0" sizes="32px" />
+              <span className="min-w-0 flex-1 truncate text-sm">{item.name}</span>
               <span className="shrink-0 text-xs text-muted-foreground">{item.categoryLabel}</span>
             </button>
           </li>
@@ -348,12 +414,14 @@ export function StockPanel({
         Add stock
       </Button>
 
+      {/* The shelf, three across — and `items-start` so an opened row, which
+          spans all three, can be tall without stretching its neighbours. */}
       {listings.length === 0 ? (
         <p className="px-2 py-10 text-center text-sm text-muted-foreground">
           Nothing on the shelf yet. What have you got too much of?
         </p>
       ) : (
-        <ul className="mt-3 space-y-2">
+        <ul className="mt-3 grid grid-cols-3 items-start gap-2">
           {listings.map((listing) => (
             <ListingRow
               key={listing.ingredient}

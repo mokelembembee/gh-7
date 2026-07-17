@@ -76,8 +76,13 @@ referenced `$auth.role`, and it does so only when `VENDOR_REQUIRE_TENANT_ROLE` i
 set — otherwise anyone signed in may open a shop, and the role merely decides
 where sign-in lands you. See [vendor.md](vendor.md).
 
-That default exists because of the limitation below: Google accounts are frozen
-as `client`, so a role-gated vendor side would be unreachable for them.
+The sign-up form asks which one you are, and **both doors can produce either
+role.** Password sign-up passes `role` to the `SIGNUP` clause. Google sign-up
+carries the choice as a `?role=` on `/api/auth/google`, parked in the
+`google_signup_role` cookie across the trip out and read back in the callback,
+which mints it into the bridge token as a `role` claim for the `AUTHENTICATE`
+clause. That claim is only ever spent on a `CREATE`: an existing `google_sub`
+returns before it is read, so re-authenticating cannot promote anyone.
 
 One thing to know before writing service code against a permission:
 **a denial is a silent no-op.** SurrealDB answers the write with an empty result
@@ -146,12 +151,15 @@ the UI.
   refresh/bearer access (`WITH REFRESH`) would be the native upgrade path.
 - Google profile data (`email`, `name`, `image`) is captured at first login
   only — a later avatar change on the Google account won't propagate.
-- **A Google account is always a `client`.** The `AUTHENTICATE` clause hardcodes
-  the role at first login, and the role is then immutable — so there is no way to
-  become a tenant except by signing up with a password and asking for it. This is
-  why the vendor side does not require the role by default; fix this before
-  turning `VENDOR_REQUIRE_TENANT_ROLE` on, or Google users lose the seller side
-  entirely.
-- **Nothing in the sign-up UI offers the tenant role.** The API accepts it and
-  the schema allows it, but the form does not ask — so the only tenant accounts
-  are the ones `db:seed` creates.
+- **The role is still immutable, and nothing offers to change it.** Picking
+  `client` on the sign-up form and later wanting to sell means making a second
+  account: `role` is `PERMISSIONS FOR update NONE`, so no endpoint can promote
+  anyone. The form warns about this at the point of choosing. A real fix is a
+  role-change flow that an admin or the account itself can drive — until then
+  the warning is the whole mitigation.
+- The role picker trusts the client, deliberately: anyone can POST
+  `role: 'tenant'` to `/api/auth/signup`, exactly as anyone can click the button.
+  That is fine while RBAC is decorative and `VENDOR_REQUIRE_TENANT_ROLE` is off
+  by default — the roles sort people into the right screen rather than guarding
+  anything. Turning the gate on makes this a real trust boundary, and then
+  sign-up should stop being the place the role is decided.

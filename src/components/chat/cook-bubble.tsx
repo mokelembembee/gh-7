@@ -2,10 +2,20 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import { Check, ChevronLeft, ChevronRight, ExternalLink, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Loader2,
+  ShoppingBasket,
+} from "lucide-react";
 import { useChannelStateContext, useChatContext } from "stream-chat-react";
 import { Button } from "@/components/ui/button";
+import { useStockedIngredients } from "@/components/market/use-market";
 import { useMyConstraints } from "@/components/prefs/use-prefs";
+import { NAV_FORWARD } from "@/components/route-swap";
 import { postJson } from "@/lib/api";
 import {
   claimedItems,
@@ -251,15 +261,7 @@ function PantryBubble({
 
   return (
     <>
-      <div className="relative h-32 bg-gradient-to-b from-sky-500 via-sky-200 to transparent">
-        {/* The room filling up, as faces rather than a sentence. Who we're
-            waiting on is the only thing anyone read that line for, and a greyed
-            face says it without spending a paragraph on it — so the bubble's
-            words stay about the fridge. Ringed like the group card's stack, so
-            overlapping faces stay separable.
-
-            Not drawn on a spent bubble: `session.pantry` outlives the step, so
-            this would show last game's roster, lit, forever. */}
+      <div className="relative h-32 bg-gradient-to-b from-sky-500 rounded-lg via-sky-200 to transparent">
         {live ? (
           <span aria-hidden className="absolute end-0 top-0 flex items-center -space-x-1.5">
             {joined.map((uid) => {
@@ -315,7 +317,7 @@ function PantryBubble({
 
       {live ? (
         <Actions>
-          <Button className = {mine ? 'w-full' : 'w-1/2'}
+          <Button className = {mine ? 'w-full' : 'w-full'}
             size="xs"
             variant={mine ? "outline" : "default"}
             disabled={!ready}
@@ -323,12 +325,6 @@ function PantryBubble({
           >
             {mine ? "Change Items" : "Add Items"}
           </Button>
-
-          {!mine && (
-            <Button className = "w-1/2">
-              Add From Picture
-            </Button>
-          )}
 
           {/*
           {canDrive ? (
@@ -356,15 +352,14 @@ function PantryBubble({
  * A bubble sits in a scrolling room, so this is not about fitting the screen —
  * it is about the list not burying the buttons under it. A 15-ingredient dish
  * (MAX_ITEMS in ingredient-picker.tsx is the pantry's cap, and a recipe can
- * ask for more) pushed "Patungan" and "Different challenge" off the bottom of
- * the phone, which is where the room's next move lives.
+ * ask for more) pushed "Patungan" off the bottom of the phone, which is where
+ * the room's next move lives.
  */
 const SHOPPING_PAGE_SIZE = 5;
 
 function ShoppingBubble({
   session,
   live,
-  canDrive,
   busy,
   post,
   name,
@@ -380,6 +375,10 @@ function ShoppingBubble({
   const got = new Set(session.got);
   const myBill = session.patungan?.[meId];
   const [page, setPage] = useState(0);
+  // What a shop near them has on the shelf right now — the whole basis for
+  // offering to sell them any of this. Empty while it loads, so the buttons
+  // arrive a beat after the list rather than being promised and withdrawn.
+  const stocked = useStockedIngredients();
 
   // The same scaling the reveal does (ScaledAmounts), against the same divisor.
   // `null` when the author's serving text was never a headcount, and then every
@@ -416,13 +415,16 @@ function ShoppingBubble({
           const ticked = got.has(id);
           const qty = qtyOf(id);
           return (
-            <li key={id}>
+            // The row is the flex container, not the tick: a second control
+            // cannot live inside the first, and the tick used to be the whole
+            // width of the line.
+            <li key={id} className="flex items-center gap-1">
               <button
                 type="button"
                 aria-pressed={ticked}
                 disabled={busy || !live}
                 onClick={() => post("checklist", { ingredient: id, got: !ticked })}
-                className="flex w-full items-center gap-2 rounded-md py-0.5 text-left text-xs transition-colors hover:bg-muted disabled:hover:bg-transparent"
+                className="flex min-w-0 flex-1 items-center gap-2 rounded-md py-0.5 text-left text-xs transition-colors hover:bg-muted disabled:hover:bg-transparent"
               >
                 <span
                   className={cn(
@@ -455,6 +457,14 @@ function ShoppingBubble({
                   {name(id)}
                 </span>
               </button>
+              {/* Gone once it's ticked — somebody already has the carrots, and
+                  a shop still hawking them at that point is just noise. Gone on
+                  a spent bubble too: that's the bargain every bubble here makes
+                  (it keeps its words and loses its buttons), and last week's
+                  list is a record, not an errand. */}
+              {live && !ticked && stocked.has(id) ? (
+                <BuyAtMarket ingredient={id} name={name(id)} />
+              ) : null}
             </li>
           );
         })}
@@ -498,22 +508,11 @@ function ShoppingBubble({
             {got.size} of {missing.length} got
           </p>
           <Actions>
-            {/* Not behind `canDrive`: a patungan is a member's own money, not a
-                move of the room. Anyone can put one up. */}
+            {/* A patungan is a member's own money, not a move of the room —
+                anyone here can put one up, driver or not. */}
             <Button size="xs" variant="outline" disabled={busy} onClick={onSplit}>
               {myBill ? "Change my patungan" : "Patungan"}
             </Button>
-            {canDrive ? (
-              <>
-                <Button size="xs" variant="outline" disabled={busy} onClick={() => post("reroll")}>
-                  Different challenge
-                </Button>
-                <Button size="xs" variant="outline" disabled={busy} onClick={() => post("advance")}>
-                  Start cooking anyway
-                </Button>
-                <Cancel busy={busy} post={post} />
-              </>
-            ) : null}
           </Actions>
         </>
       ) : null}
@@ -526,19 +525,38 @@ function ShoppingBubble({
 // ---------------------------------------------------------------------------
 
 function CookingBubble({ session, live, canDrive, busy, post, name }: BubbleProps) {
+  // On the session from the moment the room entered `cooking`, and never a
+  // moment before it — see `withMethod` (src/server/cook.ts) for why the method
+  // waits for this state rather than riding along from the shopping list.
+  //
+  // Empty when the author's page had no readable method. That is ordinary rather
+  // than broken (db/schema.surql), and the room simply gets the cook it would
+  // have got before there was a method to hand it: work it out between you.
+  const steps = session.dish?.steps ?? [];
+
   return (
     <>
       <p className="text-sm font-medium">Cook it.</p>
-      <p className="text-xs text-muted-foreground">
-        No recipe, no method — work it out between you. I&rsquo;ll tell you what you were aiming at
-        when you&rsquo;re done.
-      </p>
+      {steps.length > 0 ? (
+        // Still not naming it: the method walks them through the cooking, and
+        // what they were cooking is the reveal's to say.
+        <p className="text-xs text-muted-foreground">
+          Follow along, one step at a time. I&rsquo;ll tell you what you were making when
+          you&rsquo;re done.
+        </p>
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          No recipe, no method — work it out between you. I&rsquo;ll tell you what you were aiming at
+          when you&rsquo;re done.
+        </p>
+      )}
       {session.dish ? (
         <p className="text-xs text-muted-foreground">
           You&rsquo;re working with:{" "}
           <span className="text-foreground">{session.dish.ingredients.map(name).join(", ")}</span>
         </p>
       ) : null}
+      {steps.length > 0 ? <StepWalker steps={steps} /> : null}
       {live && canDrive ? (
         <Actions>
           <Button size="xs" disabled={busy} onClick={() => post("advance")}>
@@ -807,6 +825,11 @@ function ScaledAmounts({
  * eight-step method left open would bury the reveal it belongs to. Open is one
  * tap, and the room has just spent an evening earning it.
  *
+ * Walked rather than listed, the same way the cooking bubble walks it. The room
+ * read this a step at a time at the stove, and a reveal that dumped all eight at
+ * once would make the method harder to read here than it was where it mattered
+ * — for the one group most likely to be re-reading it, the one cooking it again.
+ *
  * Renders nothing when the source page had no readable method — an ordinary
  * outcome (scripts/scraper/cookpad.ts), and the link below still stands.
  */
@@ -819,16 +842,9 @@ function Method({ dish }: { dish: CookRecipe }) {
       <summary className="cursor-pointer list-none text-[11px] text-primary hover:underline">
         Cara masaknya — {steps.length} langkah
       </summary>
-      <ol className="mt-1 space-y-1">
-        {steps.map((step, i) => (
-          // Index keys: a method is a fixed ordered list that never reorders,
-          // and step text is not unique ("Aduk rata" twice is normal).
-          <li key={i} className="flex gap-1.5 text-[11px]">
-            <span className="shrink-0 tabular-nums text-muted-foreground">{i + 1}.</span>
-            <span className="min-w-0 flex-1">{step}</span>
-          </li>
-        ))}
-      </ol>
+      <div className="mt-1">
+        <StepWalker steps={steps} />
+      </div>
     </details>
   );
 }
@@ -931,8 +947,101 @@ function RevealBubble({
 // pieces
 // ---------------------------------------------------------------------------
 
+/**
+ * The method, one step at a time.
+ *
+ * A phone propped against a kettle is not a place to read eight paragraphs and
+ * then find your place in them again after every stir. So the room gets the step
+ * it is on, and a way to move: the rest is one tap away in either direction and
+ * never in the way.
+ *
+ * Which step you're on is local, and per-member on purpose. Two people cook from
+ * one method at their own pace — one still chopping while the other reads ahead
+ * — and a cursor on the session would have either of them yanking the other's
+ * screen mid-step. Nothing here posts; like the shopping list's pages, this is
+ * navigation rather than a move of the room, which is also why it is not gated
+ * on `live`: a spent bubble is the record of what the room cooked, and a record
+ * you can only read the first step of is not one.
+ */
+export function StepWalker({ steps }: { steps: string[] }) {
+  const [at, setAt] = useState(0);
+  // Clamped on read rather than reset from an effect, exactly like the shopping
+  // list's pages: a reroll can swap a shorter method in under a reader who is on
+  // step 8 of the old one, and an effect would render one wrong frame first.
+  const current = Math.min(at, steps.length - 1);
+
+  return (
+    <div className="space-y-1.5 rounded-lg bg-muted/50 p-2">
+      {/* The count and the step share one live region: read apart they announce
+          apart, and a step announced without its number loses the one thing that
+          says how much of the cooking is left. */}
+      <div aria-live="polite">
+        <p className="text-[11px] font-medium text-muted-foreground tabular-nums">
+          Step {current + 1} of {steps.length}
+        </p>
+        <p className="text-xs leading-relaxed">{steps[current]}</p>
+      </div>
+
+      {steps.length > 1 ? (
+        <div className="flex items-center justify-between gap-2">
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={current === 0}
+            onClick={() => setAt(current - 1)}
+          >
+            <ChevronLeft aria-hidden className="size-3" />
+            Back
+          </Button>
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={current === steps.length - 1}
+            onClick={() => setAt(current + 1)}
+          >
+            Next
+            <ChevronRight aria-hidden className="size-3" />
+          </Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function Actions({ children }: { children: React.ReactNode }) {
   return <div className="flex gap-1 pt-0.5 w-full">{children}</div>;
+}
+
+/**
+ * "You could just buy this" — the shopping list's shortcut into the market.
+ *
+ * Only ever drawn for an ingredient a shop in this cook's region has in stock
+ * (`useStockedIngredients`), because a basket icon that leads to an empty shelf
+ * is worse than no basket icon: it spends a trip.
+ *
+ * A raw button rather than <Button>, whose smallest size is a 32px tap target —
+ * three times the height of the 0.5-padded line it sits on. This is a hint at
+ * the end of a row, not a call to action.
+ */
+function BuyAtMarket({ ingredient, name }: { ingredient: string; name: string }) {
+  const router = useRouter();
+  return (
+    <button
+      type="button"
+      // The icon is the whole control, so the name has to be said somewhere:
+      // aria-label for a screen reader, title for a pointer.
+      aria-label={`Buy ${name} at the market`}
+      title={`Buy ${name} at the market`}
+      onClick={() =>
+        router.push(`/market?ingredient=${encodeURIComponent(ingredient)}`, {
+          transitionTypes: NAV_FORWARD,
+        })
+      }
+      className="grid size-5 shrink-0 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+    >
+      <ShoppingBasket aria-hidden className="size-3" />
+    </button>
+  );
 }
 
 function Cancel({ busy, post }: Pick<BubbleProps, "busy" | "post">) {

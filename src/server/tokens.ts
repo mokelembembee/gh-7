@@ -1,5 +1,6 @@
 import { hkdfSync } from "node:crypto";
 import { jwtVerify, SignJWT } from "jose";
+import type { UserRole } from "./db";
 import { env } from "./env";
 
 // Both token kinds below are record-access tokens for the `user` access
@@ -32,13 +33,22 @@ export function mintSessionToken(userId: string): Promise<string> {
 // Short-lived bridge token handed to SurrealDB right after Arctic completes
 // the Google code exchange. The AUTHENTICATE clause creates the user on first
 // login and resolves the existing record afterwards.
-export function mintGoogleBridgeToken(identity: {
-  google_sub: string;
-  email?: string;
-  name?: string;
-  picture?: string;
-}): Promise<string> {
-  return mintAccessToken({ provider: "google", ...identity }, "5m");
+//
+// `role` is kept apart from `identity` because it is not Google's to tell us:
+// the identity fields come from a verified Google ID token, while the role is
+// what this person clicked on our own sign-up form. The AUTHENTICATE clause
+// only reads it when creating the account, so passing it on a returning user's
+// login is a no-op rather than a promotion.
+export function mintGoogleBridgeToken(
+  identity: {
+    google_sub: string;
+    email?: string;
+    name?: string;
+    picture?: string;
+  },
+  role?: UserRole,
+): Promise<string> {
+  return mintAccessToken({ provider: "google", ...identity, ...(role ? { role } : {}) }, "5m");
 }
 
 // ---------------------------------------------------------------------------

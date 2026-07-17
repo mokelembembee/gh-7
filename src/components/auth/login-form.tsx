@@ -2,12 +2,18 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ChefHat, Store } from "lucide-react";
 import { NAV_FORWARD } from "@/components/route-swap";
 import { Button } from "@/components/ui/button";
 import { apiFetch, postJson } from "@/lib/api";
-import type { SessionUser } from "@/server/db";
+import type { SessionUser, UserRole } from "@/server/db";
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,32}$/;
+
+const ROLE_OPTIONS: { value: UserRole; label: string; hint: string; Icon: typeof ChefHat }[] = [
+  { value: "client", label: "Client", hint: "Cook, and buy what a shop has spare.", Icon: ChefHat },
+  { value: "tenant", label: "Vendor", hint: "Open a shop and sell your stock.", Icon: Store },
+];
 
 const fieldClasses =
   "w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
@@ -36,6 +42,8 @@ export function LoginForm({
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  // Sign-up only: signing in reads the role off the existing account.
+  const [role, setRole] = useState<UserRole>("client");
   const [error, setError] = useState<string | null>(
     authError ? (AUTH_ERROR_MESSAGES[authError] ?? "Sign-in failed — please try again.") : null,
   );
@@ -88,6 +96,9 @@ export function LoginForm({
       const { user } = await postJson<{ user: SessionUser }>(`/api/auth/${mode}`, {
         username,
         password,
+        // The sign-in route takes credentials only, and a role would say
+        // nothing there anyway.
+        ...(mode === "signup" ? { role } : {}),
       });
       router.replace(landing(user), { transitionTypes: NAV_FORWARD });
     } catch (err) {
@@ -100,9 +111,9 @@ export function LoginForm({
     <main className="grid h-full place-items-center overflow-y-auto bg-muted/30 p-4">
       <div className="w-full max-w-sm space-y-6 rounded-2xl border border-border bg-background p-5 shadow-sm">
         <header className="space-y-1">
-          <h1 className="text-xl font-semibold tracking-tight">Groups</h1>
+          <h1 className="text-xl font-semibold tracking-tight">MasAsk</h1>
           <p className="text-sm text-muted-foreground">
-            Group chat with invites — up to three groups per person.
+            Start cooking in next single step. Sign in or create an account to get started.
           </p>
         </header>
 
@@ -129,6 +140,44 @@ export function LoginForm({
             />
           </label>
 
+          {mode === "signup" ? (
+            <fieldset className="space-y-1.5">
+              <legend className="text-sm font-medium">I am a</legend>
+              <div className="grid grid-cols-2 gap-2 pt-1.5">
+                {ROLE_OPTIONS.map(({ value, label, hint, Icon }) => (
+                  <label
+                    key={value}
+                    className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-3 transition-colors focus-within:ring-3 focus-within:ring-ring/50 ${
+                      role === value
+                        ? "border-ring bg-accent"
+                        : "border-input hover:border-ring/40 hover:bg-accent/40"
+                    }`}
+                  >
+                    {/* A real radio, so arrow keys move between the two and the
+                        focus ring above has something to react to. */}
+                    <input
+                      type="radio"
+                      name="role"
+                      className="sr-only"
+                      value={value}
+                      checked={role === value}
+                      onChange={() => setRole(value)}
+                    />
+                    <Icon className="size-4 text-muted-foreground" aria-hidden />
+                    <span className="text-sm font-medium">{label}</span>
+                    <span className="text-xs leading-snug text-muted-foreground">{hint}</span>
+                  </label>
+                ))}
+              </div>
+              {/* Worth saying out loud: `role` is FOR update NONE in the schema,
+                  and the vendor side offers no upgrade — a wrong pick here costs
+                  a second account. */}
+              <p className="text-xs text-muted-foreground">
+                This is fixed once the account exists — it cannot be changed later.
+              </p>
+            </fieldset>
+          ) : null}
+
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
 
           <Button type="submit" className="w-full" disabled={busy}>
@@ -148,7 +197,11 @@ export function LoginForm({
               className="w-full"
               disabled={busy}
               onClick={() => {
-                window.location.href = "/api/auth/google";
+                // Sign-up hands the picked role to the callback, which can only
+                // spend it on a brand-new account; signing in sends none, so a
+                // returning account keeps whatever role it already has.
+                window.location.href =
+                  mode === "signup" ? `/api/auth/google?role=${role}` : "/api/auth/google";
               }}
             >
               Continue with Google

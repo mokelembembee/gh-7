@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { inspectBasket, type BasketLine } from "@/lib/basket";
 import type { CourierId } from "@/lib/expedition";
 import { apiFetch } from "@/lib/api";
+import { loadPrefs } from "@/components/prefs/use-prefs";
 import type { Purchase, Shop, ShopListing } from "@/server/market";
 
 export type { Purchase, Shop, ShopListing };
@@ -92,6 +93,11 @@ export function useMarket() {
    */
   const reload = useCallback(async () => {
     if (!region) return;
+    // The chat's "you could just buy this" reads a cached copy of this same
+    // shelf (`loadStocked`), and whatever called this just moved it. Dropped
+    // here rather than at the two call sites because this is already the one
+    // place a buy and a withdraw agree on: stock changed.
+    dropStocked();
     try {
       const [market, mine] = await load(region);
       setShops(market.shops);
@@ -103,6 +109,81 @@ export function useMarket() {
   }, [region, load]);
 
   return { region, askedRegion, shops, purchases, loading, error, setError, reload };
+}
+
+// ---------------------------------------------------------------------------
+// what the market has, for the rest of the app
+// ---------------------------------------------------------------------------
+
+/** Shared so an unloaded and a failed market are the same stable reference. */
+const NOTHING: ReadonlySet<string> = new Set();
+
+let stocked: Promise<ReadonlySet<string>> | null = null;
+
+function loadStocked(): Promise<ReadonlySet<string>> {
+  stocked ??= loadPrefs()
+    .then(async ({ prefs }) => {
+      // No region, no market — the same answer /market itself gives, rather
+      // than another city's shelves. See useMarket.
+      if (!prefs.region) return NOTHING;
+      const { shops } = await apiFetch<{ shops: Shop[] }>(
+        `/api/market?region=${encodeURIComponent(prefs.region)}`,
+      );
+      // `remainingKg`, not `quantityKg`. browseRegion drops a shop whose whole
+      // shelf is spoken for, but a shop with one kilo of kubis left still
+      // carries its sold-out pakcoy listing — and sold-out is not buyable.
+      return new Set(
+        shops.flatMap((shop) =>
+          shop.listings.filter((row) => row.remainingKg > 0).map((row) => row.ingredient),
+        ),
+      );
+    })
+    .catch((err: unknown) => {
+      stocked = null; // a blip must not be cached for the life of the tab
+      throw err;
+    });
+  return stocked;
+}
+
+/**
+ * Forget the shelf. Called whenever stock moves — see `reload`.
+ *
+ * Unlike the ingredient catalog, which only changes when someone re-runs the
+ * seed, this goes stale the moment anyone buys anything. The bubbles refetch on
+ * their next mount, which a /market -> /chat navigation gives us for free.
+ */
+function dropStocked(): void {
+  stocked = null;
+}
+
+/**
+ * The ingredients some shop in this cook's region actually has, right now.
+ *
+ * Cached at module scope, like the ingredient catalog and the prefs — its
+ * caller is the shopping list inside CookBubble, which mounts once per Si Mas
+ * message on screen, so an uncached fetch would open a market per bubble.
+ *
+ * Empty until it lands, and empty if it fails. That asymmetry is the point: it
+ * feeds an offer to save someone a trip, so being wrong the quiet way costs one
+ * missing button, while being wrong the loud way — claiming a shelf the market
+ * never confirmed — sends them across town for nothing.
+ */
+export function useStockedIngredients(): ReadonlySet<string> {
+  const [ids, setIds] = useState<ReadonlySet<string>>(NOTHING);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadStocked()
+      .then((loaded) => {
+        if (!cancelled) setIds(loaded);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return ids;
 }
 
 /**

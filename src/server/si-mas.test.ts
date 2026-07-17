@@ -6,8 +6,14 @@ import { describe, expect, test } from "bun:test";
 import type { CatalogIngredient, CookSession } from "@/lib/cook";
 import { bareAddress, LISTENING_MS, matchIngredients, shouldChimeIn, type GateInput } from "./si-mas";
 
-// `diet` is required on a CatalogIngredient but irrelevant to the gate, which
-// matches names against what people type and never asks what a food is made of.
+// `diet` and `image` are required on a CatalogIngredient but irrelevant to the
+// gate, which matches names against what people type and never asks what a food
+// is made of or what it looks like.
+//
+// The names here are Indonesian where the real catalog now hands the app
+// English, and that is the point: the gate reads what someone TYPED, and the
+// people in these rooms type "sawi". Aliases are the app's Indonesian too
+// (db/schema.surql), so this fixture is still the shape it guards.
 const catalog: CatalogIngredient[] = [
   {
     id: "TELUR",
@@ -15,15 +21,25 @@ const catalog: CatalogIngredient[] = [
     aliases: ["endog"],
     category: "PROTEIN_HEWANI",
     categoryLabel: "",
+    image: null,
     diet: "telur",
   },
-  { id: "SAWI", name: "Sawi", aliases: [], category: "SAYURAN", categoryLabel: "", diet: "nabati" },
+  {
+    id: "SAWI",
+    name: "Sawi",
+    aliases: [],
+    category: "SAYURAN",
+    categoryLabel: "",
+    image: null,
+    diet: "nabati",
+  },
   {
     id: "ALPUKAT",
     name: "Alpukat",
     aliases: ["avokad", "apukat"],
     category: "BUAH",
     categoryLabel: "",
+    image: null,
     diet: "nabati",
   },
   {
@@ -32,6 +48,7 @@ const catalog: CatalogIngredient[] = [
     aliases: ["lombok"],
     category: "BUMBU_REMPAH",
     categoryLabel: "",
+    image: null,
     diet: "nabati",
   },
 ];

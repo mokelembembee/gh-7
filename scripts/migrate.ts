@@ -43,11 +43,12 @@ if (!/^[A-Za-z0-9+/=_-]{64,}$/.test(key)) {
 // into the `vendor` table's create permission, so the schema reads the same
 // either way — only the rule changes.
 //
-// Default: anyone signed in. Requiring the role locks vendors to password
-// accounts that asked for it at signup, because a Google account is hardcoded to
-// 'client' and `role` is immutable after (see the AUTHENTICATE clause). This is
-// the ONLY place the rule is real — the check in src/server/vendor.ts just makes
-// the refusal readable, so changing the env without re-running this does nothing.
+// Default: anyone signed in. Requiring the role locks vendors to accounts that
+// asked to sell at signup — either door can, Google included, but `role` is
+// immutable after (see the AUTHENTICATE clause), so a cook who changes their
+// mind needs a second account. This is the ONLY place the rule is real — the
+// check in src/server/vendor.ts just makes the refusal readable, so changing the
+// env without re-running this does nothing.
 const requireTenantRole = /^(1|true|yes)$/i.test(process.env.VENDOR_REQUIRE_TENANT_ROLE ?? "");
 const vendorRoleGate = requireTenantRole ? "$auth.role = 'tenant'" : "$auth.id != NONE";
 

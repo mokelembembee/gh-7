@@ -5,19 +5,53 @@
 //
 // Every catalog reference is resolved against the real source rows; a bad
 // fdcId or foodkeeperId fails the build instead of emitting a null panel.
+import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { CATALOG, CATEGORY_LABELS, DIET_CLASS, type CatalogEntry } from "./catalog";
+import {
+  CATALOG,
+  CATEGORY_LABELS,
+  CATEGORY_LABELS_EN,
+  DIET_CLASS,
+  ENGLISH,
+  type CatalogEntry,
+} from "./catalog";
 import { loadFoodkeeper, type StorageSlot } from "./foodkeeper";
 import { loadNutrition, NUTRIENT_LABELS_ID } from "./nutrition";
 import { isValidIngredientId, toIngredientId } from "./slug";
 import { DATA_DIR, ensureDir, writeJson } from "./lib";
 
+/** One row of db/data/images.json — see scripts/scraper/images.ts. */
+type ImageRow = {
+  id: string;
+  file: string;
+  artist: string;
+  license: string;
+  license_url: string | null;
+  description_url: string;
+};
+
 type Ingredient = {
   id: string;
   name: string;
+  /**
+   * What the app shows. `name` stays Indonesian because it derives `id` and the
+   * Cookpad matcher reads Indonesian recipe lines against it — English is an
+   * additional field, never a rename. See ENGLISH in catalog.ts.
+   */
+  name_en: string;
   aliases: string[];
   category: string;
   category_label: string;
+  category_label_en: string;
+  /** Web path under public/, or null when no photo resolved. */
+  image: string | null;
+  /** Travels with the photo: most are CC-BY-SA and the credit is the licence. */
+  image_credit: {
+    artist: string;
+    license: string;
+    license_url: string | null;
+    source: string;
+  } | null;
   /** What it is derived from, for diet filtering. Never inferred from category. */
   diet: string;
   note?: string;
@@ -67,6 +101,12 @@ function validateCatalog(entries: CatalogEntry[]): Map<string, CatalogEntry> {
       errors.push(`${id} has no DIET_CLASS entry (see catalog.ts; there is no default)`);
     }
 
+    // The app displays `name_en`. An omission would fall back to nothing and
+    // render a nameless row, so it fails the build the same way diet does.
+    if (!ENGLISH[id]) {
+      errors.push(`${id} has no ENGLISH entry (see catalog.ts; the app shows English)`);
+    }
+
     // Aliases drive recipe matching; a duplicate would make matches depend on
     // catalog order, which is a silent correctness bug. `name` is included
     // because the matcher keys off it too — one entry's name colliding with
@@ -90,6 +130,21 @@ function validateCatalog(entries: CatalogEntry[]): Map<string, CatalogEntry> {
 
 const catalogById = validateCatalog(CATALOG);
 console.log(`Catalog: ${catalogById.size} ingredients`);
+
+// Photos are an OPTIONAL input, unlike the two USDA sources: `bun run
+// data:images` writes them, and a build without that file emits `image: null`
+// rather than failing, so the pipeline still runs with no network. The UI has
+// to handle a missing photo regardless — Wikipedia has no picture of ground
+// coriander that we'd want to ship.
+const imagesFile = join(DATA_DIR, "images.json");
+const imagesById = new Map<string, ImageRow>();
+if (existsSync(imagesFile)) {
+  const parsed = (await Bun.file(imagesFile).json()) as { images: ImageRow[] };
+  for (const row of parsed.images) imagesById.set(row.id, row);
+  console.log(`Photos: ${imagesById.size} resolved (${imagesFile})`);
+} else {
+  console.warn(`Photos: none — ${imagesFile} is missing; run \`bun run data:images\``);
+}
 
 const foodkeeper = await loadFoodkeeper();
 console.log(`FoodKeeper: ${foodkeeper.products.size} products (data version ${foodkeeper.version})`);
@@ -128,12 +183,30 @@ for (const [id, entry] of catalogById) {
     console.warn(`  ! ${id}: fdc_id ${panel.fdc_id} has no nutrients from the panel`);
   }
 
+  const english = ENGLISH[id]!;
+  const photo = imagesById.get(id);
+
   ingredients.push({
     id,
     name: entry.name,
-    aliases: entry.aliases,
+    name_en: english.nameEn,
+    // The Indonesian name folded into the aliases, so search still answers
+    // "wortel" once the app is calling it Carrot. validateCatalog already
+    // guarantees the union is collision-free, and the recipe matcher builds the
+    // same union itself (cookpad.ts) — this only puts it in the data.
+    aliases: [...new Set([entry.name, ...entry.aliases].map((a) => a.toLowerCase().trim()))],
     category: entry.category,
     category_label: CATEGORY_LABELS[entry.category],
+    category_label_en: CATEGORY_LABELS_EN[entry.category],
+    image: photo?.file ?? null,
+    image_credit: photo
+      ? {
+          artist: photo.artist,
+          license: photo.license,
+          license_url: photo.license_url,
+          source: photo.description_url,
+        }
+      : null,
     diet: DIET_CLASS[id],
     ...(entry.note ? { note: entry.note } : {}),
     nutrition: panel

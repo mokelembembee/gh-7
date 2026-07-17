@@ -7,12 +7,30 @@ import type { VendorListing, VendorProfile } from "@/server/vendor";
 
 export type { VendorListing, VendorProfile };
 
-/** The catalog behind the "add stock" picker — shared with the cook's fridge. */
+/**
+ * The catalog behind the "add stock" picker — shared with the cook's fridge.
+ *
+ * A structural subset of the real one (src/lib/cook.ts): same endpoint, fewer
+ * fields, because a shop has no use for a diet class. Kept separate so the
+ * vendor bundle doesn't pull the cook's module in — which means a field added
+ * there has to be added here too, or the picker quietly renders without it.
+ */
 export type CatalogIngredient = {
   id: string;
+  /** English — the server hands `name_en` over as `name`. */
   name: string;
+  /**
+   * Indonesian, and the reason the add-stock picker can still be searched by a
+   * vendor who calls it wortel. Was left off this type while `name` was itself
+   * Indonesian and searching the name was enough; once the app started
+   * displaying English, dropping it here would have meant a picker that only
+   * answers to the language its user is least likely to type.
+   */
+  aliases: string[];
   category: string;
   categoryLabel: string;
+  /** Photo under public/, or null where the ingredient has none. */
+  image: string | null;
 };
 
 type VendorState = {

@@ -43,7 +43,10 @@ import type { CurrentUser } from "./current-user";
 
 export type ShopListing = {
   ingredient: string;
+  /** English, from the ingredient's `name_en` — see db/schema.surql. */
   name: string;
+  /** The ingredient's photo under public/, or null. */
+  image: string | null;
   priceIdrPerKg: number;
   /** What the shop listed. `remainingKg` is what you can actually buy. */
   quantityKg: number;
@@ -93,6 +96,7 @@ type ListingRow = {
   id: RecordId;
   ingredient: RecordId;
   name: string;
+  image?: string;
   price_idr_per_kg: number;
   quantity_kg: number;
   couriers: string[];
@@ -155,9 +159,13 @@ const purchaseId = (user: CurrentUser, key: string) =>
 export async function browseRegion(token: string, region: string): Promise<Shop[]> {
   return withDb(async (db) => {
     const [listingRows, soldRows] = await db.query<[ListingRow[], SoldRow[]]>(
+      // ingredient.name_en, not ingredient.name: the shopper reads English.
+      // The vendor's own shelf does the same (src/server/vendor.ts) — a shop
+      // that lists "Wortel" to its owner and "Carrot" to its customers is one
+      // shop with two stories.
       `SELECT id, vendor, vendor.name AS vendor_name, vendor.region AS vendor_region,
               vendor.address AS vendor_address, vendor.couriers AS vendor_couriers,
-              ingredient, ingredient.name AS name,
+              ingredient, ingredient.name_en AS name, ingredient.image AS image,
               ingredient.shelf_life_days AS shelf_life_days,
               price_idr_per_kg, quantity_kg, couriers
        FROM listing
@@ -187,6 +195,7 @@ export async function browseRegion(token: string, region: string): Promise<Shop[
       shops.get(key)!.listings.push({
         ingredient: rid(row.ingredient),
         name: row.name,
+        image: row.image ?? null,
         priceIdrPerKg: row.price_idr_per_kg,
         quantityKg: round3(row.quantity_kg),
         // Never negative: an oversell (see `shortfalls` — the stock check is
@@ -256,7 +265,7 @@ export async function buy(
     const [listingRows, soldRows] = await db.query<[ListingRow[], SoldRow[]]>(
       `SELECT id, vendor, vendor.name AS vendor_name, vendor.region AS vendor_region,
               vendor.address AS vendor_address, vendor.couriers AS vendor_couriers,
-              ingredient, ingredient.name AS name,
+              ingredient, ingredient.name_en AS name, ingredient.image AS image,
               ingredient.shelf_life_days AS shelf_life_days,
               price_idr_per_kg, quantity_kg, couriers
        FROM listing
@@ -401,7 +410,7 @@ async function loadPurchases(
             courier, status, created_at
      FROM purchase WHERE ${filter} ORDER BY created_at DESC;
 
-     SELECT purchase, ingredient, ingredient.name AS name, qty_kg, price_idr_per_kg, price_idr
+     SELECT purchase, ingredient, ingredient.name_en AS name, qty_kg, price_idr_per_kg, price_idr
      FROM purchase_line WHERE ${filter.replace("id =", "purchase =")} ORDER BY name;`,
     { purchase: scope.purchase, vendor: scope.vendor },
   );

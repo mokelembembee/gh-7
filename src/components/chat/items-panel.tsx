@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, ShoppingBasket, X } from "lucide-react";
+import { IngredientPhoto } from "@/components/ingredient-photo";
 import { NAV_FORWARD } from "@/components/route-swap";
 import { Button } from "@/components/ui/button";
 import type { CatalogIngredient } from "@/lib/cook";
@@ -47,19 +48,24 @@ const byCategory = <T extends { category: string }>(items: readonly T[]): [strin
 };
 
 /**
- * What you own, grouped, every name one tap from gone.
+ * What you own, grouped, every tile one tap from gone.
  *
  * The same list on both screens of this tab, because it is the same list: the
  * add screen is this plus a search box, and rendering it twice differently would
  * make adding feel like somewhere else.
+ *
+ * Three across, with the picture doing the identifying. A photo grid is worth
+ * the room here and nowhere else in this app: this is the one screen you SCAN
+ * rather than read — "have I got garlic?" is answered by a shape, and the names
+ * are English now (db/schema.surql) for a kitchen that mostly isn't.
  */
 function PantryList({ pantry, onRemove }: { pantry: PantryItem[]; onRemove: (id: string) => void }) {
   return (
     <div className="min-h-0 flex-1 overflow-y-auto p-3">
       {byCategory(pantry).map(([category, items]) => (
-        <section key={category} className="mb-3">
-          <p className="pb-1.5 text-xs font-medium">{items[0]?.categoryLabel ?? category}</p>
-          <ul className="flex flex-wrap gap-1.5">
+        <section key={category} className="mb-4">
+          <p className="pb-2 text-xs font-medium">{items[0]?.categoryLabel ?? category}</p>
+          <ul className="grid grid-cols-3 gap-2">
             {items.map((item) => (
               <li key={item.ingredient}>
                 <button
@@ -67,10 +73,21 @@ function PantryList({ pantry, onRemove }: { pantry: PantryItem[]; onRemove: (id:
                   // Tapping removes, so the label says so rather than leaving
                   // someone to discover it.
                   aria-label={`Remove ${item.name}`}
-                  className="flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs transition-colors hover:border-destructive/40 hover:text-destructive"
+                  className="group/tile w-full text-left"
                 >
-                  {item.name}
-                  <X aria-hidden className="size-3 opacity-40" />
+                  <div className="relative">
+                    <IngredientPhoto src={item.image} alt="" />
+                    {/* The X rides on the photo rather than sitting under it:
+                        the tile is the target, and a separate control would
+                        halve it. Always visible — hover isn't a thing on the
+                        phone this is drawn for. */}
+                    <span className="absolute top-1 right-1 grid size-5 place-items-center rounded-full bg-background/80 text-muted-foreground backdrop-blur-sm transition-colors group-hover/tile:bg-destructive group-hover/tile:text-destructive-foreground">
+                      <X aria-hidden className="size-3" />
+                    </span>
+                  </div>
+                  <p className="truncate pt-1 text-[11px] transition-colors group-hover/tile:text-destructive">
+                    {item.name}
+                  </p>
                 </button>
               </li>
             ))}

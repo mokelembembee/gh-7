@@ -68,6 +68,26 @@ function assertGroupHasRoom(channel: Channel): void {
   }
 }
 
+// What a new room is told, in Si Mas's own voice.
+//
+// This is the one time he speaks without the room having done something first —
+// every other line he says is a reaction, to a transition or to a message. A
+// room's first screen is otherwise an empty timeline and a Cook button, which
+// explains neither him nor the game.
+//
+// It covers only what a group cannot find out by pressing things: that the dish
+// is withheld *on purpose* (a room that reads that as him being broken never
+// plays along), and that he answers to his name — Stream's mention autocomplete
+// offers him, but only to someone who already suspects he's there. The controls
+// are deliberately not explained: they arrive as his bubbles at the moment they
+// matter, which is a better teacher than a paragraph read before any of it
+// exists. Hence "the room has no panel" (docs/chat.md).
+const WELCOME = [
+  "Hi. I'm Si Mas. I will help you run the cooking in here.",
+  "Get a few friends in first. Then the host hits Cook in the toolbar, everyone tells me what's in their fridge, and I'll match the lot against a real recipe. You'll get the shopping list, not the dish — that one stays secret until you've cooked it. Finding out at the end is the whole game.",
+  "I'll pass you the picker, the checklist and the buttons as you go, right here in the chat. Nothing else to hunt for.",
+].join("\n\n");
+
 export async function createGroup(user: CurrentUser, name: string): Promise<{ id: string }> {
   await ensureGroupChannelType();
   await upsertStreamUser(user);
@@ -87,6 +107,11 @@ export async function createGroup(user: CurrentUser, name: string): Promise<{ id
   await promoteHost(channel, user.uid);
   // The group's own opening record, not Si Mas talking.
   await sendSystemNotification(id, `${displayName(user)} created “${name}”.`);
+  // And then Si Mas, in his own voice — the two are different things (see the
+  // voices note in ./moderation.ts). Awaited in turn rather than sent together:
+  // they land a millisecond apart either way, and the room being created has to
+  // be the line above the one welcoming people to it.
+  await sendSiMasMessage(id, WELCOME);
   return { id };
 }
 

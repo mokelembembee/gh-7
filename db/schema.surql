@@ -144,12 +144,34 @@ DEFINE TABLE OVERWRITE ingredient SCHEMAFULL
         FOR select WHERE $auth.id != NONE
         FOR create, update, delete NONE;
 
+-- `name` is Indonesian and stays that way: the id is derived from it
+-- (scraper/slug.ts) and the Cookpad matcher reads Indonesian recipe lines
+-- against it, so renaming these rows would rekey this table and break recipe
+-- matching in one move. `name_en` is what the app shows — the UI is English —
+-- and the Indonesian name is folded into `aliases` by the build so search still
+-- answers "wortel". Two languages, two jobs: keys and matching in Indonesian,
+-- display in English.
 DEFINE FIELD OVERWRITE name ON ingredient TYPE string;
+DEFINE FIELD OVERWRITE name_en ON ingredient TYPE string;
 DEFINE FIELD OVERWRITE aliases ON ingredient TYPE array<string> DEFAULT [];
 DEFINE FIELD OVERWRITE category ON ingredient TYPE string
     ASSERT $value IN ['SAYURAN', 'BUAH', 'PROTEIN_HEWANI', 'PROTEIN_NABATI',
                       'PRODUK_SUSU', 'BUMBU_REMPAH', 'BAHAN_POKOK'];
 DEFINE FIELD OVERWRITE category_label ON ingredient TYPE string;
+DEFINE FIELD OVERWRITE category_label_en ON ingredient TYPE string;
+
+-- The ingredient's photo, under public/ (scraper/images.ts). NONE is a
+-- supported state — not every ingredient has a picture worth shipping — so the
+-- UI must carry a fallback rather than assume a src.
+DEFINE FIELD OVERWRITE image ON ingredient TYPE option<string>;
+-- Who took it and under what licence. Most are CC-BY-SA, where showing the
+-- photo without the credit is a licence breach, so this rides with the row
+-- rather than living in a file someone has to remember to read.
+DEFINE FIELD OVERWRITE image_credit ON ingredient TYPE option<object>;
+DEFINE FIELD OVERWRITE image_credit.artist ON ingredient TYPE string;
+DEFINE FIELD OVERWRITE image_credit.license ON ingredient TYPE string;
+DEFINE FIELD OVERWRITE image_credit.license_url ON ingredient TYPE option<string>;
+DEFINE FIELD OVERWRITE image_credit.source ON ingredient TYPE string;
 
 -- What the ingredient is derived from, for diet filtering. Deliberately NOT
 -- derived from `category`, which is about where it sits in a kitchen, not what
@@ -932,6 +954,12 @@ DEFINE ACCESS OVERWRITE user ON DATABASE TYPE RECORD
         -- API only after Arctic validated the OAuth code exchange with Google.
         -- This clause runs with full permissions, which is what makes
         -- first-login user creation possible without any admin token.
+        --
+        -- `$token.role` carries the role picked on the sign-up form (the API
+        -- puts it there; see src/server/tokens.ts). It can only ever apply to
+        -- the CREATE below: an account that already exists returns on the line
+        -- above, so re-authenticating with a `tenant` claim cannot promote a
+        -- client. The field's own ASSERT rejects any value but the two roles.
         IF $token.provider = 'google' AND $token.google_sub != NONE {
             LET $existing = (SELECT * FROM user WHERE google_sub = $token.google_sub LIMIT 1)[0];
             IF $existing != NONE { RETURN $existing.id };
@@ -940,7 +968,7 @@ DEFINE ACCESS OVERWRITE user ON DATABASE TYPE RECORD
                 email: $token.email,
                 name: $token.name,
                 image: $token.picture,
-                role: 'client'
+                role: $token.role ?? 'client'
             };
             RETURN $created.id;
         };
