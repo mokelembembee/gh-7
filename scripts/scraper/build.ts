@@ -262,7 +262,10 @@ await writeJson(out, {
   ],
   notes: {
     id: "SCREAMING_SNAKE_CASE, derived from `name`. Stable primary key.",
-    names: "`name`/`aliases`/`*_label` are Indonesian. Free-text `tips_en` is left in the source English rather than machine-translated.",
+    names:
+      "`name`/`aliases`/`category_label` are Indonesian; `name_en`/`category_label_en` are what the app displays. The Indonesian is the KEY language — `id` derives from `name` and the Cookpad matcher reads recipe lines against `name`/`aliases`, so renaming a row rekeys the database. `aliases` includes `name` for that reason. Free-text `tips_en` is left in the source English rather than machine-translated.",
+    images:
+      "`image`/`image_credit` come from Wikimedia Commons via `bun run data:images` and are null when no photo resolved. Most are CC-BY-SA: showing one without its `image_credit.artist` is a licence breach — the app credits them at /credits.",
     coverage:
       "Curated for Indonesian home cooking. `nutrition: null` or `storage: null` means the source has no equivalent — see `note`.",
   },

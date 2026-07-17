@@ -85,6 +85,42 @@ export function useIngredientCatalog(): Map<string, CatalogIngredient> | null {
   return catalog;
 }
 
+/**
+ * What this cook owns — the Items tab's kitchen, as bare ids.
+ *
+ * Only used to SEED the fridge picker, and that is the whole of the claim. The
+ * kitchen and a room's fridge are deliberately different facts (db/schema.surql
+ * is emphatic: "what you told a room on Saturday is not the same claim as what
+ * you own"), so this fills the box in and the member still presses the button.
+ * Nothing here submits anything.
+ *
+ * Null while it loads, and on failure — never []. The caller distinguishes them:
+ * an empty kitchen and an unloaded one both pre-fill nothing, but only the
+ * second must not be mistaken for "this cook owns nothing" if that ever starts
+ * meaning something.
+ *
+ * Errors are swallowed like the catalog's above. A kitchen that won't load costs
+ * a convenience; typing your fridge out by hand is the thing this screen was
+ * always for.
+ */
+export function useMyKitchen(): string[] | null {
+  const [kitchen, setKitchen] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<{ pantry: { ingredient: string }[] }>("/api/me/pantry")
+      .then((data) => {
+        if (!cancelled) setKitchen(data.pantry.map((item) => item.ingredient));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return kitchen;
+}
+
 export function nameOf(catalog: Map<string, CatalogIngredient> | null, id: string): string {
   return catalog?.get(id)?.name ?? humanizeIngredientId(id);
 }

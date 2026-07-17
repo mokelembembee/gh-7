@@ -117,7 +117,7 @@ async function loadCatalog(token: string): Promise<CatalogIngredient[]> {
               category_label_en AS category_label, image, diet
        FROM ingredient ORDER BY name_en`,
     );
-    return (rows ?? []).map((row) => ({
+    const items = (rows ?? []).map((row) => ({
       id: rid(row.id),
       name: row.name,
       aliases: row.aliases ?? [],
@@ -126,6 +126,26 @@ async function loadCatalog(token: string): Promise<CatalogIngredient[]> {
       image: row.image ?? null,
       diet: row.diet,
     }));
+
+    // A nameless row means this code is talking to a database that predates
+    // `name_en` — the schema has not been migrated, or has been migrated but not
+    // re-seeded. Refuse it, and say which command fixes it.
+    //
+    // Throwing matters more than it looks: the cache above only clears on
+    // REJECTION, so a resolved catalog of 84 nameless rows would be served for
+    // the life of the process and survive the migration that fixed the data —
+    // the app would stay broken after the repair, which is the worst way for
+    // this to fail. It has already happened once, and it surfaced a whole screen
+    // away as `item.name.toLowerCase()` throwing inside the picker's search.
+    const nameless = items.filter((item) => !item.name).length;
+    if (nameless > 0) {
+      throw new Error(
+        `Ingredient catalog: ${nameless}/${items.length} rows have no name_en. ` +
+          "The database is behind the code — run `bun run db:migrate && bun run db:seed`.",
+      );
+    }
+
+    return items;
   }, token);
 }
 

@@ -253,12 +253,12 @@ export const ENGLISH: Record<string, EnglishEntry> = {
   DADA_AYAM: {
     nameEn: "Chicken breast",
     wikipedia: "Chicken as food",
-    commonsFile: "File:Chicken breast raw.jpg",
+    commonsFile: "File:Kycklingfilé.jpg",
   },
   PAHA_AYAM: {
     nameEn: "Chicken thigh",
     wikipedia: "Chicken as food",
-    commonsFile: "File:Chicken thigh raw.jpg",
+    commonsFile: "File:Raw chicken thighs.jpg",
   },
   DAGING_SAPI: { nameEn: "Beef", wikipedia: "Beef" },
   DAGING_SAPI_GILING: { nameEn: "Ground beef", wikipedia: "Ground beef" },
@@ -288,7 +288,7 @@ export const ENGLISH: Record<string, EnglishEntry> = {
   JAHE_BUBUK: {
     nameEn: "Ground ginger",
     wikipedia: "Ginger",
-    commonsFile: "File:Ginger powder.jpg",
+    commonsFile: "File:Ginger powder 2.jpg",
   },
   KUNYIT: { nameEn: "Turmeric", wikipedia: "Turmeric" },
   LENGKUAS: { nameEn: "Galangal", wikipedia: "Alpinia galanga" },
@@ -299,7 +299,7 @@ export const ENGLISH: Record<string, EnglishEntry> = {
   KETUMBAR_BUBUK: {
     nameEn: "Ground coriander",
     wikipedia: "Coriander",
-    commonsFile: "File:Coriander powder.jpg",
+    commonsFile: "File:Coriander Powder.jpg",
   },
   KEMANGI: { nameEn: "Lemon basil", wikipedia: "Lemon basil" },
   KEMIRI: { nameEn: "Candlenut", wikipedia: "Candlenut" },
@@ -318,7 +318,13 @@ export const ENGLISH: Record<string, EnglishEntry> = {
   BERAS: { nameEn: "Rice", wikipedia: "Rice" },
   BIHUN: { nameEn: "Rice vermicelli", wikipedia: "Rice vermicelli" },
   MIE_TELUR: { nameEn: "Egg noodles", wikipedia: "Egg noodle" },
-  TEPUNG_TERIGU: { nameEn: "Wheat flour", wikipedia: "Wheat flour" },
+  // "Wheat flour" is one of the few articles with no lead image at all, so the
+  // override is the only source here rather than a correction of a wrong one.
+  TEPUNG_TERIGU: {
+    nameEn: "Wheat flour",
+    wikipedia: "Wheat flour",
+    commonsFile: "File:Wheat-flour.jpg",
+  },
   MINYAK_GORENG: { nameEn: "Cooking oil", wikipedia: "Cooking oil" },
   MINYAK_KELAPA: { nameEn: "Coconut oil", wikipedia: "Coconut oil" },
   MINYAK_WIJEN: { nameEn: "Sesame oil", wikipedia: "Sesame oil" },

@@ -1,13 +1,24 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-07-17T11:20:52.298Z",
+  "generated_at": "2026-07-17T12:43:52.918Z",
   "source": {
     "dataset": "Wikimedia Commons, via English Wikipedia lead images",
     "url": "https://commons.wikimedia.org/",
     "license": "Per-file — see `license` on each row. Most are CC BY-SA and REQUIRE the author credit to be shown wherever the photo is."
   },
-  "count": 34,
+  "count": 82,
   "images": [
+    {
+      "id": "ALPUKAT",
+      "name_en": "Avocado",
+      "file": "/ingredients/ALPUKAT.jpg",
+      "commons_file": "File:Persea_americana_fruit_2.JPG",
+      "artist": "B.navez",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Persea_americana_fruit_2.JPG",
+      "fell_back": false
+    },
     {
       "id": "APEL",
       "name_en": "Apple",
@@ -31,6 +42,17 @@
       "fell_back": false
     },
     {
+      "id": "AYAM_UTUH",
+      "name_en": "Whole chicken",
+      "file": "/ingredients/AYAM_UTUH.jpg",
+      "commons_file": "File:Chickens_in_market.jpg",
+      "artist": "Tomás Castelazo",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Chickens_in_market.jpg",
+      "fell_back": false
+    },
+    {
       "id": "BAWANG_BOMBAY",
       "name_en": "Onion",
       "file": "/ingredients/BAWANG_BOMBAY.jpg",
@@ -39,6 +61,17 @@
       "license": "CC BY-SA 3.0",
       "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
       "description_url": "https://commons.wikimedia.org/wiki/File:Mixed_onions.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "BAWANG_MERAH",
+      "name_en": "Shallot",
+      "file": "/ingredients/BAWANG_MERAH.jpg",
+      "commons_file": "File:Shallots_-_sliced_and_whole.jpg",
+      "artist": "No machine-readable author provided. Charles P. assumed (based on copyright claims).",
+      "license": "Public domain",
+      "license_url": null,
+      "description_url": "https://commons.wikimedia.org/wiki/File:Shallots_-_sliced_and_whole.jpg",
       "fell_back": false
     },
     {
@@ -86,6 +119,17 @@
       "fell_back": false
     },
     {
+      "id": "BROKOLI",
+      "name_en": "Broccoli",
+      "file": "/ingredients/BROKOLI.jpg",
+      "commons_file": "File:Broccoli_and_cross_section_edit.jpg",
+      "artist": "Fir0002",
+      "license": "GFDL 1.2",
+      "license_url": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Broccoli_and_cross_section_edit.jpg",
+      "fell_back": false
+    },
+    {
       "id": "BUNCIS",
       "name_en": "Green beans",
       "file": "/ingredients/BUNCIS.jpg",
@@ -119,6 +163,28 @@
       "fell_back": false
     },
     {
+      "id": "CABAI_RAWIT",
+      "name_en": "Bird's eye chili",
+      "file": "/ingredients/CABAI_RAWIT.jpg",
+      "commons_file": "File:Thai_peppers.jpg",
+      "artist": "Daniel Risacher",
+      "license": "CC BY-SA 3.0",
+      "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Thai_peppers.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "DADA_AYAM",
+      "name_en": "Chicken breast",
+      "file": "/ingredients/DADA_AYAM.jpg",
+      "commons_file": "File:Kycklingfilé.jpg",
+      "artist": "Dnor",
+      "license": "Public domain",
+      "license_url": null,
+      "description_url": "https://commons.wikimedia.org/wiki/File:Kycklingfil%C3%A9.jpg",
+      "fell_back": false
+    },
+    {
       "id": "DAGING_SAPI",
       "name_en": "Beef",
       "file": "/ingredients/DAGING_SAPI.jpg",
@@ -127,6 +193,39 @@
       "license": "CC BY-SA 2.5",
       "license_url": "https://creativecommons.org/licenses/by-sa/2.5",
       "description_url": "https://commons.wikimedia.org/wiki/File:Standing-rib-roast.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "DAGING_SAPI_GILING",
+      "name_en": "Ground beef",
+      "file": "/ingredients/DAGING_SAPI_GILING.jpg",
+      "commons_file": "File:Hackfleisch-1.jpg",
+      "artist": "No machine-readable author provided. Rainer Zenz assumed (based on copyright claims).",
+      "license": "CC BY-SA 3.0",
+      "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Hackfleisch-1.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "DAUN_BAWANG",
+      "name_en": "Spring onion",
+      "file": "/ingredients/DAUN_BAWANG.jpg",
+      "commons_file": "File:CSA-Red-Spring-Onions.jpg",
+      "artist": "Evan-Amos",
+      "license": "Public domain",
+      "license_url": null,
+      "description_url": "https://commons.wikimedia.org/wiki/File:CSA-Red-Spring-Onions.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "DAUN_JERUK",
+      "name_en": "Kaffir lime leaves",
+      "file": "/ingredients/DAUN_JERUK.jpg",
+      "commons_file": "File:Citrus_hystrix_fruit.jpg",
+      "artist": "Robyn Jay from Sydney, Australia",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Citrus_hystrix_fruit.jpg",
       "fell_back": false
     },
     {
@@ -185,6 +284,28 @@
       "fell_back": false
     },
     {
+      "id": "IKAN_KEMBUNG",
+      "name_en": "Indian mackerel",
+      "file": "/ingredients/IKAN_KEMBUNG.jpg",
+      "commons_file": "File:Rastrelliger_kanagurta_JNC2855.JPG",
+      "artist": "Jean-Lou Justine",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Rastrelliger_kanagurta_JNC2855.JPG",
+      "fell_back": false
+    },
+    {
+      "id": "IKAN_TONGKOL",
+      "name_en": "Kawakawa tuna",
+      "file": "/ingredients/IKAN_TONGKOL.jpg",
+      "commons_file": "File:Euthynnus_affinis_Maldives.JPG",
+      "artist": "Julien Bidet",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Euthynnus_affinis_Maldives.JPG",
+      "fell_back": false
+    },
+    {
       "id": "JAGUNG_MANIS",
       "name_en": "Sweet corn",
       "file": "/ingredients/JAGUNG_MANIS.jpg",
@@ -193,6 +314,50 @@
       "license": "Public domain",
       "license_url": null,
       "description_url": "https://commons.wikimedia.org/wiki/File:VegCorn.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "JAHE",
+      "name_en": "Ginger",
+      "file": "/ingredients/JAHE.jpg",
+      "commons_file": "File:Koeh-146-no_text.jpg",
+      "artist": "Franz Eugen Köhler, Köhler's Medizinal-Pflanzen",
+      "license": "Public domain",
+      "license_url": null,
+      "description_url": "https://commons.wikimedia.org/wiki/File:Koeh-146-no_text.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "JAHE_BUBUK",
+      "name_en": "Ground ginger",
+      "file": "/ingredients/JAHE_BUBUK.jpg",
+      "commons_file": "File:Ginger powder 2.jpg",
+      "artist": "경빈마마",
+      "license": "CC BY 2.0 kr",
+      "license_url": "https://creativecommons.org/licenses/by/2.0/kr/deed.en",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Ginger_powder_2.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "JAMUR_TIRAM",
+      "name_en": "Oyster mushroom",
+      "file": "/ingredients/JAMUR_TIRAM.jpg",
+      "commons_file": "File:Pleurotus_ostreatus_JPG7.jpg",
+      "artist": "voir ci-dessous / see below",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Pleurotus_ostreatus_JPG7.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "JERUK_NIPIS",
+      "name_en": "Key lime",
+      "file": "/ingredients/JERUK_NIPIS.jpg",
+      "commons_file": "File:Citrus_×_aurantiifolia_(Christm.)_Swingle_(51906868474).jpg",
+      "artist": "Dinesh Valke from Thane, India",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Citrus_%C3%97_aurantiifolia_(Christm.)_Swingle_(51906868474).jpg",
       "fell_back": false
     },
     {
@@ -207,6 +372,28 @@
       "fell_back": false
     },
     {
+      "id": "KANGKUNG",
+      "name_en": "Water spinach",
+      "file": "/ingredients/KANGKUNG.jpg",
+      "commons_file": "File:N_Ipoa_D1600.JPG",
+      "artist": "Eric Guinther",
+      "license": "CC BY-SA 3.0",
+      "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "description_url": "https://commons.wikimedia.org/wiki/File:N_Ipoa_D1600.JPG",
+      "fell_back": false
+    },
+    {
+      "id": "KECAP_ASIN",
+      "name_en": "Soy sauce",
+      "file": "/ingredients/KECAP_ASIN.jpg",
+      "commons_file": "File:Soy_sauce_2.jpg",
+      "artist": "국립국어원",
+      "license": "CC BY-SA 2.0 kr",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0/kr/deed.en",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Soy_sauce_2.jpg",
+      "fell_back": false
+    },
+    {
       "id": "KEJU_CHEDDAR",
       "name_en": "Cheddar cheese",
       "file": "/ingredients/KEJU_CHEDDAR.jpg",
@@ -215,6 +402,39 @@
       "license": "CC BY-SA 3.0",
       "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
       "description_url": "https://commons.wikimedia.org/wiki/File:Somerset-Cheddar.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "KEMANGI",
+      "name_en": "Lemon basil",
+      "file": "/ingredients/KEMANGI.jpg",
+      "commons_file": "File:Kemangi.jpg",
+      "artist": "Kembangraps",
+      "license": "CC BY-SA 3.0",
+      "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Kemangi.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "KEMBANG_KOL",
+      "name_en": "Cauliflower",
+      "file": "/ingredients/KEMBANG_KOL.jpg",
+      "commons_file": "File:Chou-fleur_02.jpg",
+      "artist": "Coyau",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Chou-fleur_02.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "KEMIRI",
+      "name_en": "Candlenut",
+      "file": "/ingredients/KEMIRI.jpg",
+      "commons_file": "File:Starr_020803-0119_Aleurites_moluccana.jpg",
+      "artist": "Forest & Kim Starr",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Starr_020803-0119_Aleurites_moluccana.jpg",
       "fell_back": false
     },
     {
@@ -229,6 +449,17 @@
       "fell_back": false
     },
     {
+      "id": "KETUMBAR_BUBUK",
+      "name_en": "Ground coriander",
+      "file": "/ingredients/KETUMBAR_BUBUK.jpg",
+      "commons_file": "File:Coriander Powder.jpg",
+      "artist": "Gaurav Dhwaj Khadka",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Coriander_Powder.jpg",
+      "fell_back": false
+    },
+    {
       "id": "KUBIS",
       "name_en": "Cabbage",
       "file": "/ingredients/KUBIS.jpg",
@@ -237,6 +468,17 @@
       "license": "GFDL 1.2",
       "license_url": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
       "description_url": "https://commons.wikimedia.org/wiki/File:Cabbage_and_cross_section_on_white.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "KUNYIT",
+      "name_en": "Turmeric",
+      "file": "/ingredients/KUNYIT.jpg",
+      "commons_file": "File:Turmeric_inflorescence.jpg",
+      "artist": "SKsiddhartthan",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Turmeric_inflorescence.jpg",
       "fell_back": false
     },
     {
@@ -251,6 +493,17 @@
       "fell_back": false
     },
     {
+      "id": "LENGKUAS",
+      "name_en": "Galangal",
+      "file": "/ingredients/LENGKUAS.jpg",
+      "commons_file": "File:Gardenology.org-IMG_7562_qsbg11mar.jpg",
+      "artist": "Raffi Kojian",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Gardenology.org-IMG_7562_qsbg11mar.jpg",
+      "fell_back": false
+    },
+    {
       "id": "MANGGA",
       "name_en": "Mango",
       "file": "/ingredients/MANGGA.jpg",
@@ -259,6 +512,28 @@
       "license": "CC BY-SA 4.0",
       "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
       "description_url": "https://commons.wikimedia.org/wiki/File:Mangos_-_single_and_halved.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "MARGARIN",
+      "name_en": "Margarine",
+      "file": "/ingredients/MARGARIN.jpg",
+      "commons_file": "File:Margarine.jpg",
+      "artist": "Unknown",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Margarine.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "MENTEGA",
+      "name_en": "Butter",
+      "file": "/ingredients/MENTEGA.jpg",
+      "commons_file": "File:Švédský_koláč_naruby_904_(cropped).JPG",
+      "artist": "Matěj Baťha",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:%C5%A0v%C3%A9dsk%C3%BD_kol%C3%A1%C4%8D_naruby_904_(cropped).JPG",
       "fell_back": false
     },
     {
@@ -273,6 +548,50 @@
       "fell_back": false
     },
     {
+      "id": "MIE_TELUR",
+      "name_en": "Egg noodles",
+      "file": "/ingredients/MIE_TELUR.jpg",
+      "commons_file": "File:Dalian_Liaoning_China_Noodlemaker-01.jpg",
+      "artist": "CEphoto, Uwe Aranas",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Dalian_Liaoning_China_Noodlemaker-01.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "MINYAK_GORENG",
+      "name_en": "Cooking oil",
+      "file": "/ingredients/MINYAK_GORENG.jpg",
+      "commons_file": "File:Olive_oil_from_Oneglia.jpg",
+      "artist": "Lemone",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Olive_oil_from_Oneglia.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "MINYAK_KELAPA",
+      "name_en": "Coconut oil",
+      "file": "/ingredients/MINYAK_KELAPA.jpg",
+      "commons_file": "File:Coconut_and_oil.jpg",
+      "artist": "Phu Thinh Co",
+      "license": "CC BY-SA 2.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Coconut_and_oil.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "MINYAK_WIJEN",
+      "name_en": "Sesame oil",
+      "file": "/ingredients/MINYAK_WIJEN.png",
+      "commons_file": "File:SesameSeedOil.png",
+      "artist": "Itineranttrader",
+      "license": "Public domain",
+      "license_url": null,
+      "description_url": "https://commons.wikimedia.org/wiki/File:SesameSeedOil.png",
+      "fell_back": false
+    },
+    {
       "id": "NANAS",
       "name_en": "Pineapple",
       "file": "/ingredients/NANAS.jpg",
@@ -281,6 +600,39 @@
       "license": "CC BY 3.0",
       "license_url": "https://creativecommons.org/licenses/by/3.0",
       "description_url": "https://commons.wikimedia.org/wiki/File:%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "PAHA_AYAM",
+      "name_en": "Chicken thigh",
+      "file": "/ingredients/PAHA_AYAM.jpg",
+      "commons_file": "File:Raw chicken thighs.jpg",
+      "artist": "gran",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Raw_chicken_thighs.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "PAKCOY",
+      "name_en": "Bok choy",
+      "file": "/ingredients/PAKCOY.jpg",
+      "commons_file": "File:Bok_Choy_(49553125456).jpg",
+      "artist": "spurekar",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Bok_Choy_(49553125456).jpg",
+      "fell_back": false
+    },
+    {
+      "id": "PAPRIKA",
+      "name_en": "Bell pepper",
+      "file": "/ingredients/PAPRIKA.jpg",
+      "commons_file": "File:Green-Yellow-Red-Pepper-2009.jpg",
+      "artist": "Kham Tran - www.khamtran.com",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Green-Yellow-Red-Pepper-2009.jpg",
       "fell_back": false
     },
     {
@@ -295,6 +647,50 @@
       "fell_back": false
     },
     {
+      "id": "PISANG",
+      "name_en": "Banana",
+      "file": "/ingredients/PISANG.jpg",
+      "commons_file": "File:Bananavarieties.jpg",
+      "artist": "TimothyPilgrim",
+      "license": "CC BY-SA 3.0",
+      "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Bananavarieties.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "SANTAN",
+      "name_en": "Coconut milk",
+      "file": "/ingredients/SANTAN.jpg",
+      "commons_file": "File:Cononut_milk.JPG",
+      "artist": "S Sepp",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Cononut_milk.JPG",
+      "fell_back": false
+    },
+    {
+      "id": "SAUS_SAMBAL",
+      "name_en": "Chili sauce",
+      "file": "/ingredients/SAUS_SAMBAL.jpg",
+      "commons_file": "File:Sambal_cobek.JPG",
+      "artist": "Midori",
+      "license": "CC BY 3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Sambal_cobek.JPG",
+      "fell_back": false
+    },
+    {
+      "id": "SAUS_TIRAM",
+      "name_en": "Oyster sauce",
+      "file": "/ingredients/SAUS_TIRAM.jpg",
+      "commons_file": "File:OysterSauce2.jpg",
+      "artist": "Gossipguy",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:OysterSauce2.jpg",
+      "fell_back": false
+    },
+    {
       "id": "SAUS_TOMAT",
       "name_en": "Tomato sauce",
       "file": "/ingredients/SAUS_TOMAT.jpg",
@@ -303,6 +699,28 @@
       "license": "CC0",
       "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
       "description_url": "https://commons.wikimedia.org/wiki/File:Fresh_Tomato_Sauce_(Unsplash).jpg",
+      "fell_back": false
+    },
+    {
+      "id": "SAWI_HIJAU",
+      "name_en": "Mustard greens",
+      "file": "/ingredients/SAWI_HIJAU.jpg",
+      "commons_file": "File:Brassica_juncea_-_Köhler–s_Medizinal-Pflanzen-168.jpg",
+      "artist": "Walther Otto Müller",
+      "license": "Public domain",
+      "license_url": null,
+      "description_url": "https://commons.wikimedia.org/wiki/File:Brassica_juncea_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-168.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "SAWI_PUTIH",
+      "name_en": "Napa cabbage",
+      "file": "/ingredients/SAWI_PUTIH.png",
+      "commons_file": "File:Napa_cabbages.png",
+      "artist": "Bayartai",
+      "license": "CC0",
+      "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Napa_cabbages.png",
       "fell_back": false
     },
     {
@@ -317,6 +735,17 @@
       "fell_back": false
     },
     {
+      "id": "SEMANGKA",
+      "name_en": "Watermelon",
+      "file": "/ingredients/SEMANGKA.jpg",
+      "commons_file": "File:Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg",
+      "artist": "Fred Hsu ( Wikipedia:User:Fred Hsu on en.wikipedia )",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg",
+      "fell_back": false
+    },
+    {
       "id": "SERAI",
       "name_en": "Lemongrass",
       "file": "/ingredients/SERAI.jpg",
@@ -328,6 +757,61 @@
       "fell_back": false
     },
     {
+      "id": "SINGKONG",
+      "name_en": "Cassava",
+      "file": "/ingredients/SINGKONG.jpg",
+      "commons_file": "File:Manihot_esculenta_-_Köhler–s_Medizinal-Pflanzen-090.jpg",
+      "artist": "Franz Eugen Köhler, Köhlers Medizinal-Pflanzen",
+      "license": "Public domain",
+      "license_url": null,
+      "description_url": "https://commons.wikimedia.org/wiki/File:Manihot_esculenta_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-090.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "SUSU_SAPI",
+      "name_en": "Cow's milk",
+      "file": "/ingredients/SUSU_SAPI.jpg",
+      "commons_file": "File:Glass_of_Milk_(33657535532).jpg",
+      "artist": "NIAID",
+      "license": "CC BY 2.0",
+      "license_url": "https://creativecommons.org/licenses/by/2.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Glass_of_Milk_(33657535532).jpg",
+      "fell_back": false
+    },
+    {
+      "id": "TAHU",
+      "name_en": "Tofu",
+      "file": "/ingredients/TAHU.jpg",
+      "commons_file": "File:Japanese_SilkyTofu_(Kinugoshi_Tofu).JPG",
+      "artist": "DryPot",
+      "license": "CC BY-SA 3.0",
+      "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Japanese_SilkyTofu_(Kinugoshi_Tofu).JPG",
+      "fell_back": false
+    },
+    {
+      "id": "TAUGE",
+      "name_en": "Bean sprouts",
+      "file": "/ingredients/TAUGE.jpg",
+      "commons_file": "File:Organic_mixed_beans_shoots.jpg",
+      "artist": "Unknown",
+      "license": "CC BY-SA 3.0",
+      "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Organic_mixed_beans_shoots.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "TELUR_AYAM",
+      "name_en": "Chicken egg",
+      "file": "/ingredients/TELUR_AYAM.jpg",
+      "commons_file": "File:Huevo_frito.jpg",
+      "artist": "Horacio Cambeiro",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Huevo_frito.jpg",
+      "fell_back": false
+    },
+    {
       "id": "TEMPE",
       "name_en": "Tempeh",
       "file": "/ingredients/TEMPE.jpg",
@@ -336,6 +820,39 @@
       "license": "CC BY-SA 2.0",
       "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
       "description_url": "https://commons.wikimedia.org/wiki/File:Tempeh_(8681605421).jpg",
+      "fell_back": false
+    },
+    {
+      "id": "TEPUNG_TERIGU",
+      "name_en": "Wheat flour",
+      "file": "/ingredients/TEPUNG_TERIGU.jpg",
+      "commons_file": "File:Wheat-flour.jpg",
+      "artist": "هارون يحيى",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Wheat-flour.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "TERONG",
+      "name_en": "Eggplant",
+      "file": "/ingredients/TERONG.jpg",
+      "commons_file": "File:Solanum_melongena_24_08_2012_(1).JPG",
+      "artist": "Joydeep",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Solanum_melongena_24_08_2012_(1).JPG",
+      "fell_back": false
+    },
+    {
+      "id": "TIMUN",
+      "name_en": "Cucumber",
+      "file": "/ingredients/TIMUN.jpg",
+      "commons_file": "File:ARS_cucumber.jpg",
+      "artist": "Stephen Ausmus, USDA ARS",
+      "license": "Public domain",
+      "license_url": null,
+      "description_url": "https://commons.wikimedia.org/wiki/File:ARS_cucumber.jpg",
       "fell_back": false
     },
     {
@@ -358,6 +875,17 @@
       "license": "CC BY-SA 3.0",
       "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
       "description_url": "https://commons.wikimedia.org/wiki/File:Tomates_cerises_Luc_Viatour.jpg",
+      "fell_back": false
+    },
+    {
+      "id": "UBI_JALAR",
+      "name_en": "Sweet potato",
+      "file": "/ingredients/UBI_JALAR.jpg",
+      "commons_file": "File:Ipomoea_batatas_006.JPG",
+      "artist": "Llez",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "description_url": "https://commons.wikimedia.org/wiki/File:Ipomoea_batatas_006.JPG",
       "fell_back": false
     },
     {

@@ -12,7 +12,7 @@
 // into db/data/images.json, because most of them are CC-BY-SA: using them
 // without the credit is a licence breach, so the credit travels with the file
 // rather than being reconstructed later from memory.
-import { existsSync } from "node:fs";
+import { existsSync, rmSync } from "node:fs";
 import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ENGLISH } from "./catalog";
@@ -69,7 +69,31 @@ type Credit = {
   fell_back: boolean;
 };
 
-async function api(host: string, params: Record<string, string>): Promise<any> {
+/**
+ * One MediaWiki page, as much of it as either caller needs.
+ *
+ * Typed loosely on purpose: `formatversion: 2` guarantees `query.pages` is an
+ * array, but everything under it is optional in a way that matters — a title
+ * that resolves to nothing carries `missing`, an article with no picture simply
+ * has no `pageimage`, and extmetadata is a bag whose keys depend on what the
+ * uploader filled in. Every read below checks before it trusts.
+ */
+type WikiResponse = {
+  query?: {
+    pages?: {
+      missing?: boolean;
+      pageimage?: string;
+      imageinfo?: {
+        url?: string;
+        thumburl?: string;
+        descriptionurl?: string;
+        extmetadata?: Record<string, { value?: string } | undefined>;
+      }[];
+    }[];
+  };
+};
+
+async function api(host: string, params: Record<string, string>): Promise<WikiResponse> {
   const url = `https://${host}/w/api.php?${new URLSearchParams({
     format: "json",
     formatversion: "2",
@@ -77,7 +101,7 @@ async function api(host: string, params: Record<string, string>): Promise<any> {
   })}`;
   const response = await politeFetch(url);
   if (!response.ok) throw new Error(`${host} answered HTTP ${response.status}`);
-  return response.json();
+  return response.json() as Promise<WikiResponse>;
 }
 
 /** The `File:…` an article leads with, or null if it has no lead image. */
@@ -111,11 +135,16 @@ async function fileInfo(file: string): Promise<FileInfo | null> {
   const info = page.imageinfo?.[0];
   if (!info) return null;
 
+  // thumburl is absent when the original is already narrower than the requested
+  // width — then the original IS the thumbnail. Neither means there is nothing
+  // to download: treat it as "no photo" rather than fetching undefined, which is
+  // what this did while the response was typed `any`.
+  const url = info.thumburl ?? info.url;
+  if (!url) return null;
+
   const meta = info.extmetadata ?? {};
   return {
-    // thumburl is absent when the original is already narrower than the
-    // requested width — then the original IS the thumbnail.
-    url: info.thumburl ?? info.url,
+    url,
     artist: plain(meta.Artist?.value) || "Unknown",
     license: plain(meta.LicenseShortName?.value) || "See Commons",
     licenseUrl: meta.LicenseUrl?.value ?? null,
@@ -165,10 +194,62 @@ if (existsSync(creditsFile)) {
   }
 }
 
+// Having A photo is not the same as having the RIGHT one. When an entry names a
+// `commonsFile` and the one on disk isn't it, the catalog has been corrected
+// since — re-fetch rather than skip.
+//
+// This is not hypothetical: the first four overrides written here were guessed
+// filenames that did not exist, so each fell back to its article's lead image
+// and all three chicken cuts ended up sharing one photo of a market stall. Once
+// the real names were found, a resume that only asked "is there a file?" would
+// have kept every one of those wrong photos forever.
+for (const [id, entry] of Object.entries(ENGLISH)) {
+  const row = done.get(id);
+  if (row && entry.commonsFile && row.commons_file !== entry.commonsFile) {
+    console.log(`  ~ ${id}: override changed (${row.commons_file} -> ${entry.commonsFile})`);
+    done.delete(id);
+    // The old file goes with its credit. Dropping only the row leaves the
+    // superseded photo on disk with nothing to say who took it — and if the
+    // re-fetch then fails (a rate limit is enough), that orphan is what gets
+    // committed: an uncredited CC image, of the wrong thing, that the build
+    // correctly refuses to use. Nothing should outlive its licence.
+    rmSync(join(IMAGE_DIR, basename(row.file)), { force: true });
+  }
+}
+
 const failures: string[] = [];
 const fresh: Credit[] = [];
 const entries = Object.entries(ENGLISH);
 const todo = entries.filter(([id]) => !done.has(id));
+
+/**
+ * The manifest, as it stands.
+ *
+ * Written after every photo rather than once at the end, and that is not
+ * belt-and-braces: this run takes minutes, and the first version wrote the file
+ * last — so when it was killed 25 photos in, those 25 sat in public/ with no
+ * record of who took them. Uncredited is worse than absent. A photo whose
+ * licence we can't name is one we may not ship, and the build reads this file to
+ * decide, so an interrupted run left work that had to be thrown away and done
+ * again. Now the credit lands with the file.
+ */
+async function writeCredits(): Promise<void> {
+  const rows = [...done.values(), ...fresh].sort((a, b) => a.id.localeCompare(b.id));
+  await writeJson(creditsFile, {
+    schema_version: 1,
+    generated_at: STAMP,
+    source: {
+      dataset: "Wikimedia Commons, via English Wikipedia lead images",
+      url: "https://commons.wikimedia.org/",
+      license:
+        "Per-file — see `license` on each row. Most are CC BY-SA and REQUIRE the author credit to be shown wherever the photo is.",
+    },
+    count: rows.length,
+    images: rows,
+  });
+}
+
+const STAMP = new Date().toISOString();
 
 console.log(
   `${entries.length} ingredients: ${done.size} already have a photo, resolving ${todo.length}…\n`,
@@ -223,6 +304,8 @@ for (const [id, entry] of todo) {
       fell_back: fellBack,
     });
 
+    await writeCredits();
+
     const kb = Math.round(bytes.byteLength / 1024);
     console.log(`  ${id.padEnd(20)} ${entry.nameEn.padEnd(22)} ${String(kb).padStart(4)}kB  ${info.license}`);
   } catch (error) {
@@ -231,24 +314,11 @@ for (const [id, entry] of todo) {
   await sleep(PAUSE_MS);
 }
 
-const credits = [...done.values(), ...fresh].sort((a, b) => a.id.localeCompare(b.id));
-
-const out = creditsFile;
-await writeJson(out, {
-  schema_version: 1,
-  generated_at: new Date().toISOString(),
-  source: {
-    dataset: "Wikimedia Commons, via English Wikipedia lead images",
-    url: "https://commons.wikimedia.org/",
-    license:
-      "Per-file — see `license` on each row. Most are CC BY-SA and REQUIRE the author credit to be shown wherever the photo is.",
-  },
-  count: credits.length,
-  images: credits,
-});
+await writeCredits();
+const credits = [...done.values(), ...fresh];
 
 console.log(`\n${credits.length}/${entries.length} photos -> ${IMAGE_DIR} (${fresh.length} new)`);
-console.log(`Credits -> ${out}`);
+console.log(`Credits -> ${creditsFile}`);
 
 const licences = new Map<string, number>();
 for (const credit of credits) licences.set(credit.license, (licences.get(credit.license) ?? 0) + 1);

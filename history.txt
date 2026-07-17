@@ -81,3 +81,6 @@ SELECT region, count() FROM surplus GROUP BY region;
 SELECT username FROM user WHERE string::starts_with(username ?? '', 'vcheck_');
 DELETE user WHERE string::starts_with(username ?? '', 'vcheck_');
 SELECT count() FROM user GROUP ALL;
+SELECT vendor.name AS shop, region, ingredient, quantity_kg, status FROM listing WHERE region = 'JAKARTA' AND status = 'active' ORDER BY ingredient;
+-- what browseRegion returns (its exact WHERE), joined to the sold view
+SELECT ingredient, vendor.name AS shop, quantity_kg, (SELECT VALUE qty_kg FROM sold WHERE listing = $parent.id) AS sold_kg FROM listing WHERE region = 'JAKARTA' AND status = 'active' AND quantity_kg > 0 ORDER BY ingredient;

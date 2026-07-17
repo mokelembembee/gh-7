@@ -36,7 +36,7 @@ import { cn } from "@/lib/utils";
 import { UserAvatar } from "./avatar";
 import { IngredientPicker } from "./ingredient-picker";
 import { PatunganForm } from "./patungan-form";
-import { nameOf, useCookSession, useIngredientCatalog } from "./use-cook";
+import { nameOf, useCookSession, useIngredientCatalog, useMyKitchen } from "./use-cook";
 import { useClaimUnlock } from "./use-unlocked-recipes";
 
 // ---------------------------------------------------------------------------
@@ -63,6 +63,8 @@ export function CookBubble({ bubble }: { bubble: RichBubble }) {
   // bubble in the timeline (see useMyConstraints) — this mounts once per Si Mas
   // message on screen.
   const profile = useMyConstraints();
+  // What they own, to start the fridge picker off with — see `initial` below.
+  const kitchen = useMyKitchen();
   const [picking, setPicking] = useState(false);
   const [splitting, setSplitting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -196,7 +198,18 @@ export function CookBubble({ bubble }: { bubble: RichBubble }) {
       {picking && profile ? (
         <IngredientPicker
           catalog={catalog}
-          initial={session.pantry[meId] ?? []}
+          // Their answer if they've given one, otherwise their kitchen — the
+          // Items tab already knows what they own, so the common case is
+          // confirming a filled-in box rather than retyping it.
+          //
+          // `??`, not a merge, and the order is the point: once someone has told
+          // this room what they have, that IS the answer. Folding the kitchen
+          // back in on reopen would re-add the cabbage they just took off,
+          // because owning a thing and bringing it tonight are different claims
+          // (db/schema.surql). Same reasoning as initialConstraints below.
+          //
+          // Still only a starting point: it fills the box, they press the button.
+          initial={session.pantry[meId] ?? kitchen ?? []}
           // Tonight's answer if they've already given one, else their standing
           // profile, else the permissive defaults. The order matters: someone
           // reopening the picker to fix their fridge must not find the diet
@@ -963,7 +976,7 @@ function RevealBubble({
  * on `live`: a spent bubble is the record of what the room cooked, and a record
  * you can only read the first step of is not one.
  */
-export function StepWalker({ steps }: { steps: string[] }) {
+function StepWalker({ steps }: { steps: string[] }) {
   const [at, setAt] = useState(0);
   // Clamped on read rather than reset from an effect, exactly like the shopping
   // list's pages: a reroll can swap a shorter method in under a reader who is on

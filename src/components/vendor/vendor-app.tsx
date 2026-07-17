@@ -90,9 +90,7 @@ export function VendorApp() {
 
   return (
     <AppShell
-      // The shop's name is this app's name, the way "MasAsk" is the chat's: it
-      // is the one thing true on every tab here.
-      title={profile.name}
+      title="MasAsk"
       value={tab}
       onValueChange={(next) => {
         setError(null);

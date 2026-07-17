@@ -119,6 +119,39 @@ DEFINE FIELD OVERWRITE prefs.tools ON user TYPE option<array<record<tool>>>;
 DEFINE FIELD OVERWRITE pantry ON user TYPE array<record<ingredient>> DEFAULT []
     PERMISSIONS FOR select WHERE id = $auth.id;
 
+-- Backfill, because DEFAULT IS NOT A MIGRATION.
+--
+-- DEFAULT fills a field when a record is CREATED. It does nothing for records
+-- that already exist, so every user who predates a field added above still has
+-- it as NONE — and since these are not option<>, those rows can no longer be
+-- WRITTEN AT ALL: any `UPSERT ... MERGE` re-validates the whole record and
+-- fails coercion on a field it never touched. 103 of the 111 users here were in
+-- that state, and it is what `bun run db:seed` died on, on the demo tenants,
+-- complaining about a field the seed does not set.
+--
+-- `?? ` and not a bare assignment: a plain `SET prefs = {}` would erase the real
+-- preferences of every user who has some. Each clause fills only what is
+-- missing, so this is safe to run against live data — which it must be, since
+-- db:migrate runs it on every deploy.
+--
+-- The literals repeat the DEFAULTs above and MUST be kept in step with them.
+-- SurrealDB has no "re-apply defaults", and setting `prefs = {}` does not
+-- cascade to the nested fields — prefs.avoid comes back NONE and fails on its
+-- own. Hence one statement, naming each one.
+--
+-- Idempotent: matches nothing once it has run.
+UPDATE user SET
+    prefs = prefs ?? {},
+    prefs.skill_level = prefs.skill_level ?? 5,
+    prefs.diet = prefs.diet ?? 'bebas',
+    prefs.avoid = prefs.avoid ?? [],
+    pantry = pantry ?? []
+WHERE prefs = NONE
+   OR prefs.skill_level = NONE
+   OR prefs.diet = NONE
+   OR prefs.avoid = NONE
+   OR pantry = NONE;
+
 DEFINE INDEX OVERWRITE user_username ON user FIELDS username UNIQUE;
 DEFINE INDEX OVERWRITE user_google_sub ON user FIELDS google_sub UNIQUE;
 

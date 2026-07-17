@@ -49,7 +49,14 @@ export function IngredientPicker({
   onClose: () => void;
   onSubmit: (ids: string[], constraints: MemberConstraints) => Promise<void>;
 }) {
-  const [picked, setPicked] = useState<string[]>(initial);
+  // Trimmed to the cap, not trusted to be under it. `initial` is now a whole
+  // kitchen when the member hasn't answered yet (cook-bubble.tsx), and a kitchen
+  // has no 15-item limit — the Items tab is a list of what you own. Handing 40
+  // of them straight to the dialog would disable the search, show "40/15", and
+  // then lose the lot to a 400 from the server's own MAX_PANTRY_ITEMS when they
+  // pressed the button. Capping here rather than at the caller keeps it true for
+  // every caller.
+  const [picked, setPicked] = useState<string[]>(() => initial.slice(0, MAX_ITEMS));
   const [diet, setDiet] = useState(initialConstraints.diet);
   const [avoid, setAvoid] = useState<string[]>(initialConstraints.avoid);
   const [editing, setEditing] = useState(false);

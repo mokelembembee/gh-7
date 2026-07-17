@@ -91,9 +91,18 @@ means adding a catalog row.
     {
       "id": "KUBIS",
       "name": "Kubis",
-      "aliases": ["kol", "kubis putih", "kobis", "kol putih"],
+      "name_en": "Cabbage",
+      "aliases": ["kubis", "kol", "kubis putih", "kobis", "kol putih"],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/KUBIS.jpg",
+      "image_credit": {
+        "artist": "Fir0002",
+        "license": "GFDL 1.2",
+        "license_url": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
+        "source": "https://commons.wikimedia.org/wiki/File:Cabbage_and_cross_section_on_white.jpg"
+      },
       "nutrition": {
         "basis": "per 100 g",
         "values": { "energy_kcal": 25, "vitamin_c_mg": 36.6 /* ...14 nutrients */ },
@@ -115,7 +124,17 @@ means adding a catalog row.
 }
 ```
 
-Keys are English (they are code identifiers); values are Indonesian.
+Keys are English (they are code identifiers). Values come in two languages, and
+which is which matters:
+
+- **Indonesian is the key language.** `name` derives `id` (see above) and is what
+  the Cookpad matcher reads recipe lines against, so renaming a row rekeys the
+  database and breaks recipe matching in one move. `aliases` repeats `name` for
+  that reason, and stays Indonesian: someone at an open fridge types "wortel".
+- **English is the display language.** `name_en` / `category_label_en` are what
+  the app shows, because the UI is English. The server projects them as `name` /
+  `category_label` (`src/server/recipes.ts`), so no screen chooses — which is
+  also why `ingredient:KUBIS` shows up as "Cabbage".
 
 `min_days` / `max_days` are normalised for date arithmetic. `text` is the
 Indonesian rendering. FoodKeeper also uses non-numeric metrics, which have no

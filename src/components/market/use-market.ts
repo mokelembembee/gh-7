@@ -115,34 +115,53 @@ export function useMarket() {
 // what the market has, for the rest of the app
 // ---------------------------------------------------------------------------
 
-/** Shared so an unloaded and a failed market are the same stable reference. */
+/** Shared, so an unloaded, a regionless and a failed market are one reference. */
 const NOTHING: ReadonlySet<string> = new Set();
 
-let stocked: Promise<ReadonlySet<string>> | null = null;
+/**
+ * Keyed by region, and pointedly NOT memoised for a cook who has none.
+ *
+ * The region and the shelf hanging off it go stale for different reasons, and
+ * keying on it is what covers both. A cook who moves JAKARTA -> BANDUNG stops
+ * being offered Jakarta's stock. And one who has no region — the onboarding
+ * default is "somewhere else" — gets asked again the moment they pick one,
+ * rather than spending the session behind a cached empty shelf: `putPrefs` drops
+ * the prefs cache but cannot reach this one, because use-prefs importing this
+ * module back is the import cycle this module's own `loadPrefs` call creates.
+ */
+let stocked: { region: string; ids: Promise<ReadonlySet<string>> } | null = null;
 
 function loadStocked(): Promise<ReadonlySet<string>> {
-  stocked ??= loadPrefs()
-    .then(async ({ prefs }) => {
-      // No region, no market — the same answer /market itself gives, rather
-      // than another city's shelves. See useMarket.
-      if (!prefs.region) return NOTHING;
-      const { shops } = await apiFetch<{ shops: Shop[] }>(
-        `/api/market?region=${encodeURIComponent(prefs.region)}`,
-      );
+  // `loadPrefs` is itself cached and dropped by its own writers, so the region
+  // read here is always the current one — this is a cache lookup, not a fetch.
+  return loadPrefs().then(({ prefs }) => {
+    const region = prefs.region;
+    // No region, no market — the same answer /market itself gives, rather than
+    // another city's shelves. See useMarket.
+    if (!region) return NOTHING;
+    if (stocked?.region !== region) stocked = { region, ids: fetchStocked(region) };
+    return stocked.ids;
+  });
+}
+
+function fetchStocked(region: string): Promise<ReadonlySet<string>> {
+  return apiFetch<{ shops: Shop[] }>(`/api/market?region=${encodeURIComponent(region)}`)
+    .then(({ shops }) =>
       // `remainingKg`, not `quantityKg`. browseRegion drops a shop whose whole
       // shelf is spoken for, but a shop with one kilo of kubis left still
       // carries its sold-out pakcoy listing — and sold-out is not buyable.
-      return new Set(
-        shops.flatMap((shop) =>
-          shop.listings.filter((row) => row.remainingKg > 0).map((row) => row.ingredient),
-        ),
-      );
-    })
+      shops.flatMap((shop) =>
+        shop.listings.filter((row) => row.remainingKg > 0).map((row) => row.ingredient),
+      ),
+    )
+    .then((ids) => new Set(ids))
     .catch((err: unknown) => {
-      stocked = null; // a blip must not be cached for the life of the tab
+      // Only if it is still OURS. A blip must not be cached for the life of the
+      // tab, but nor should a failed JAKARTA drop a good BANDUNG that replaced
+      // it while this was in flight.
+      if (stocked?.region === region) stocked = null;
       throw err;
     });
-  return stocked;
 }
 
 /**

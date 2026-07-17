@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-07-16T13:04:39.746Z",
+  "generated_at": "2026-07-17T12:57:09.542Z",
   "sources": [
     {
       "dataset": "USDA FoodData Central — SR Legacy",
@@ -19,7 +19,8 @@
   ],
   "notes": {
     "id": "SCREAMING_SNAKE_CASE, derived from `name`. Stable primary key.",
-    "names": "`name`/`aliases`/`*_label` are Indonesian. Free-text `tips_en` is left in the source English rather than machine-translated.",
+    "names": "`name`/`aliases`/`category_label` are Indonesian; `name_en`/`category_label_en` are what the app displays. The Indonesian is the KEY language — `id` derives from `name` and the Cookpad matcher reads recipe lines against `name`/`aliases`, so renaming a row rekeys the database. `aliases` includes `name` for that reason. Free-text `tips_en` is left in the source English rather than machine-translated.",
+    "images": "`image`/`image_credit` come from Wikimedia Commons via `bun run data:images` and are null when no photo resolved. Most are CC-BY-SA: showing one without its `image_credit.artist` is a licence breach — the app credits them at /credits.",
     "coverage": "Curated for Indonesian home cooking. `nutrition: null` or `storage: null` means the source has no equivalent — see `note`."
   },
   "count": 84,
@@ -27,6 +28,7 @@
     {
       "id": "ALPUKAT",
       "name": "Alpukat",
+      "name_en": "Avocado",
       "aliases": [
         "alpukat",
         "avokad",
@@ -34,6 +36,14 @@
       ],
       "category": "BUAH",
       "category_label": "Buah",
+      "category_label_en": "Fruit",
+      "image": "/ingredients/ALPUKAT.jpg",
+      "image_credit": {
+        "artist": "B.navez",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Persea_americana_fruit_2.JPG"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -118,11 +128,20 @@
     {
       "id": "APEL",
       "name": "Apel",
+      "name_en": "Apple",
       "aliases": [
         "apel"
       ],
       "category": "BUAH",
       "category_label": "Buah",
+      "category_label_en": "Fruit",
+      "image": "/ingredients/APEL.jpg",
+      "image_credit": {
+        "artist": "fir0002 flagstaffotos [at] gmail.com Canon 20D + Sigma 150mm f/2.8",
+        "license": "GFDL 1.2",
+        "license_url": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
+        "source": "https://commons.wikimedia.org/wiki/File:Pink_lady_and_cross_section.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -206,6 +225,7 @@
     {
       "id": "ASAM_JAWA",
       "name": "Asam jawa",
+      "name_en": "Tamarind",
       "aliases": [
         "asam jawa",
         "asem jawa",
@@ -213,6 +233,14 @@
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/ASAM_JAWA.jpg",
+      "image_credit": {
+        "artist": "B.navez",
+        "license": "CC BY 2.5",
+        "license_url": "https://creativecommons.org/licenses/by/2.5",
+        "source": "https://commons.wikimedia.org/wiki/File:Tamarindus_indica_pods.JPG"
+      },
       "diet": "nabati",
       "note": "Gizi memakai asam segar; penyimpanan memakai pasta asam kemasan.",
       "nutrition": {
@@ -296,14 +324,23 @@
     {
       "id": "AYAM_UTUH",
       "name": "Ayam utuh",
+      "name_en": "Whole chicken",
       "aliases": [
-        "ayam",
         "ayam utuh",
+        "ayam",
         "ayam kampung",
         "daging ayam"
       ],
       "category": "PROTEIN_HEWANI",
       "category_label": "Protein hewani",
+      "category_label_en": "Meat & fish",
+      "image": "/ingredients/AYAM_UTUH.jpg",
+      "image_credit": {
+        "artist": "Tomás Castelazo",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Chickens_in_market.jpg"
+      },
       "diet": "daging",
       "note": "Gizi memakai dada ayam tanpa kulit sebagai perkiraan.",
       "nutrition": {
@@ -378,12 +415,21 @@
     {
       "id": "BAWANG_BOMBAY",
       "name": "Bawang bombay",
+      "name_en": "Onion",
       "aliases": [
         "bawang bombay",
         "bombay"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/BAWANG_BOMBAY.jpg",
+      "image_credit": {
+        "artist": "Colin",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Mixed_onions.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -466,12 +512,21 @@
     {
       "id": "BAWANG_MERAH",
       "name": "Bawang merah",
+      "name_en": "Shallot",
       "aliases": [
         "bawang merah",
         "brambang"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/BAWANG_MERAH.jpg",
+      "image_credit": {
+        "artist": "No machine-readable author provided. Charles P. assumed (based on copyright claims).",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Shallots_-_sliced_and_whole.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -554,11 +609,20 @@
     {
       "id": "BAWANG_PUTIH",
       "name": "Bawang putih",
+      "name_en": "Garlic",
       "aliases": [
         "bawang putih"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/BAWANG_PUTIH.jpg",
+      "image_credit": {
+        "artist": "Unknown",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Allium_sativum_Woodwill_1793.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -641,12 +705,21 @@
     {
       "id": "BAYAM",
       "name": "Bayam",
+      "name_en": "Spinach",
       "aliases": [
         "bayam",
         "bayam hijau"
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/BAYAM.jpg",
+      "image_credit": {
+        "artist": "Rasbak",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Spinacia_oleracea_Spinazie_bloeiend.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -720,6 +793,7 @@
     {
       "id": "BERAS",
       "name": "Beras",
+      "name_en": "Rice",
       "aliases": [
         "beras",
         "nasi",
@@ -727,6 +801,14 @@
       ],
       "category": "BAHAN_POKOK",
       "category_label": "Bahan pokok",
+      "category_label_en": "Staples",
+      "image": "/ingredients/BERAS.jpg",
+      "image_credit": {
+        "artist": "China News Service",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:20201102.Hengnan.Hybrid_rice_Sanyou-1.6.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -809,6 +891,7 @@
     {
       "id": "BIHUN",
       "name": "Bihun",
+      "name_en": "Rice vermicelli",
       "aliases": [
         "bihun",
         "soun",
@@ -816,6 +899,14 @@
       ],
       "category": "BAHAN_POKOK",
       "category_label": "Bahan pokok",
+      "category_label_en": "Staples",
+      "image": "/ingredients/BIHUN.jpg",
+      "image_credit": {
+        "artist": "Popo le Chien",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Rice_vermicelli.jpg"
+      },
       "diet": "nabati",
       "note": "SR Legacy hanya memuat bihun sebagai bumbu instan campuran, bukan bihun kering polos.",
       "nutrition": null,
@@ -851,11 +942,20 @@
     {
       "id": "BROKOLI",
       "name": "Brokoli",
+      "name_en": "Broccoli",
       "aliases": [
         "brokoli"
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/BROKOLI.jpg",
+      "image_credit": {
+        "artist": "Fir0002",
+        "license": "GFDL 1.2",
+        "license_url": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
+        "source": "https://commons.wikimedia.org/wiki/File:Broccoli_and_cross_section_edit.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -929,12 +1029,21 @@
     {
       "id": "BUNCIS",
       "name": "Buncis",
+      "name_en": "Green beans",
       "aliases": [
         "buncis",
         "kacang buncis"
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/BUNCIS.jpg",
+      "image_credit": {
+        "artist": "Unknown",
+        "license": "GFDL 1.2",
+        "license_url": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
+        "source": "https://commons.wikimedia.org/wiki/File:Heaps_of_beans.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -1008,7 +1117,9 @@
     {
       "id": "CABAI_KERITING",
       "name": "Cabai keriting",
+      "name_en": "Curly red chili",
       "aliases": [
+        "cabai keriting",
         "cabe keriting",
         "cabai merah keriting",
         "cabe merah keriting",
@@ -1016,6 +1127,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/CABAI_KERITING.jpg",
+      "image_credit": {
+        "artist": "Franz Eugen Köhler, Köhler's Medizinal-Pflanzen",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Capsicum_annuum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-027.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -1091,13 +1210,23 @@
     {
       "id": "CABAI_MERAH_BESAR",
       "name": "Cabai merah besar",
+      "name_en": "Large red chili",
       "aliases": [
+        "cabai merah besar",
         "cabe merah besar",
         "cabai merah",
         "cabe merah"
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/CABAI_MERAH_BESAR.jpg",
+      "image_credit": {
+        "artist": "Franz Eugen Köhler, Köhler's Medizinal-Pflanzen",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Capsicum_annuum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-027.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -1173,7 +1302,9 @@
     {
       "id": "CABAI_RAWIT",
       "name": "Cabai rawit",
+      "name_en": "Bird's eye chili",
       "aliases": [
+        "cabai rawit",
         "cabe rawit",
         "rawit",
         "cabai rawit merah",
@@ -1181,6 +1312,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/CABAI_RAWIT.jpg",
+      "image_credit": {
+        "artist": "Daniel Risacher",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Thai_peppers.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -1256,6 +1395,7 @@
     {
       "id": "DADA_AYAM",
       "name": "Dada ayam",
+      "name_en": "Chicken breast",
       "aliases": [
         "dada ayam",
         "fillet ayam",
@@ -1263,6 +1403,14 @@
       ],
       "category": "PROTEIN_HEWANI",
       "category_label": "Protein hewani",
+      "category_label_en": "Meat & fish",
+      "image": "/ingredients/DADA_AYAM.jpg",
+      "image_credit": {
+        "artist": "Dnor",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Kycklingfil%C3%A9.jpg"
+      },
       "diet": "daging",
       "nutrition": {
         "basis": "per 100 g",
@@ -1336,6 +1484,7 @@
     {
       "id": "DAGING_SAPI",
       "name": "Daging sapi",
+      "name_en": "Beef",
       "aliases": [
         "daging sapi",
         "sapi",
@@ -1344,6 +1493,14 @@
       ],
       "category": "PROTEIN_HEWANI",
       "category_label": "Protein hewani",
+      "category_label_en": "Meat & fish",
+      "image": "/ingredients/DAGING_SAPI.jpg",
+      "image_credit": {
+        "artist": "Michael C. Berch, aka MCB at en.wikipedia",
+        "license": "CC BY-SA 2.5",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.5",
+        "source": "https://commons.wikimedia.org/wiki/File:Standing-rib-roast.jpg"
+      },
       "diet": "daging",
       "nutrition": {
         "basis": "per 100 g",
@@ -1417,6 +1574,7 @@
     {
       "id": "DAGING_SAPI_GILING",
       "name": "Daging sapi giling",
+      "name_en": "Ground beef",
       "aliases": [
         "daging sapi giling",
         "sapi giling",
@@ -1424,6 +1582,14 @@
       ],
       "category": "PROTEIN_HEWANI",
       "category_label": "Protein hewani",
+      "category_label_en": "Meat & fish",
+      "image": "/ingredients/DAGING_SAPI_GILING.jpg",
+      "image_credit": {
+        "artist": "No machine-readable author provided. Rainer Zenz assumed (based on copyright claims).",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Hackfleisch-1.jpg"
+      },
       "diet": "daging",
       "nutrition": {
         "basis": "per 100 g",
@@ -1497,6 +1663,7 @@
     {
       "id": "DAUN_BAWANG",
       "name": "Daun bawang",
+      "name_en": "Spring onion",
       "aliases": [
         "daun bawang",
         "loncang",
@@ -1505,6 +1672,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/DAUN_BAWANG.jpg",
+      "image_credit": {
+        "artist": "Evan-Amos",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:CSA-Red-Spring-Onions.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -1587,12 +1762,21 @@
     {
       "id": "DAUN_JERUK",
       "name": "Daun jeruk",
+      "name_en": "Kaffir lime leaves",
       "aliases": [
         "daun jeruk",
         "daun jeruk purut"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/DAUN_JERUK.jpg",
+      "image_credit": {
+        "artist": "Robyn Jay from Sydney, Australia",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Citrus_hystrix_fruit.jpg"
+      },
       "diet": "nabati",
       "note": "SR Legacy tidak memuat daun jeruk purut.",
       "nutrition": null,
@@ -1628,6 +1812,7 @@
     {
       "id": "DAUN_KETUMBAR",
       "name": "Daun ketumbar",
+      "name_en": "Cilantro",
       "aliases": [
         "daun ketumbar",
         "ketumbar daun",
@@ -1635,6 +1820,14 @@
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/DAUN_KETUMBAR.jpg",
+      "image_credit": {
+        "artist": "Franz Eugen Köhler, Köhler's Medizinal-Pflanzen",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Coriandrum_sativum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-193.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -1708,11 +1901,20 @@
     {
       "id": "DAUN_SALAM",
       "name": "Daun salam",
+      "name_en": "Indonesian bay leaf",
       "aliases": [
         "daun salam"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/DAUN_SALAM.jpg",
+      "image_credit": {
+        "artist": "W.A. Djatmiko ( Wie146 )",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Syzy_polyan_070404-3396_sbrg.jpg"
+      },
       "diet": "nabati",
       "note": "SR Legacy tidak memuat daun salam (Syzygium polyanthum).",
       "nutrition": null,
@@ -1748,6 +1950,7 @@
     {
       "id": "GARAM",
       "name": "Garam",
+      "name_en": "Salt",
       "aliases": [
         "garam",
         "garam dapur",
@@ -1755,6 +1958,14 @@
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/GARAM.jpg",
+      "image_credit": {
+        "artist": "James St. John",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Rock_salt_(halitite)_(Billianwala_Salt_Member,_Salt_Range_Formation,_Ediacaran_to_Lower_Cambrian;_Khewra_Salt_Mine,_Salt_Range,_Pakistan)_14.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -1819,6 +2030,7 @@
     {
       "id": "GULA_MERAH",
       "name": "Gula merah",
+      "name_en": "Palm sugar",
       "aliases": [
         "gula merah",
         "gula jawa",
@@ -1827,6 +2039,14 @@
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/GULA_MERAH.jpg",
+      "image_credit": {
+        "artist": "Badagnani",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Palmsugar.jpg"
+      },
       "diet": "nabati",
       "note": "Gula aren/kelapa tidak ada di SR Legacy; penyimpanan didekati gula merah AS.",
       "nutrition": null,
@@ -1863,13 +2083,22 @@
     {
       "id": "GULA_PASIR",
       "name": "Gula pasir",
+      "name_en": "Granulated sugar",
       "aliases": [
-        "gula",
         "gula pasir",
+        "gula",
         "gula putih"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/GULA_PASIR.png",
+      "image_credit": {
+        "artist": "NEUROtiker",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Saccharose2.svg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -1944,12 +2173,21 @@
     {
       "id": "IKAN_KEMBUNG",
       "name": "Ikan kembung",
+      "name_en": "Indian mackerel",
       "aliases": [
-        "kembung",
-        "ikan kembung"
+        "ikan kembung",
+        "kembung"
       ],
       "category": "PROTEIN_HEWANI",
       "category_label": "Protein hewani",
+      "category_label_en": "Meat & fish",
+      "image": "/ingredients/IKAN_KEMBUNG.jpg",
+      "image_credit": {
+        "artist": "Jean-Lou Justine",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Rastrelliger_kanagurta_JNC2855.JPG"
+      },
       "diet": "ikan",
       "nutrition": {
         "basis": "per 100 g",
@@ -2023,14 +2261,23 @@
     {
       "id": "IKAN_TONGKOL",
       "name": "Ikan tongkol",
+      "name_en": "Kawakawa tuna",
       "aliases": [
-        "tongkol",
         "ikan tongkol",
+        "tongkol",
         "cakalang",
         "ikan cakalang"
       ],
       "category": "PROTEIN_HEWANI",
       "category_label": "Protein hewani",
+      "category_label_en": "Meat & fish",
+      "image": "/ingredients/IKAN_TONGKOL.jpg",
+      "image_credit": {
+        "artist": "Julien Bidet",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Euthynnus_affinis_Maldives.JPG"
+      },
       "diet": "ikan",
       "nutrition": {
         "basis": "per 100 g",
@@ -2102,13 +2349,22 @@
     {
       "id": "JAGUNG_MANIS",
       "name": "Jagung manis",
+      "name_en": "Sweet corn",
       "aliases": [
-        "jagung",
         "jagung manis",
+        "jagung",
         "jagung pipil"
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/JAGUNG_MANIS.jpg",
+      "image_credit": {
+        "artist": "Unknown",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:VegCorn.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -2182,11 +2438,20 @@
     {
       "id": "JAHE",
       "name": "Jahe",
+      "name_en": "Ginger",
       "aliases": [
         "jahe"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/JAHE.jpg",
+      "image_credit": {
+        "artist": "Franz Eugen Köhler, Köhler's Medizinal-Pflanzen",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Koeh-146-no_text.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -2269,11 +2534,20 @@
     {
       "id": "JAHE_BUBUK",
       "name": "Jahe bubuk",
+      "name_en": "Ground ginger",
       "aliases": [
         "jahe bubuk"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/JAHE_BUBUK.jpg",
+      "image_credit": {
+        "artist": "경빈마마",
+        "license": "CC BY 2.0 kr",
+        "license_url": "https://creativecommons.org/licenses/by/2.0/kr/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Ginger_powder_2.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -2347,14 +2621,23 @@
     {
       "id": "JAMUR_TIRAM",
       "name": "Jamur tiram",
+      "name_en": "Oyster mushroom",
       "aliases": [
-        "jamur",
         "jamur tiram",
+        "jamur",
         "jamur kancing",
         "jamur champignon"
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/JAMUR_TIRAM.jpg",
+      "image_credit": {
+        "artist": "voir ci-dessous / see below",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Pleurotus_ostreatus_JPG7.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -2428,6 +2711,7 @@
     {
       "id": "JERUK_NIPIS",
       "name": "Jeruk nipis",
+      "name_en": "Key lime",
       "aliases": [
         "jeruk nipis",
         "jeruk limau",
@@ -2435,6 +2719,14 @@
       ],
       "category": "BUAH",
       "category_label": "Buah",
+      "category_label_en": "Fruit",
+      "image": "/ingredients/JERUK_NIPIS.jpg",
+      "image_credit": {
+        "artist": "Dinesh Valke from Thane, India",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Citrus_%C3%97_aurantiifolia_(Christm.)_Swingle_(51906868474).jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -2517,12 +2809,21 @@
     {
       "id": "KACANG_TANAH",
       "name": "Kacang tanah",
+      "name_en": "Peanut",
       "aliases": [
         "kacang tanah",
         "kacang"
       ],
       "category": "PROTEIN_NABATI",
       "category_label": "Protein nabati",
+      "category_label_en": "Plant protein",
+      "image": "/ingredients/KACANG_TANAH.jpg",
+      "image_credit": {
+        "artist": "Franz Eugen Köhler, Köhler's Medizinal-Pflanzen",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Arachis_hypogaea_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-163.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -2605,12 +2906,21 @@
     {
       "id": "KANGKUNG",
       "name": "Kangkung",
+      "name_en": "Water spinach",
       "aliases": [
         "kangkung",
         "kangkung darat"
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/KANGKUNG.jpg",
+      "image_credit": {
+        "artist": "Eric Guinther",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:N_Ipoa_D1600.JPG"
+      },
       "diet": "nabati",
       "note": "SR Legacy tidak memuat kangkung (Ipomoea aquatica); data gizi kosong.",
       "nutrition": null,
@@ -2646,6 +2956,7 @@
     {
       "id": "KECAP_ASIN",
       "name": "Kecap asin",
+      "name_en": "Soy sauce",
       "aliases": [
         "kecap asin",
         "soy sauce",
@@ -2653,6 +2964,14 @@
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/KECAP_ASIN.jpg",
+      "image_credit": {
+        "artist": "국립국어원",
+        "license": "CC BY-SA 2.0 kr",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0/kr/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Soy_sauce_2.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -2726,12 +3045,16 @@
     {
       "id": "KECAP_MANIS",
       "name": "Kecap manis",
+      "name_en": "Sweet soy sauce",
       "aliases": [
         "kecap manis",
         "kecap"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": null,
+      "image_credit": null,
       "diet": "nabati",
       "note": "Kecap manis Indonesia jauh lebih manis daripada shoyu; gizi tidak dipetakan.",
       "nutrition": null,
@@ -2767,13 +3090,22 @@
     {
       "id": "KEJU_CHEDDAR",
       "name": "Keju cheddar",
+      "name_en": "Cheddar cheese",
       "aliases": [
-        "keju",
         "keju cheddar",
+        "keju",
         "keju parut"
       ],
       "category": "PRODUK_SUSU",
       "category_label": "Produk susu & telur",
+      "category_label_en": "Dairy & eggs",
+      "image": "/ingredients/KEJU_CHEDDAR.jpg",
+      "image_credit": {
+        "artist": "J.P.Lon",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Somerset-Cheddar.jpg"
+      },
       "diet": "susu",
       "nutrition": {
         "basis": "per 100 g",
@@ -2856,12 +3188,21 @@
     {
       "id": "KEMANGI",
       "name": "Kemangi",
+      "name_en": "Lemon basil",
       "aliases": [
         "kemangi",
         "daun kemangi"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/KEMANGI.jpg",
+      "image_credit": {
+        "artist": "Kembangraps",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Kemangi.jpg"
+      },
       "diet": "nabati",
       "note": "Kemangi (Ocimum × africanum) didekati dengan basil segar; aroma berbeda, gizi mirip.",
       "nutrition": {
@@ -2938,6 +3279,7 @@
     {
       "id": "KEMBANG_KOL",
       "name": "Kembang kol",
+      "name_en": "Cauliflower",
       "aliases": [
         "kembang kol",
         "bunga kol",
@@ -2946,6 +3288,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/KEMBANG_KOL.jpg",
+      "image_credit": {
+        "artist": "Coyau",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Chou-fleur_02.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -3019,11 +3369,20 @@
     {
       "id": "KEMIRI",
       "name": "Kemiri",
+      "name_en": "Candlenut",
       "aliases": [
         "kemiri"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/KEMIRI.jpg",
+      "image_credit": {
+        "artist": "Forest & Kim Starr",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Starr_020803-0119_Aleurites_moluccana.jpg"
+      },
       "diet": "nabati",
       "note": "SR Legacy tidak memuat kemiri.",
       "nutrition": null,
@@ -3077,11 +3436,20 @@
     {
       "id": "KENTANG",
       "name": "Kentang",
+      "name_en": "Potato",
       "aliases": [
         "kentang"
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/KENTANG.jpg",
+      "image_credit": {
+        "artist": "Scott Bauer, USDA ARS",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Patates.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -3163,13 +3531,22 @@
     {
       "id": "KETUMBAR_BUBUK",
       "name": "Ketumbar bubuk",
+      "name_en": "Ground coriander",
       "aliases": [
-        "ketumbar",
         "ketumbar bubuk",
+        "ketumbar",
         "ketumbar butir"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/KETUMBAR_BUBUK.jpg",
+      "image_credit": {
+        "artist": "Gaurav Dhwaj Khadka",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Coriander_Powder.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -3241,7 +3618,9 @@
     {
       "id": "KUBIS",
       "name": "Kubis",
+      "name_en": "Cabbage",
       "aliases": [
+        "kubis",
         "kol",
         "kubis putih",
         "kobis",
@@ -3249,6 +3628,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/KUBIS.jpg",
+      "image_credit": {
+        "artist": "fir0002 flagstaffotos [at] gmail.com Canon 20D + Sigma 150mm f/2.8",
+        "license": "GFDL 1.2",
+        "license_url": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
+        "source": "https://commons.wikimedia.org/wiki/File:Cabbage_and_cross_section_on_white.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -3322,12 +3709,21 @@
     {
       "id": "KUNYIT",
       "name": "Kunyit",
+      "name_en": "Turmeric",
       "aliases": [
         "kunyit",
         "kunir"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/KUNYIT.jpg",
+      "image_credit": {
+        "artist": "SKsiddhartthan",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Turmeric_inflorescence.jpg"
+      },
       "diet": "nabati",
       "note": "Gizi memakai kunyit bubuk; FoodKeeper memakai rempah utuh.",
       "nutrition": {
@@ -3402,6 +3798,7 @@
     {
       "id": "LABU_SIAM",
       "name": "Labu siam",
+      "name_en": "Chayote",
       "aliases": [
         "labu siam",
         "labu jipang",
@@ -3409,6 +3806,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/LABU_SIAM.jpg",
+      "image_credit": {
+        "artist": "Prathyush Thomas",
+        "license": "GFDL 1.2",
+        "license_url": "http://www.gnu.org/licenses/old-licenses/fdl-1.2.html",
+        "source": "https://commons.wikimedia.org/wiki/File:Chayote_BNC.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -3491,12 +3896,21 @@
     {
       "id": "LENGKUAS",
       "name": "Lengkuas",
+      "name_en": "Galangal",
       "aliases": [
         "lengkuas",
         "laos"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/LENGKUAS.jpg",
+      "image_credit": {
+        "artist": "Raffi Kojian",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Gardenology.org-IMG_7562_qsbg11mar.jpg"
+      },
       "diet": "nabati",
       "note": "SR Legacy tidak memuat lengkuas; penyimpanan mengikuti rimpang jahe.",
       "nutrition": null,
@@ -3541,11 +3955,20 @@
     {
       "id": "MANGGA",
       "name": "Mangga",
+      "name_en": "Mango",
       "aliases": [
         "mangga"
       ],
       "category": "BUAH",
       "category_label": "Buah",
+      "category_label_en": "Fruit",
+      "image": "/ingredients/MANGGA.jpg",
+      "image_credit": {
+        "artist": "Ivar Leidus",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Mangos_-_single_and_halved.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -3628,12 +4051,21 @@
     {
       "id": "MARGARIN",
       "name": "Margarin",
+      "name_en": "Margarine",
       "aliases": [
         "margarin",
         "blueband"
       ],
       "category": "PRODUK_SUSU",
       "category_label": "Produk susu & telur",
+      "category_label_en": "Dairy & eggs",
+      "image": "/ingredients/MARGARIN.jpg",
+      "image_credit": {
+        "artist": "Unknown",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Margarine.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -3707,12 +4139,21 @@
     {
       "id": "MENTEGA",
       "name": "Mentega",
+      "name_en": "Butter",
       "aliases": [
         "mentega",
         "butter"
       ],
       "category": "PRODUK_SUSU",
       "category_label": "Produk susu & telur",
+      "category_label_en": "Dairy & eggs",
+      "image": "/ingredients/MENTEGA.jpg",
+      "image_credit": {
+        "artist": "Matěj Baťha",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%C5%A0v%C3%A9dsk%C3%BD_kol%C3%A1%C4%8D_naruby_904_(cropped).JPG"
+      },
       "diet": "susu",
       "nutrition": {
         "basis": "per 100 g",
@@ -3786,6 +4227,7 @@
     {
       "id": "MERICA",
       "name": "Merica",
+      "name_en": "Black pepper",
       "aliases": [
         "merica",
         "lada",
@@ -3795,6 +4237,14 @@
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/MERICA.jpg",
+      "image_credit": {
+        "artist": "Franz Eugen Köhler, Köhler's Medizinal-Pflanzen",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Piper_nigrum_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-107.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -3859,14 +4309,23 @@
     {
       "id": "MIE_TELUR",
       "name": "Mie telur",
+      "name_en": "Egg noodles",
       "aliases": [
+        "mie telur",
         "mie",
         "mi",
-        "mie telur",
         "mie kering"
       ],
       "category": "BAHAN_POKOK",
       "category_label": "Bahan pokok",
+      "category_label_en": "Staples",
+      "image": "/ingredients/MIE_TELUR.jpg",
+      "image_credit": {
+        "artist": "CEphoto, Uwe Aranas",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Dalian_Liaoning_China_Noodlemaker-01.jpg"
+      },
       "diet": "telur",
       "nutrition": {
         "basis": "per 100 g",
@@ -3940,6 +4399,7 @@
     {
       "id": "MINYAK_GORENG",
       "name": "Minyak goreng",
+      "name_en": "Cooking oil",
       "aliases": [
         "minyak goreng",
         "minyak sayur",
@@ -3947,6 +4407,14 @@
       ],
       "category": "BAHAN_POKOK",
       "category_label": "Bahan pokok",
+      "category_label_en": "Staples",
+      "image": "/ingredients/MINYAK_GORENG.jpg",
+      "image_credit": {
+        "artist": "Lemone",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Olive_oil_from_Oneglia.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -4029,12 +4497,21 @@
     {
       "id": "MINYAK_KELAPA",
       "name": "Minyak kelapa",
+      "name_en": "Coconut oil",
       "aliases": [
         "minyak kelapa",
         "vco"
       ],
       "category": "BAHAN_POKOK",
       "category_label": "Bahan pokok",
+      "category_label_en": "Staples",
+      "image": "/ingredients/MINYAK_KELAPA.jpg",
+      "image_credit": {
+        "artist": "Phu Thinh Co",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Coconut_and_oil.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -4099,11 +4576,20 @@
     {
       "id": "MINYAK_WIJEN",
       "name": "Minyak wijen",
+      "name_en": "Sesame oil",
       "aliases": [
         "minyak wijen"
       ],
       "category": "BAHAN_POKOK",
       "category_label": "Bahan pokok",
+      "category_label_en": "Staples",
+      "image": "/ingredients/MINYAK_WIJEN.png",
+      "image_credit": {
+        "artist": "Itineranttrader",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:SesameSeedOil.png"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -4177,12 +4663,21 @@
     {
       "id": "NANAS",
       "name": "Nanas",
+      "name_en": "Pineapple",
       "aliases": [
         "nanas",
         "nenas"
       ],
       "category": "BUAH",
       "category_label": "Buah",
+      "category_label_en": "Fruit",
+      "image": "/ingredients/NANAS.jpg",
+      "image_credit": {
+        "artist": "Suniltg at Malayalam Wikipedia",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -4267,6 +4762,7 @@
     {
       "id": "PAHA_AYAM",
       "name": "Paha ayam",
+      "name_en": "Chicken thigh",
       "aliases": [
         "paha ayam",
         "ayam paha",
@@ -4274,6 +4770,14 @@
       ],
       "category": "PROTEIN_HEWANI",
       "category_label": "Protein hewani",
+      "category_label_en": "Meat & fish",
+      "image": "/ingredients/PAHA_AYAM.jpg",
+      "image_credit": {
+        "artist": "gran",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Raw_chicken_thighs.jpg"
+      },
       "diet": "daging",
       "nutrition": {
         "basis": "per 100 g",
@@ -4347,6 +4851,7 @@
     {
       "id": "PAKCOY",
       "name": "Pakcoy",
+      "name_en": "Bok choy",
       "aliases": [
         "pakcoy",
         "pokcoy",
@@ -4356,6 +4861,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/PAKCOY.jpg",
+      "image_credit": {
+        "artist": "spurekar",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Bok_Choy_(49553125456).jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -4429,6 +4942,7 @@
     {
       "id": "PAPRIKA",
       "name": "Paprika",
+      "name_en": "Bell pepper",
       "aliases": [
         "paprika",
         "paprika merah",
@@ -4436,6 +4950,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/PAPRIKA.jpg",
+      "image_credit": {
+        "artist": "Kham Tran - www.khamtran.com",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Green-Yellow-Red-Pepper-2009.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -4509,6 +5031,7 @@
     {
       "id": "PEPAYA",
       "name": "Pepaya",
+      "name_en": "Papaya",
       "aliases": [
         "pepaya",
         "papaya",
@@ -4516,6 +5039,14 @@
       ],
       "category": "BUAH",
       "category_label": "Buah",
+      "category_label_en": "Fruit",
+      "image": "/ingredients/PEPAYA.jpg",
+      "image_credit": {
+        "artist": "Franz Eugen Köhler, Köhler's Medizinal-Pflanzen",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Carica_papaya_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-029.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -4598,11 +5129,20 @@
     {
       "id": "PISANG",
       "name": "Pisang",
+      "name_en": "Banana",
       "aliases": [
         "pisang"
       ],
       "category": "BUAH",
       "category_label": "Buah",
+      "category_label_en": "Fruit",
+      "image": "/ingredients/PISANG.jpg",
+      "image_credit": {
+        "artist": "TimothyPilgrim",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Bananavarieties.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -4687,12 +5227,16 @@
     {
       "id": "REBUNG",
       "name": "Rebung",
+      "name_en": "Bamboo shoots",
       "aliases": [
         "rebung",
         "tunas bambu"
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": null,
+      "image_credit": null,
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -4766,6 +5310,7 @@
     {
       "id": "SANTAN",
       "name": "Santan",
+      "name_en": "Coconut milk",
       "aliases": [
         "santan",
         "santan kental",
@@ -4773,6 +5318,14 @@
       ],
       "category": "PRODUK_SUSU",
       "category_label": "Produk susu & telur",
+      "category_label_en": "Dairy & eggs",
+      "image": "/ingredients/SANTAN.jpg",
+      "image_credit": {
+        "artist": "S Sepp",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Cononut_milk.JPG"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -4851,6 +5404,7 @@
     {
       "id": "SAUS_SAMBAL",
       "name": "Saus sambal",
+      "name_en": "Chili sauce",
       "aliases": [
         "saus sambal",
         "saos sambal",
@@ -4858,6 +5412,14 @@
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/SAUS_SAMBAL.jpg",
+      "image_credit": {
+        "artist": "Midori",
+        "license": "CC BY 3.0",
+        "license_url": "https://creativecommons.org/licenses/by/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Sambal_cobek.JPG"
+      },
       "diet": "nabati",
       "note": "Didekati dengan saus cabai-tomat botolan AS; sambal ulek segar jauh berbeda.",
       "nutrition": {
@@ -4924,12 +5486,21 @@
     {
       "id": "SAUS_TIRAM",
       "name": "Saus tiram",
+      "name_en": "Oyster sauce",
       "aliases": [
         "saus tiram",
         "saos tiram"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/SAUS_TIRAM.jpg",
+      "image_credit": {
+        "artist": "Gossipguy",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:OysterSauce2.jpg"
+      },
       "diet": "ikan",
       "nutrition": {
         "basis": "per 100 g",
@@ -5003,12 +5574,21 @@
     {
       "id": "SAUS_TOMAT",
       "name": "Saus tomat",
+      "name_en": "Tomato sauce",
       "aliases": [
         "saus tomat",
         "saos tomat"
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/SAUS_TOMAT.jpg",
+      "image_credit": {
+        "artist": "Dennis Klein klein2",
+        "license": "CC0",
+        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Fresh_Tomato_Sauce_(Unsplash).jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -5082,7 +5662,9 @@
     {
       "id": "SAWI_HIJAU",
       "name": "Sawi hijau",
+      "name_en": "Mustard greens",
       "aliases": [
+        "sawi hijau",
         "sawi",
         "caisim",
         "caisin",
@@ -5091,6 +5673,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/SAWI_HIJAU.jpg",
+      "image_credit": {
+        "artist": "Walther Otto Müller",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Brassica_juncea_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-168.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -5164,6 +5754,7 @@
     {
       "id": "SAWI_PUTIH",
       "name": "Sawi putih",
+      "name_en": "Napa cabbage",
       "aliases": [
         "sawi putih",
         "napa",
@@ -5171,6 +5762,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/SAWI_PUTIH.png",
+      "image_credit": {
+        "artist": "Bayartai",
+        "license": "CC0",
+        "license_url": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+        "source": "https://commons.wikimedia.org/wiki/File:Napa_cabbages.png"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -5244,6 +5843,7 @@
     {
       "id": "SELADA",
       "name": "Selada",
+      "name_en": "Lettuce",
       "aliases": [
         "selada",
         "lettuce",
@@ -5252,6 +5852,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/SELADA.jpg",
+      "image_credit": {
+        "artist": "en:User:Geographer",
+        "license": "CC BY 1.0",
+        "license_url": "https://creativecommons.org/licenses/by/1.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Iceberg_lettuce_in_SB.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -5325,11 +5933,20 @@
     {
       "id": "SEMANGKA",
       "name": "Semangka",
+      "name_en": "Watermelon",
       "aliases": [
         "semangka"
       ],
       "category": "BUAH",
       "category_label": "Buah",
+      "category_label_en": "Fruit",
+      "image": "/ingredients/SEMANGKA.jpg",
+      "image_credit": {
+        "artist": "Fred Hsu ( Wikipedia:User:Fred Hsu on en.wikipedia )",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Taiwan_2009_Tainan_City_Organic_Farm_Watermelon_FRD_7962.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -5413,6 +6030,7 @@
     {
       "id": "SERAI",
       "name": "Serai",
+      "name_en": "Lemongrass",
       "aliases": [
         "serai",
         "sereh",
@@ -5420,6 +6038,14 @@
       ],
       "category": "BUMBU_REMPAH",
       "category_label": "Bumbu & rempah",
+      "category_label_en": "Spices & seasoning",
+      "image": "/ingredients/SERAI.jpg",
+      "image_credit": {
+        "artist": "Unknown",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:YosriNov04Pokok_Serai.JPG"
+      },
       "diet": "nabati",
       "note": "SR Legacy tidak memuat serai.",
       "nutrition": null,
@@ -5455,6 +6081,7 @@
     {
       "id": "SINGKONG",
       "name": "Singkong",
+      "name_en": "Cassava",
       "aliases": [
         "singkong",
         "ubi kayu",
@@ -5463,6 +6090,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/SINGKONG.jpg",
+      "image_credit": {
+        "artist": "Franz Eugen Köhler, Köhlers Medizinal-Pflanzen",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Manihot_esculenta_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-090.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -5545,14 +6180,23 @@
     {
       "id": "SUSU_SAPI",
       "name": "Susu sapi",
+      "name_en": "Cow's milk",
       "aliases": [
-        "susu",
         "susu sapi",
+        "susu",
         "susu cair",
         "susu full cream"
       ],
       "category": "PRODUK_SUSU",
       "category_label": "Produk susu & telur",
+      "category_label_en": "Dairy & eggs",
+      "image": "/ingredients/SUSU_SAPI.jpg",
+      "image_credit": {
+        "artist": "NIAID",
+        "license": "CC BY 2.0",
+        "license_url": "https://creativecommons.org/licenses/by/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Glass_of_Milk_(33657535532).jpg"
+      },
       "diet": "susu",
       "nutrition": {
         "basis": "per 100 g",
@@ -5626,6 +6270,7 @@
     {
       "id": "TAHU",
       "name": "Tahu",
+      "name_en": "Tofu",
       "aliases": [
         "tahu",
         "tahu putih",
@@ -5633,6 +6278,14 @@
       ],
       "category": "PROTEIN_NABATI",
       "category_label": "Protein nabati",
+      "category_label_en": "Plant protein",
+      "image": "/ingredients/TAHU.jpg",
+      "image_credit": {
+        "artist": "DryPot",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Japanese_SilkyTofu_(Kinugoshi_Tofu).JPG"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -5704,6 +6357,7 @@
     {
       "id": "TAUGE",
       "name": "Tauge",
+      "name_en": "Bean sprouts",
       "aliases": [
         "tauge",
         "toge",
@@ -5712,6 +6366,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/TAUGE.jpg",
+      "image_credit": {
+        "artist": "Unknown",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Organic_mixed_beans_shoots.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -5776,14 +6438,23 @@
     {
       "id": "TELUR_AYAM",
       "name": "Telur ayam",
+      "name_en": "Chicken egg",
       "aliases": [
+        "telur ayam",
         "telur",
         "telor",
-        "telur ayam",
         "telur ceplok"
       ],
       "category": "PRODUK_SUSU",
       "category_label": "Produk susu & telur",
+      "category_label_en": "Dairy & eggs",
+      "image": "/ingredients/TELUR_AYAM.jpg",
+      "image_credit": {
+        "artist": "Horacio Cambeiro",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Huevo_frito.jpg"
+      },
       "diet": "telur",
       "nutrition": {
         "basis": "per 100 g",
@@ -5857,12 +6528,21 @@
     {
       "id": "TEMPE",
       "name": "Tempe",
+      "name_en": "Tempeh",
       "aliases": [
         "tempe",
         "tempe kedelai"
       ],
       "category": "PROTEIN_NABATI",
       "category_label": "Protein nabati",
+      "category_label_en": "Plant protein",
+      "image": "/ingredients/TEMPE.jpg",
+      "image_credit": {
+        "artist": "Veganbaking.net from USA",
+        "license": "CC BY-SA 2.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/2.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Tempeh_(8681605421).jpg"
+      },
       "diet": "nabati",
       "note": "FoodKeeper hanya punya tempe beku; tempe segar pasar biasanya 2-3 hari di kulkas.",
       "nutrition": {
@@ -5935,6 +6615,7 @@
     {
       "id": "TEPUNG_TERIGU",
       "name": "Tepung terigu",
+      "name_en": "Wheat flour",
       "aliases": [
         "tepung terigu",
         "terigu",
@@ -5942,6 +6623,14 @@
       ],
       "category": "BAHAN_POKOK",
       "category_label": "Bahan pokok",
+      "category_label_en": "Staples",
+      "image": "/ingredients/TEPUNG_TERIGU.jpg",
+      "image_credit": {
+        "artist": "هارون يحيى",
+        "license": "CC BY-SA 4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Wheat-flour.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -6024,6 +6713,7 @@
     {
       "id": "TERONG",
       "name": "Terong",
+      "name_en": "Eggplant",
       "aliases": [
         "terong",
         "terung",
@@ -6031,6 +6721,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/TERONG.jpg",
+      "image_credit": {
+        "artist": "Joydeep",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Solanum_melongena_24_08_2012_(1).JPG"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -6113,6 +6811,7 @@
     {
       "id": "TIMUN",
       "name": "Timun",
+      "name_en": "Cucumber",
       "aliases": [
         "timun",
         "mentimun",
@@ -6120,6 +6819,14 @@
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/TIMUN.jpg",
+      "image_credit": {
+        "artist": "Stephen Ausmus, USDA ARS",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:ARS_cucumber.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -6193,12 +6900,21 @@
     {
       "id": "TOMAT",
       "name": "Tomat",
+      "name_en": "Tomato",
       "aliases": [
         "tomat",
         "tomat merah"
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/TOMAT.jpg",
+      "image_credit": {
+        "artist": "Softeis",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Tomato_je.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -6273,12 +6989,21 @@
     {
       "id": "TOMAT_CERI",
       "name": "Tomat ceri",
+      "name_en": "Cherry tomato",
       "aliases": [
         "tomat ceri",
         "tomat cherry"
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/TOMAT_CERI.jpg",
+      "image_credit": {
+        "artist": "Luc Viatour",
+        "license": "CC BY-SA 3.0",
+        "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+        "source": "https://commons.wikimedia.org/wiki/File:Tomates_cerises_Luc_Viatour.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -6352,14 +7077,23 @@
     {
       "id": "UBI_JALAR",
       "name": "Ubi jalar",
+      "name_en": "Sweet potato",
       "aliases": [
-        "ubi",
         "ubi jalar",
+        "ubi",
         "ubi manis",
         "telo"
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/UBI_JALAR.jpg",
+      "image_credit": {
+        "artist": "Llez",
+        "license": "CC BY-SA 3.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Ipomoea_batatas_006.JPG"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
@@ -6424,12 +7158,21 @@
     {
       "id": "UDANG",
       "name": "Udang",
+      "name_en": "Shrimp",
       "aliases": [
         "udang",
         "udang kupas"
       ],
       "category": "PROTEIN_HEWANI",
       "category_label": "Protein hewani",
+      "category_label_en": "Meat & fish",
+      "image": "/ingredients/UDANG.jpg",
+      "image_credit": {
+        "artist": "Etrusko25",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Palaemon_serratus_Croazia.jpg"
+      },
       "diet": "ikan",
       "nutrition": {
         "basis": "per 100 g",
@@ -6503,12 +7246,21 @@
     {
       "id": "WORTEL",
       "name": "Wortel",
+      "name_en": "Carrot",
       "aliases": [
         "wortel",
         "wortel baby"
       ],
       "category": "SAYURAN",
       "category_label": "Sayuran",
+      "category_label_en": "Vegetables",
+      "image": "/ingredients/WORTEL.jpg",
+      "image_credit": {
+        "artist": "Evan-Amos",
+        "license": "Public domain",
+        "license_url": null,
+        "source": "https://commons.wikimedia.org/wiki/File:Vegetable-Carrot-Bundle-wStalks.jpg"
+      },
       "diet": "nabati",
       "nutrition": {
         "basis": "per 100 g",
