@@ -11,7 +11,13 @@ export type ServerEnv = {
   namespace: string;
   database: string;
   authJwtKey: string;
+  // Public origin of the WEB app (apps/web). Where the browser is sent after
+  // login and the CORS allow-origin. Distinct from apiUrl since the two now run
+  // on separate origins (no proxy).
   appUrl: string;
+  // Public origin of THIS API. Used to build the OAuth redirect URI, because
+  // Google redirects back to a route this server owns — not the web app.
+  apiUrl: string;
 };
 
 export type GoogleEnv = {
@@ -51,6 +57,7 @@ export function env(): ServerEnv {
     database: read("SURREAL_DATABASE"),
     authJwtKey: read("SURREAL_AUTH_JWT_KEY"),
     appUrl: process.env.APP_URL ?? "http://localhost:3000",
+    apiUrl: process.env.API_URL ?? "http://localhost:3300",
   };
   if (missing.length > 0) {
     throw new Error(`Missing environment variables: ${missing.join(", ")} (see .env.example)`);
@@ -128,6 +135,6 @@ export function googleEnv(): GoogleEnv | null {
   return {
     clientId,
     clientSecret,
-    redirectUri: new URL("/api/auth/google/callback", env().appUrl).toString(),
+    redirectUri: new URL("/api/auth/google/callback", env().apiUrl).toString(),
   };
 }

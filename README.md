@@ -1,9 +1,10 @@
 A **Bun-workspaces monorepo**:
 
 - **`apps/api`** — the [Elysia](https://elysiajs.com) backend as a standalone
-  server (`bun apps/api/src/index.ts`, port `3001`), backed by SurrealDB.
+  server (`bun apps/api/src/index.ts`, port `3300`), backed by SurrealDB.
 - **`apps/web`** — a [Vite](https://vite.dev) + React SPA (TanStack Router,
-  Tailwind v4), port `5173`, which proxies `/api` → the api in dev.
+  Tailwind v4), port `3000`, which calls the api directly at its own origin
+  (`VITE_API_URL`) with credentialed CORS requests — no dev proxy.
 - **`apps/mobile`** — the [Expo](https://expo.dev) (React Native) app
   (`zero-tamagotchi`): expo-router + NativeWind. `bun run mobile` (or
   `bun run --filter @gh7/mobile start`). It carries its own Expo/Prettier/ESLint
@@ -36,12 +37,13 @@ bun install                                  # links the workspaces
 cp apps/api/.env.example apps/api/.env.local # fill SURREAL_AUTH_JWT_KEY (openssl rand -hex 64)
 bun run db:start                             # SurrealDB, in its own terminal
 bun run db:migrate                           # + bun run db:seed for recipe data
-bun dev                                      # runs apps/api (:3001) + apps/web (:5173)
+bun dev                                      # runs apps/api (:3300) + apps/web (:3000)
 ```
 
-Open [http://localhost:5173](http://localhost:5173) with your browser. The Vite
-dev server proxies `/api` to the standalone Elysia server, so the session cookie
-stays same-origin. Lint/format with Biome (`bun run lint` / `bun run format`).
+Open [http://localhost:3000](http://localhost:3000) with your browser. The web
+app calls the Elysia API directly at `http://localhost:3300` (override with
+`VITE_API_URL`); the API grants the web origin credentialed CORS so the session
+cookie rides along. Lint/format with Biome (`bun run lint` / `bun run format`).
 
 ## Learn More
 

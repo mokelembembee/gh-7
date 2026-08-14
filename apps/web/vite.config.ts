@@ -9,11 +9,9 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   server: {
-    port: 5173,
-    // Same-origin /api in dev so the session cookie keeps working; the
-    // standalone Elysia server (apps/api) listens on :3001.
-    proxy: {
-      "/api": { target: "http://localhost:3001", changeOrigin: true },
-    },
+    // The web app talks to the standalone API directly at its own origin
+    // (VITE_API_URL, default http://localhost:3300) with credentialed CORS
+    // requests — no dev proxy. See src/lib/api.ts and the API's CORS config.
+    port: 3000,
   },
 });

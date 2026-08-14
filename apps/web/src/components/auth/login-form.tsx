@@ -5,7 +5,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChefHat, Store } from "lucide-react";
 import { NAV_FORWARD } from "@/components/route-swap";
 import { Button } from "@/components/ui/button";
-import { apiFetch, postJson } from "@/lib/api";
+import { API_BASE, apiFetch, postJson } from "@/lib/api";
 import type { SessionUser, UserRole } from "@gh7/core/types";
 
 const USERNAME_PATTERN = /^[a-zA-Z0-9_]{3,32}$/;
@@ -200,8 +200,13 @@ export function LoginForm({
                 // Sign-up hands the picked role to the callback, which can only
                 // spend it on a brand-new account; signing in sends none, so a
                 // returning account keeps whatever role it already has.
+                // Full-page navigation to the API's own origin (no proxy): the
+                // OAuth dance sets its state cookies on the API host, so it has
+                // to start there too.
                 window.location.href =
-                  mode === "signup" ? `/api/auth/google?role=${role}` : "/api/auth/google";
+                  mode === "signup"
+                    ? `${API_BASE}/api/auth/google?role=${role}`
+                    : `${API_BASE}/api/auth/google`;
               }}
             >
               Continue with Google

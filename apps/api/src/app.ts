@@ -1,3 +1,4 @@
+import { cors } from "@elysiajs/cors";
 import { Elysia } from "elysia";
 import { authRoutes } from "./auth";
 import { chatRoutes } from "./chat";
@@ -17,6 +18,18 @@ import { vendorRoutes } from "./vendor";
 // src/app/api/[[...slugs]]/route.ts — Elysia speaks WinterCG
 // Request/Response, so `app.handle` plugs straight into a route handler.
 export const app = new Elysia({ prefix: "/api" })
+  // The web app is served from its own origin (apps/web, default :3000) and
+  // calls this API cross-origin, so the browser needs an explicit allow-origin
+  // and — because every request carries the session cookie — credentials. Read
+  // straight from process.env (not env(), which validates SurrealDB config) so
+  // importing this module stays side-effect-free. `origin` must echo a specific
+  // host, never `*`, once credentials are allowed.
+  .use(
+    cors({
+      origin: process.env.APP_URL ?? "http://localhost:3000",
+      credentials: true,
+    }),
+  )
   // Services signal user-facing failures by throwing HttpError; anything else
   // falls through to Elysia's default handling (500 / validation errors).
   .onError(({ error, set }) => {
