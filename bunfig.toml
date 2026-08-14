@@ -1,0 +1,7 @@
+# Hoisted node_modules (npm/yarn-style), not Bun's default isolated store.
+# apps/mobile is Expo + Metro, which resolves modules by walking up a flat
+# node_modules tree and requires a single hoisted copy of react/react-native/
+# expo — the isolated `.bun/` symlink store trips its "duplicate module"
+# checks ("two Reacts"). Vite (web) and the Bun-run API work fine hoisted too.
+[install]
+linker = "hoisted"

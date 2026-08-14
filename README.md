@@ -4,6 +4,10 @@ A **Bun-workspaces monorepo**:
   server (`bun apps/api/src/index.ts`, port `3001`), backed by SurrealDB.
 - **`apps/web`** — a [Vite](https://vite.dev) + React SPA (TanStack Router,
   Tailwind v4), port `5173`, which proxies `/api` → the api in dev.
+- **`apps/mobile`** — the [Expo](https://expo.dev) (React Native) app
+  (`zero-tamagotchi`): expo-router + NativeWind. `bun run mobile` (or
+  `bun run --filter @gh7/mobile start`). It carries its own Expo/Prettier/ESLint
+  toolchain, so it's excluded from the repo-wide Biome scope.
 - **`packages/core`** — shared domain logic (cooking match/pooling, chat/DTO
   types) used by both.
 

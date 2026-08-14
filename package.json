@@ -7,6 +7,7 @@
   ],
   "scripts": {
     "dev": "bun run --filter '@gh7/api' --filter '@gh7/web' dev",
+    "mobile": "bun run --filter '@gh7/mobile' start",
     "build": "bun run --filter '@gh7/web' build",
     "test": "bun test",
     "typecheck": "bun run --filter '*' typecheck",
