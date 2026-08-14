@@ -265,8 +265,8 @@ is the `array<record>` carrying the `recipe_ingredients` index every "what can
 I cook?" query runs through, and making it objects would cost the index and
 break `matchRecipes`.
 
-The eater count is the room's joined members **minus Si Mas** — he is in every
-group so he can be `@`-ed, and he eats nothing (`src/lib/si-mas.ts`). The
+The eater count is the room's joined members **minus Myster** — he is in every
+group so he can be `@`-ed, and he eats nothing (`src/lib/myster.ts`). The
 reveal card scales against `joined.length`, the same list every other gate in
 the room counts.
 

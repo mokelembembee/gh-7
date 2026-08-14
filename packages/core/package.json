@@ -1,0 +1,19 @@
+{
+  "name": "@gh7/core",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./cook": "./src/cook.ts",
+    "./search": "./src/search.ts",
+    "./expedition": "./src/expedition.ts",
+    "./chat": "./src/chat.ts",
+    "./basket": "./src/basket.ts",
+    "./quantity": "./src/quantity.ts",
+    "./myster": "./src/myster.ts",
+    "./types": "./src/types.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

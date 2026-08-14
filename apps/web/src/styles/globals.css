@@ -1,0 +1,282 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Font family variables — the @font-face rules are loaded from @fontsource in
+   src/main.tsx (replacing Next.js's next/font). These map the CSS variables
+   `@theme` above reads to the loaded families. */
+:root {
+  --font-plus-jakarta-sans: "Plus Jakarta Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-bricolage-grotesque: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-geist-mono: "Geist Mono", ui-monospace, monospace;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-plus-jakarta-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-bricolage-grotesque);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--brand-primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+:root {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.145 0 0);
+  /* The brand blue, and what `bg-primary` paints. It lives here rather than
+     straight in `--color-primary` above because `@theme inline` does not emit
+     its variables — that is what `inline` buys — so `var(--color-primary)` is
+     empty at runtime. The message bubbles at the foot of this file are plain
+     CSS reaching into the SDK's own stylesheet, so they need a name they can
+     actually resolve. Note this is *not* `--primary`, which is shadcn's
+     near-black and which nothing paints with. */
+  --brand-primary: #5978ff;
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0);
+  --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0);
+  --input: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --radius: 0.625rem;
+  --sidebar: oklch(0.985 0 0);
+  --sidebar-foreground: oklch(0.145 0 0);
+  --sidebar-primary: oklch(0.205 0 0);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.97 0 0);
+  --sidebar-accent-foreground: oklch(0.205 0 0);
+  --sidebar-border: oklch(0.922 0 0);
+  --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+  /* Every title in the app is a bare h1-h3 — there is no shared <Title>, and the
+     shadcn dialogs here are hand-rolled — so the heading face is bound to the
+     tags rather than to a class each of them would have to remember. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading;
+  }
+}
+
+/* A screen's travel, as four keyframes.
+   ------------------------------------------------------------------------
+   Every screen transition in the app is one of these: the route slide
+   (src/components/route-swap.tsx) reaches them through the ::view-transition
+   pseudo-elements below, and the in-app ones (src/components/screen-transition.tsx)
+   through the `animate-screen-*` utilities the @theme block registers.
+
+   `100%` is the element's own width — a phone screen — so a leaving screen and
+   an arriving one are always edge to edge and never overlap, and the pair reads
+   as one strip being pulled across. That is deliberately the same gesture as the
+   landing's scroll-snap carousel: one app, one meaning for sideways.
+
+   These animate `translate` and NOTHING else, which is the whole point and is
+   not a style preference. tw-animate-css's `animate-in`/`animate-out` — which
+   this replaces — drive `opacity`, `transform`, `scale`, `rotate` AND `filter`
+   from one shared pair of keyframes, whatever you actually asked to move. For a
+   slide the other four are no-ops (blur(0), opacity 1, scale 1, rotate 0), but
+   an animated `filter` is not free to ask for: it forces the browser to give the
+   element a render surface and re-rasterise its whole subtree. On the landing's
+   feature cards nobody notices. On the chat's conversation layer that subtree is
+   every message, avatar and image in the room, re-rastered per frame, and it
+   stutters. A lone `translate` composites, so it stays smooth even while Stream
+   is still building the room on the main thread. */
+@keyframes screen-in-right {
+  from {
+    translate: 100%;
+  }
+}
+@keyframes screen-in-left {
+  from {
+    translate: -100%;
+  }
+}
+@keyframes screen-out-left {
+  to {
+    translate: -100%;
+  }
+}
+@keyframes screen-out-right {
+  to {
+    translate: 100%;
+  }
+}
+
+/* Registered as Tailwind animations so components get `animate-screen-in-right`
+   and friends, composing with the stock `duration-*` / `ease-*` utilities by
+   reading the variables those set. The fallbacks are what an un-suffixed use
+   gets — the `ease-in-out` keyword, the nearest CSS-native stand-in for the
+   house curve (screen-transition.tsx), so forgetting the suffix degrades to
+   almost-right rather than to a different feel.
+
+   `inline` is load-bearing, which is the one trap here — tw-animate-css declares
+   its own `--animate-in` the same way for the same reason. It makes Tailwind
+   paste this value into the utility rule, so the `var()`s below resolve against
+   the *element* and see its `ease-in`/`duration-500`. A plain `@theme` would
+   instead define the variable on `:root` and have the utility `var()` it, and a
+   custom property substitutes where it is declared: the easing would silently
+   freeze at the fallback on every screen in the app, and read as correct. */
+@theme inline {
+  --animate-screen-in-right: screen-in-right var(--tw-duration, 300ms) var(--tw-ease, ease-in-out)
+    both;
+  --animate-screen-in-left: screen-in-left var(--tw-duration, 300ms) var(--tw-ease, ease-in-out)
+    both;
+  --animate-screen-out-left: screen-out-left var(--tw-duration, 300ms) var(--tw-ease, ease-in-out)
+    both;
+  --animate-screen-out-right: screen-out-right var(--tw-duration, 300ms) var(--tw-ease, ease-in-out)
+    both;
+}
+
+/* The route slide. These are the classes React hangs on the browser's snapshots
+   of the outgoing and incoming pages; an untagged navigation matches nothing
+   here and cuts, which is what the app's redirects want. They cannot use the
+   utilities above — a pseudo-element the browser invents for the length of a
+   transition has nothing to hang a class on, so CSS is the only way to reach it.
+
+   300ms and the bezier are SCREEN_MS and Tailwind's `ease-in-out` restated by
+   value, and keeping them in step is a duty: a route slide and an in-app slide
+   are the same gesture, and the moment they take different curves the app has
+   two feels for one meaning (screen-transition.tsx has the full argument for
+   why there is exactly one curve). */
+::view-transition-old(.nav-forward) {
+  animation: 300ms cubic-bezier(0.4, 0, 0.2, 1) both screen-out-left;
+}
+::view-transition-new(.nav-forward) {
+  animation: 300ms cubic-bezier(0.4, 0, 0.2, 1) both screen-in-right;
+}
+::view-transition-old(.nav-back) {
+  animation: 300ms cubic-bezier(0.4, 0, 0.2, 1) both screen-out-right;
+}
+::view-transition-new(.nav-back) {
+  animation: 300ms cubic-bezier(0.4, 0, 0.2, 1) both screen-in-left;
+}
+
+/* Two corrections to the snapshots' defaults.
+
+   `isolation`: the snapshots still cross-fade underneath the slide unless told
+   not to, which on two opaque screens shows as the outgoing one greying out on
+   its way off.
+
+   `overflow`: the snapshots live in the browser's top layer, painted over the
+   entire viewport — nothing clips them, because pseudo-elements up there have
+   no ancestors to clip them. Clipping the image pair confines the slide to the
+   page's own rectangle, the same edges the live pages are held to. */
+::view-transition-image-pair(.nav-forward),
+::view-transition-image-pair(.nav-back) {
+  isolation: auto;
+  overflow: clip;
+}
+::view-transition-old(.nav-forward),
+::view-transition-new(.nav-forward),
+::view-transition-old(.nav-back),
+::view-transition-new(.nav-back) {
+  mix-blend-mode: normal;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.nav-forward),
+  ::view-transition-new(.nav-forward),
+  ::view-transition-old(.nav-back),
+  ::view-transition-new(.nav-back) {
+    animation: none;
+  }
+}

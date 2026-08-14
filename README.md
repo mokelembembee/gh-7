@@ -1,13 +1,19 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+A **Bun-workspaces monorepo**:
 
-The API is an [Elysia](https://elysiajs.com) app served through the Next.js
-catch-all route `src/app/api/[[...slugs]]/route.ts`, backed by SurrealDB.
+- **`apps/api`** — the [Elysia](https://elysiajs.com) backend as a standalone
+  server (`bun apps/api/src/index.ts`, port `3001`), backed by SurrealDB.
+- **`apps/web`** — a [Vite](https://vite.dev) + React SPA (TanStack Router,
+  Tailwind v4), port `5173`, which proxies `/api` → the api in dev.
+- **`packages/core`** — shared domain logic (cooking match/pooling, chat/DTO
+  types) used by both.
+
 Authentication (username/password + Google OAuth) is built on SurrealDB's
 native record access — see [docs/auth.md](docs/auth.md).
 
 Groups & messaging (create groups capped at 3 per user, invites, media chat —
-no calls) run on [Stream Chat](https://getstream.io/chat/) as a headless chat
-backend, with system-announcement / auto-moderation placeholders — see
+no calls) are built natively on SurrealDB: the browser opens its own live-query
+WebSocket for realtime reads, while every write goes through the API, with
+system-announcement / auto-moderation placeholders — see
 [docs/chat.md](docs/chat.md).
 
 Ingredient data (Indonesian names + LLM-readable IDs, nutrition, expiry) is
@@ -21,21 +27,17 @@ are told to cook. See [docs/vendor.md](docs/vendor.md).
 
 ## Getting Started
 
-First, start SurrealDB and apply the schema, then run the development server:
-
 ```bash
-cp .env.example .env.local   # fill SURREAL_AUTH_JWT_KEY (openssl rand -hex 64)
-                             # + STREAM_API_KEY / STREAM_API_SECRET for chat
-bun run db:start             # in its own terminal
-bun run db:migrate
-bun dev
+bun install                                  # links the workspaces
+cp apps/api/.env.example apps/api/.env.local # fill SURREAL_AUTH_JWT_KEY (openssl rand -hex 64)
+bun run db:start                             # SurrealDB, in its own terminal
+bun run db:migrate                           # + bun run db:seed for recipe data
+bun dev                                      # runs apps/api (:3001) + apps/web (:5173)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open [http://localhost:5173](http://localhost:5173) with your browser. The Vite
+dev server proxies `/api` to the standalone Elysia server, so the session cookie
+stays same-origin. Lint/format with Biome (`bun run lint` / `bun run format`).
 
 ## Learn More
 

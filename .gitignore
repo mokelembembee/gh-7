@@ -46,3 +46,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# monorepo: build output + local SurrealDB data
+apps/*/dist
+zendriva.db/
+cache/
