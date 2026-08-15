@@ -66,9 +66,9 @@ export function HomePage() {
 
         <div className="relative mx-auto max-w-7xl p-16 max-md:px-5 max-md:py-14">
           <h1 className="text-center font-heading text-6xl text-gray-100/80 max-md:text-5xl">
-            Turn your fridge into
+            Cook in 
             <br />
-            <strong className="font-medium text-white">treasury.</strong>
+            <strong className="font-medium text-white">roguelike.</strong>
           </h1>
         </div>
       </section>
